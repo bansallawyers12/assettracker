@@ -18,6 +18,7 @@
             'manual' => 'Mixed rates (tax selected per line)',
             default => 'Inclusive (unit prices inc GST)',
         };
+        $gstSplit = $invoice->gstDisplaySplit();
     @endphp
 
     <x-slot name="header">
@@ -195,8 +196,12 @@
                                     <dd class="font-medium text-gray-900 dark:text-white">${{ number_format($invoice->subtotal, 2) }}</dd>
                                 </div>
                                 <div class="flex justify-between gap-3">
-                                    <dt class="text-gray-500 dark:text-gray-400">GST</dt>
-                                    <dd class="font-medium text-gray-900 dark:text-white">${{ number_format($invoice->gst_amount, 2) }}</dd>
+                                    <dt class="text-gray-500 dark:text-gray-400">GST on Income</dt>
+                                    <dd class="font-medium text-gray-900 dark:text-white">${{ number_format($gstSplit['income'], 2) }}</dd>
+                                </div>
+                                <div class="flex justify-between gap-3">
+                                    <dt class="text-gray-500 dark:text-gray-400">GST on Expenses</dt>
+                                    <dd class="font-medium text-gray-900 dark:text-white">${{ number_format($gstSplit['expense'], 2) }}</dd>
                                 </div>
                             </dl>
                         </div>
@@ -291,13 +296,7 @@
                                     <td class="px-4 py-3.5 text-right tabular-nums text-gray-700 dark:text-gray-300">{{ number_format((float) $line->quantity, 4) }}</td>
                                     <td class="px-4 py-3.5 text-right tabular-nums text-gray-700 dark:text-gray-300">{{ (float) $line->unit_price < 0 ? '-' : '' }}${{ number_format(abs((float) $line->unit_price), 2) }}</td>
                                     <td class="px-4 py-3.5 text-right tabular-nums text-gray-700 dark:text-gray-300">
-                                        @if ((float) $line->gst_rate > 0)
-                                            {{ rtrim(rtrim(number_format((float) $line->gst_rate * 100, 2), '0'), '.') }}%
-                                        @elseif ($invoice->gst_basis === 'manual')
-                                            GST Free
-                                        @else
-                                            0%
-                                        @endif
+                                        @include('invoices.partials.line-gst-label', ['line' => $line, 'invoice' => $invoice])
                                     </td>
                                     <td class="px-4 py-3.5 text-right tabular-nums font-semibold text-gray-900 dark:text-white">{{ (float) $line->line_total < 0 ? '-' : '' }}${{ number_format(abs((float) $line->line_total), 2) }}</td>
                                 </tr>
@@ -313,8 +312,12 @@
                                 <td class="px-4 py-2.5 text-right tabular-nums text-sm font-medium text-gray-900 dark:text-white">${{ number_format($invoice->subtotal, 2) }}</td>
                             </tr>
                             <tr>
-                                <td colspan="5" class="px-4 py-2.5 text-right text-sm text-gray-500 dark:text-gray-400">GST</td>
-                                <td class="px-4 py-2.5 text-right tabular-nums text-sm font-medium text-gray-900 dark:text-white">${{ number_format($invoice->gst_amount, 2) }}</td>
+                                <td colspan="5" class="px-4 py-2.5 text-right text-sm text-gray-500 dark:text-gray-400">GST on Income</td>
+                                <td class="px-4 py-2.5 text-right tabular-nums text-sm font-medium text-gray-900 dark:text-white">${{ number_format($gstSplit['income'], 2) }}</td>
+                            </tr>
+                            <tr>
+                                <td colspan="5" class="px-4 py-2.5 text-right text-sm text-gray-500 dark:text-gray-400">GST on Expenses</td>
+                                <td class="px-4 py-2.5 text-right tabular-nums text-sm font-medium text-gray-900 dark:text-white">${{ number_format($gstSplit['expense'], 2) }}</td>
                             </tr>
                             <tr>
                                 <td colspan="5" class="px-4 py-3 text-right text-sm font-semibold text-gray-900 dark:text-white">Total ({{ $invoice->currency }})</td>

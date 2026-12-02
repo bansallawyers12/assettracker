@@ -62,6 +62,7 @@
         'lineAccounts' => $lineAccounts->map(fn ($a) => [
             'code' => $a->account_code,
             'label' => $a->account_code.' — '.$a->account_name,
+            'type' => $a->account_type,
         ])->values(),
         'defaultAccountCode' => $defaultAccountCode,
         'assetId' => old('asset_id', $isEdit ? $invoice->asset_id : null),
@@ -343,7 +344,7 @@
                                         :disabled="gstMode !== 'manual'" :required="gstMode === 'manual'"
                                         class="{{ $fieldClass }}">
                                     <option value="">Select tax</option>
-                                    <option value="gst">GST 10%</option>
+                                    <option value="gst" x-text="lineGstLabel(line)">GST on Income</option>
                                     <option value="free">GST Free</option>
                                 </select>
                             </div>
@@ -434,8 +435,12 @@
                                     <span class="font-mono font-medium tabular-nums text-gray-900 dark:text-white" x-text="formatMoney(totals.subtotal)"></span>
                                 </div>
                                 <div class="flex justify-between items-center text-sm text-gray-600 dark:text-gray-300">
-                                    <span>GST</span>
-                                    <span class="font-mono font-medium tabular-nums text-gray-900 dark:text-white" x-text="formatMoney(totals.gst)"></span>
+                                    <span>GST on Income</span>
+                                    <span class="font-mono font-medium tabular-nums text-gray-900 dark:text-white" x-text="formatMoney(totals.gstIncome)"></span>
+                                </div>
+                                <div class="flex justify-between items-center text-sm text-gray-600 dark:text-gray-300">
+                                    <span>GST on Expenses</span>
+                                    <span class="font-mono font-medium tabular-nums text-gray-900 dark:text-white" x-text="formatMoney(totals.gstExpense)"></span>
                                 </div>
                                 <div class="border-t border-gray-100 dark:border-gray-700 pt-3.5 flex justify-between items-baseline">
                                     <div>
@@ -552,7 +557,7 @@
                     return 'GST not charged on this invoice';
                 }
                 if (this.gstMode === 'manual') {
-                    return 'Mixed rates: line prices are cash totals. Choose GST 10% or GST Free on each line.';
+                    return 'Mixed rates: line prices are cash totals. An income account uses GST on Income, an expense account uses GST on Expenses, or choose GST Free.';
                 }
                 if (this.gstMode === 'exclusive') {
                     return '10% exclusive (GST added on top) — kept from this draft';
@@ -577,10 +582,23 @@
                     acc.subtotal += amounts.net;
                     acc.gst += amounts.gst;
                     acc.total += amounts.lineTotal;
+                    if (this.accountType(line.account_code) === 'expense') {
+                        acc.gstExpense += amounts.gst;
+                    } else {
+                        acc.gstIncome += amounts.gst;
+                    }
                     return acc;
-                }, { subtotal: 0, gst: 0, total: 0 });
+                }, { subtotal: 0, gst: 0, gstIncome: 0, gstExpense: 0, total: 0 });
 
                 return carry;
+            },
+            accountType(code) {
+                const account = this.lineAccounts.find((item) => String(item.code) === String(code));
+
+                return account && account.type === 'expense' ? 'expense' : 'income';
+            },
+            lineGstLabel(line) {
+                return this.accountType(line.account_code) === 'expense' ? 'GST on Expenses' : 'GST on Income';
             },
             lineAmounts(line) {
                 const qty = 1;

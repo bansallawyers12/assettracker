@@ -120,6 +120,63 @@ class Invoice extends Model
         return round(max(0, (float) $this->total_amount - $this->amountPaid()), 2);
     }
 
+    /**
+     * Display split of the stored GST total. Expense accounts are GST on Expenses.
+     * Every other account is GST on Income. The two figures always sum to gst_amount.
+     * This does not change how the invoice is stored or posted.
+     *
+     * @return array{income: float, expense: float}
+     */
+    public function gstDisplaySplit(): array
+    {
+        $lines = $this->relationLoaded('lines') ? $this->lines : $this->lines()->get();
+        if ($lines->isNotEmpty() && ! $lines->first()->relationLoaded('chartOfAccount')) {
+            $lines->load('chartOfAccount');
+        }
+
+        $income = 0.0;
+        $expense = 0.0;
+
+        foreach ($lines as $line) {
+            $gst = $this->lineGstAmount($line);
+            if ($line->chartOfAccount?->account_type === 'expense') {
+                $expense += $gst;
+            } else {
+                $income += $gst;
+            }
+        }
+
+        $income = round($income, 2);
+        $expense = round($expense, 2);
+        $remainder = round((float) $this->gst_amount - ($income + $expense), 2);
+
+        if (abs($remainder) >= 0.005) {
+            if ($income === 0.0 && $expense !== 0.0) {
+                $expense = round($expense + $remainder, 2);
+            } else {
+                $income = round($income + $remainder, 2);
+            }
+        }
+
+        return [
+            'income' => $income,
+            'expense' => $expense,
+        ];
+    }
+
+    private function lineGstAmount(InvoiceLine $line): float
+    {
+        $rate = (float) $line->gst_rate;
+        if ($rate <= 0) {
+            return 0.0;
+        }
+
+        $lineTotal = (float) $line->line_total;
+        $net = round($lineTotal / (1 + $rate), 2);
+
+        return round($lineTotal - $net, 2);
+    }
+
     public function isFullyPaid(): bool
     {
         return $this->amountDue() <= 0.0001;

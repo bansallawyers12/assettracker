@@ -324,7 +324,7 @@
                         <td>@include('invoices.partials.line-account-label', ['line' => $line])</td>
                         <td class="num">{{ rtrim(rtrim(number_format((float) $line->quantity, 4), '0'), '.') }}</td>
                         <td class="num">{{ number_format((float) $line->unit_price, 2) }}</td>
-                        <td class="num">@if ((float) $line->gst_rate > 0){{ number_format((float) $line->gst_rate * 100, 0) }}%@elseif ($invoice->gst_basis === 'manual')GST Free@else 0%@endif</td>
+                        <td class="num">@include('invoices.partials.line-gst-label', ['line' => $line, 'invoice' => $invoice])</td>
                         <td class="num">{{ number_format((float) $line->line_total, 2) }}</td>
                     </tr>
                 @empty
@@ -340,9 +340,14 @@
                 <td>Subtotal</td>
                 <td class="num">{{ number_format((float) $invoice->subtotal, 2) }}</td>
             </tr>
+            @php($gstSplit = $invoice->gstDisplaySplit())
             <tr>
-                <td>GST</td>
-                <td class="num">{{ number_format((float) $invoice->gst_amount, 2) }}</td>
+                <td>GST on Income</td>
+                <td class="num">{{ number_format($gstSplit['income'], 2) }}</td>
+            </tr>
+            <tr>
+                <td>GST on Expenses</td>
+                <td class="num">{{ number_format($gstSplit['expense'], 2) }}</td>
             </tr>
             <tr class="total">
                 <td>Total</td>

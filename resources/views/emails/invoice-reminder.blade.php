@@ -26,8 +26,10 @@
             @endforeach
         </ul>
     @endif
+    @php($gstSplit = $invoice->gstDisplaySplit())
     <p>Subtotal (ex GST): ${{ number_format((float) $invoice->subtotal, 2) }}<br>
-        GST: ${{ number_format((float) $invoice->gst_amount, 2) }}<br>
+        GST on Income: ${{ number_format($gstSplit['income'], 2) }}<br>
+        GST on Expenses: ${{ number_format($gstSplit['expense'], 2) }}<br>
         <strong>Total: ${{ number_format((float) $invoice->total_amount, 2) }} {{ $invoice->currency }}</strong>
     </p>
     <p>Thank you.</p>

@@ -2,6 +2,7 @@
 
 use App\Models\BusinessEntity;
 use App\Models\Invoice;
+use App\Models\InvoiceLine;
 use App\Models\JournalLine;
 use App\Models\User;
 use App\Services\FinancialReportService;
@@ -28,6 +29,8 @@ it('shows a tax rate on each line when mixed GST is selected', function () {
         ->assertSuccessful()
         ->assertSee('Mixed rates — tax per line', false)
         ->assertSee('Tax rate', false)
+        ->assertSee('GST on Income', false)
+        ->assertSee('GST on Expenses', false)
         ->assertSee('GST Free', false)
         ->assertSee('Tax amount', false)
         ->assertDontSee('Invoice TOTAL GST', false);
@@ -265,4 +268,135 @@ it('does not treat an old mixed draft as GST free until each line has a rate', f
         ->and((float) $invoice->subtotal)->toBe(1500.0)
         ->and((float) $invoice->lines->firstWhere('account_code', '4100')->gst_rate)->toBe(0.1)
         ->and((float) $invoice->lines->firstWhere('account_code', '4200')->gst_rate)->toBe(0.0);
+});
+
+it('shows income and expense GST separately and still posts one GST total', function () {
+    $this->seed(ChartOfAccountSeeder::class);
+    $user = User::factory()->create();
+    $entity = BusinessEntity::create([
+        'legal_name' => 'Split GST Display Trust',
+        'entity_type' => 'Trust',
+        'status' => 'Active',
+        'registered_address' => '1 Test Street',
+        'registered_email' => 'split-gst@example.test',
+        'phone_number' => '0400000000',
+    ]);
+
+    $response = $this->actingAs($user)->post(route('business-entities.invoices.store', $entity), [
+        'invoice_number' => 'INV'.$entity->id.'-202612001',
+        'issue_date' => '2026-12-02',
+        'due_date' => '2026-12-09',
+        'customer_name' => 'Alex Tenant',
+        'currency' => 'AUD',
+        'gst_basis' => 'inclusive',
+        'gst_percent' => 10,
+        'save_and_post' => 1,
+        'lines' => [
+            [
+                'description' => 'Rent',
+                'quantity' => 1,
+                'unit_price' => 1100,
+                'account_code' => '4100',
+            ],
+            [
+                'description' => 'Management Fee',
+                'quantity' => 1,
+                'unit_price' => 110,
+                'account_code' => '5110',
+            ],
+        ],
+    ]);
+
+    $response->assertSessionHasNoErrors();
+    $invoice = Invoice::query()->where('business_entity_id', $entity->id)->firstOrFail();
+    $invoice->load('lines.chartOfAccount');
+
+    expect($invoice->gst_basis)->toBe('inclusive')
+        ->and((float) $invoice->subtotal)->toBe(1100.0)
+        ->and((float) $invoice->gst_amount)->toBe(110.0)
+        ->and((float) $invoice->total_amount)->toBe(1210.0)
+        ->and($invoice->gstDisplaySplit())->toBe([
+            'income' => 100.0,
+            'expense' => 10.0,
+        ]);
+
+    $this->actingAs($user)
+        ->get(route('business-entities.invoices.show', [$entity, $invoice]))
+        ->assertSuccessful()
+        ->assertSee('GST on Income', false)
+        ->assertSee('GST on Expenses', false)
+        ->assertSee('$100.00', false)
+        ->assertSee('$10.00', false);
+
+    $print = view('invoices.print', [
+        'businessEntity' => $entity,
+        'invoice' => $invoice,
+        'forPdf' => true,
+    ])->render();
+
+    expect($print)->toContain('GST on Income')
+        ->and($print)->toContain('GST on Expenses')
+        ->and($print)->toContain('100.00')
+        ->and($print)->toContain('10.00');
+
+    $journalLines = JournalLine::query()
+        ->whereHas('journalEntry', fn ($query) => $query
+            ->where('source_type', Invoice::class)
+            ->where('source_id', $invoice->id))
+        ->with('chartOfAccount')
+        ->get();
+
+    $creditFor = function (string $code) use ($journalLines): float {
+        return round((float) $journalLines
+            ->filter(fn (JournalLine $line) => $line->chartOfAccount?->account_code === $code)
+            ->sum('credit_amount'), 2);
+    };
+
+    expect($creditFor('4100'))->toBe(1000.0)
+        ->and($creditFor('5110'))->toBe(100.0)
+        ->and($creditFor('2100'))->toBe(110.0)
+        ->and(round((float) $journalLines
+            ->filter(fn (JournalLine $line) => $line->chartOfAccount?->account_code === '1130')
+            ->sum('debit_amount'), 2))->toBe(1210.0);
+});
+
+it('keeps a header-only GST amount on GST on Income', function () {
+    $this->seed(ChartOfAccountSeeder::class);
+    $entity = BusinessEntity::create([
+        'legal_name' => 'Legacy GST Header Trust',
+        'entity_type' => 'Trust',
+        'status' => 'Active',
+        'registered_address' => '1 Test Street',
+        'registered_email' => 'legacy-gst-header@example.test',
+        'phone_number' => '0400000000',
+    ]);
+
+    $invoice = Invoice::create([
+        'business_entity_id' => $entity->id,
+        'invoice_number' => 'INV-LEGACY',
+        'issue_date' => '2026-12-02',
+        'customer_name' => 'Alex Tenant',
+        'subtotal' => 1000,
+        'gst_amount' => 100,
+        'gst_basis' => 'manual',
+        'total_amount' => 1100,
+        'currency' => 'AUD',
+        'status' => 'draft',
+        'is_posted' => false,
+    ]);
+
+    InvoiceLine::create([
+        'invoice_id' => $invoice->id,
+        'description' => 'Rent',
+        'quantity' => 1,
+        'unit_price' => 1100,
+        'line_total' => 1100,
+        'gst_rate' => 0,
+        'account_code' => '4100',
+    ]);
+
+    expect($invoice->fresh()->gstDisplaySplit())->toBe([
+        'income' => 100.0,
+        'expense' => 0.0,
+    ]);
 });
