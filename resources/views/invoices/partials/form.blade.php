@@ -7,16 +7,24 @@
     $cancelUrl = $isEdit
         ? route('business-entities.invoices.show', [$businessEntity, $invoice])
         : route('business-entities.invoices.index', $businessEntity);
-    $collapseLine = function (array $line) use ($defaultAccountCode): array {
+    $accountTypes = $lineAccounts->mapWithKeys(fn ($account) => [$account->account_code => $account->account_type]);
+    $collapseLine = function (array $line) use ($defaultAccountCode, $accountTypes): array {
         $quantity = (float) ($line['quantity'] ?? 1);
         if ($quantity <= 0) {
             $quantity = 1;
         }
         $unitPrice = (float) ($line['unit_price'] ?? 0);
+        $accountCode = $line['account_code'] ?? $defaultAccountCode;
+        $taxForAccount = ($accountTypes[$accountCode] ?? null) === 'expense' ? 'gst_expense' : 'gst_income';
         $taxCode = $line['tax_code'] ?? null;
-        if (! in_array($taxCode, ['gst', 'free'], true)) {
-            if (array_key_exists('gst_rate', $line) && (float) $line['gst_rate'] > 0) {
-                $taxCode = 'gst';
+        $storedTreatment = $line['gst_treatment'] ?? null;
+        if (! in_array($taxCode, ['gst', 'gst_income', 'gst_expense', 'free'], true)) {
+            if ($storedTreatment === 'expense') {
+                $taxCode = 'gst_expense';
+            } elseif ($storedTreatment === 'income') {
+                $taxCode = 'gst_income';
+            } elseif (array_key_exists('gst_rate', $line) && (float) $line['gst_rate'] > 0) {
+                $taxCode = $taxForAccount;
             } elseif (! empty($line['legacy_unrated'])) {
                 // Old mixed drafts stored one invoice GST total and a zero rate on every line.
                 // Leave the rate blank so a save cannot treat those lines as GST Free.
@@ -24,17 +32,23 @@
             } elseif (array_key_exists('gst_rate', $line)) {
                 $taxCode = 'free';
             } else {
-                $taxCode = 'gst';
+                $taxCode = $taxForAccount;
             }
         }
+        if ($taxCode === 'gst') {
+            $taxCode = $taxForAccount;
+        }
+        $taxChosen = array_key_exists('tax_code', $line)
+            && in_array($line['tax_code'], ['gst_income', 'gst_expense', 'free'], true);
 
         return [
             'description' => $line['description'] ?? '',
             'quantity' => 1,
             // Qty is hidden (always 1); fold existing qty into the unit price so totals stay correct.
             'unit_price' => round($quantity * $unitPrice, 2),
-            'account_code' => $line['account_code'] ?? $defaultAccountCode,
+            'account_code' => $accountCode,
             'tax_code' => $taxCode,
+            'tax_manual' => $taxChosen || in_array($storedTreatment, ['income', 'expense'], true),
         ];
     };
     $legacyMixedGst = $isEdit
@@ -48,6 +62,7 @@
             'unit_price' => (float) $line->unit_price,
             'account_code' => $line->account_code ?? $defaultAccountCode,
             'gst_rate' => (float) $line->gst_rate,
+            'gst_treatment' => $line->gst_treatment,
             'legacy_unrated' => $legacyMixedGst,
         ]))->values()->all()
         : [$collapseLine([
@@ -341,10 +356,12 @@
                             <div class="md:col-span-2" x-show="gstMode === 'manual'" x-cloak>
                                 <label class="mb-1 block text-xs font-medium text-gray-500 md:hidden">Tax rate</label>
                                 <select :name="'lines[' + index + '][tax_code]'" x-model="line.tax_code"
+                                        @change="line.tax_manual = true"
                                         :disabled="gstMode !== 'manual'" :required="gstMode === 'manual'"
                                         class="{{ $fieldClass }}">
                                     <option value="">Select tax</option>
-                                    <option value="gst" x-text="lineGstLabel(line)">GST on Income</option>
+                                    <option value="gst_income">GST 10% On Income</option>
+                                    <option value="gst_expense">GST 10% On Expense</option>
                                     <option value="free">GST Free</option>
                                 </select>
                             </div>
@@ -361,7 +378,7 @@
                             <div :class="gstMode === 'manual' ? 'md:col-span-3' : 'md:col-span-4'">
                                 <label class="mb-1 block text-xs font-medium text-gray-500 md:hidden">Account</label>
                                 <input type="hidden" :name="'lines[' + index + '][account_code]'" :value="line.account_code">
-                                <select x-model="line.account_code" class="{{ $fieldClass }}">
+                                <select x-model="line.account_code" @change="onAccountChange(line)" class="{{ $fieldClass }}">
                                     @foreach ($lineAccounts as $account)
                                         <option value="{{ $account->account_code }}">{{ $account->account_code }} — {{ $account->account_name }}</option>
                                     @endforeach
@@ -511,7 +528,8 @@
                 quantity: 1,
                 unit_price: Number(line.unit_price ?? 0),
                 account_code: line.account_code || config.defaultAccountCode || '',
-                tax_code: line.tax_code === 'free' || line.tax_code === 'gst' ? line.tax_code : '',
+                tax_code: ['free', 'gst', 'gst_income', 'gst_expense'].includes(line.tax_code) ? line.tax_code : '',
+                tax_manual: Boolean(line.tax_manual),
             })),
             get allLeases() {
                 return this.assets.flatMap((asset) =>
@@ -557,7 +575,7 @@
                     return 'GST not charged on this invoice';
                 }
                 if (this.gstMode === 'manual') {
-                    return 'Mixed rates: line prices are cash totals. An income account uses GST on Income, an expense account uses GST on Expenses, or choose GST Free.';
+                    return 'Mixed rates: line prices are cash totals. Choose GST 10% On Income, GST 10% On Expense, or GST Free on each line.';
                 }
                 if (this.gstMode === 'exclusive') {
                     return '10% exclusive (GST added on top) — kept from this draft';
@@ -582,7 +600,7 @@
                     acc.subtotal += amounts.net;
                     acc.gst += amounts.gst;
                     acc.total += amounts.lineTotal;
-                    if (this.accountType(line.account_code) === 'expense') {
+                    if (this.gstBucket(line) === 'expense') {
                         acc.gstExpense += amounts.gst;
                     } else {
                         acc.gstIncome += amounts.gst;
@@ -597,15 +615,30 @@
 
                 return account && account.type === 'expense' ? 'expense' : 'income';
             },
-            lineGstLabel(line) {
-                return this.accountType(line.account_code) === 'expense' ? 'GST on Expenses' : 'GST on Income';
+            gstBucket(line) {
+                if (this.gstMode === 'manual') {
+                    if (line.tax_code === 'gst_expense') {
+                        return 'expense';
+                    }
+                    if (line.tax_code === 'gst_income' || line.tax_code === 'free' || line.tax_code === '') {
+                        return 'income';
+                    }
+                }
+
+                return this.accountType(line.account_code);
+            },
+            onAccountChange(line) {
+                if (this.gstMode !== 'manual' || line.tax_manual || line.tax_code === 'free' || line.tax_code === '') {
+                    return;
+                }
+                line.tax_code = this.accountType(line.account_code) === 'expense' ? 'gst_expense' : 'gst_income';
             },
             lineAmounts(line) {
                 const qty = 1;
                 const price = Number(line.unit_price) || 0;
                 if (this.gstMode === 'manual') {
                     const lineTotal = Math.round(qty * price * 100) / 100;
-                    if (line.tax_code !== 'gst') {
+                    if (! ['gst', 'gst_income', 'gst_expense'].includes(line.tax_code)) {
                         return { net: lineTotal, gst: 0, lineTotal };
                     }
                     const net = Math.round((lineTotal / 1.1) * 100) / 100;
@@ -634,12 +667,14 @@
                 return (amount < 0 ? '-$' : '$') + formatted;
             },
             addLine() {
+                const accountCode = this.defaultAccountCode || (this.lineAccounts[0]?.code ?? '');
                 this.lines.push({
                     description: '',
                     quantity: 1,
                     unit_price: 0,
-                    account_code: this.defaultAccountCode || (this.lineAccounts[0]?.code ?? ''),
-                    tax_code: 'gst',
+                    account_code: accountCode,
+                    tax_code: this.accountType(accountCode) === 'expense' ? 'gst_expense' : 'gst_income',
+                    tax_manual: false,
                 });
             },
             removeLine(index) {

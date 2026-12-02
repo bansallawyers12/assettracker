@@ -13,6 +13,7 @@ class InvoiceLine extends Model
         'unit_price',
         'line_total',
         'gst_rate',
+        'gst_treatment',
         'account_code',
     ];
 
@@ -31,5 +32,18 @@ class InvoiceLine extends Model
     public function chartOfAccount()
     {
         return $this->belongsTo(ChartOfAccount::class, 'account_code', 'account_code');
+    }
+
+    /**
+     * Income or expense GST bucket. An explicit mixed-rate choice wins.
+     * Older lines with no choice follow the account type.
+     */
+    public function gstBucket(): string
+    {
+        if (in_array($this->gst_treatment, ['income', 'expense'], true)) {
+            return $this->gst_treatment;
+        }
+
+        return $this->chartOfAccount?->account_type === 'expense' ? 'expense' : 'income';
     }
 }

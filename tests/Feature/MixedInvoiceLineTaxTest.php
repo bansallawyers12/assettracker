@@ -29,6 +29,8 @@ it('shows a tax rate on each line when mixed GST is selected', function () {
         ->assertSuccessful()
         ->assertSee('Mixed rates — tax per line', false)
         ->assertSee('Tax rate', false)
+        ->assertSee('GST 10% On Income', false)
+        ->assertSee('GST 10% On Expense', false)
         ->assertSee('GST on Income', false)
         ->assertSee('GST on Expenses', false)
         ->assertSee('GST Free', false)
@@ -91,6 +93,7 @@ it('posts mixed GST from each line so profit and loss is net of GST', function (
         ->and((float) $invoice->gst_amount)->toBe(100.0)
         ->and((float) $invoice->subtotal)->toBe(1500.0)
         ->and((float) $rent->gst_rate)->toBe(0.1)
+        ->and($rent->gst_treatment)->toBeNull()
         ->and((float) $rent->line_total)->toBe(1100.0)
         ->and((float) $outgoings->gst_rate)->toBe(0.0)
         ->and((float) $outgoings->line_total)->toBe(500.0);
@@ -399,4 +402,85 @@ it('keeps a header-only GST amount on GST on Income', function () {
         'income' => 100.0,
         'expense' => 0.0,
     ]);
+});
+
+it('lets a mixed-rate line choose expense GST without changing the posted total', function () {
+    $this->seed(ChartOfAccountSeeder::class);
+    $user = User::factory()->create();
+    $entity = BusinessEntity::create([
+        'legal_name' => 'Chosen GST Bucket Trust',
+        'entity_type' => 'Trust',
+        'status' => 'Active',
+        'registered_address' => '1 Test Street',
+        'registered_email' => 'chosen-gst@example.test',
+        'phone_number' => '0400000000',
+    ]);
+
+    $response = $this->actingAs($user)->post(route('business-entities.invoices.store', $entity), [
+        'invoice_number' => 'INV'.$entity->id.'-202612002',
+        'issue_date' => '2026-12-02',
+        'due_date' => '2026-12-09',
+        'customer_name' => 'Alex Tenant',
+        'currency' => 'AUD',
+        'gst_basis' => 'manual',
+        'gst_percent' => 0,
+        'save_and_post' => 1,
+        'lines' => [
+            [
+                'description' => 'Rent',
+                'quantity' => 1,
+                'unit_price' => 1100,
+                'account_code' => '4100',
+                'tax_code' => 'gst_income',
+            ],
+            [
+                'description' => 'Management Fee',
+                'quantity' => 1,
+                'unit_price' => 110,
+                'account_code' => '4100',
+                'tax_code' => 'gst_expense',
+            ],
+        ],
+    ]);
+
+    $response->assertSessionHasNoErrors();
+    $invoice = Invoice::query()->where('business_entity_id', $entity->id)->firstOrFail();
+    $invoice->load('lines.chartOfAccount');
+    $rent = $invoice->lines->firstWhere('description', 'Rent');
+    $fee = $invoice->lines->firstWhere('description', 'Management Fee');
+
+    expect((float) $invoice->gst_amount)->toBe(110.0)
+        ->and((float) $invoice->total_amount)->toBe(1210.0)
+        ->and($rent->gst_treatment)->toBe('income')
+        ->and($fee->gst_treatment)->toBe('expense')
+        ->and((float) $rent->gst_rate)->toBe(0.1)
+        ->and((float) $fee->gst_rate)->toBe(0.1)
+        ->and($invoice->gstDisplaySplit())->toBe([
+            'income' => 100.0,
+            'expense' => 10.0,
+        ]);
+
+    $this->actingAs($user)
+        ->get(route('business-entities.invoices.show', [$entity, $invoice]))
+        ->assertSuccessful()
+        ->assertSee('GST 10% On Income', false)
+        ->assertSee('GST 10% On Expense', false)
+        ->assertSee('GST on Expenses', false);
+
+    $journalLines = JournalLine::query()
+        ->whereHas('journalEntry', fn ($query) => $query
+            ->where('source_type', Invoice::class)
+            ->where('source_id', $invoice->id))
+        ->with('chartOfAccount')
+        ->get();
+
+    expect(round((float) $journalLines
+        ->filter(fn (JournalLine $line) => $line->chartOfAccount?->account_code === '2100')
+        ->sum('credit_amount'), 2))->toBe(110.0)
+        ->and(round((float) $journalLines
+            ->filter(fn (JournalLine $line) => $line->chartOfAccount?->account_code === '4100')
+            ->sum('credit_amount'), 2))->toBe(1100.0)
+        ->and(round((float) $journalLines
+            ->filter(fn (JournalLine $line) => $line->chartOfAccount?->account_code === '1130')
+            ->sum('debit_amount'), 2))->toBe(1210.0);
 });

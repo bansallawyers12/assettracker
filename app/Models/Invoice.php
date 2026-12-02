@@ -121,9 +121,9 @@ class Invoice extends Model
     }
 
     /**
-     * Display split of the stored GST total. Expense accounts are GST on Expenses.
-     * Every other account is GST on Income. The two figures always sum to gst_amount.
-     * This does not change how the invoice is stored or posted.
+     * Display split of the stored GST total. A mixed-rate line uses its saved
+     * income or expense choice. Every other line follows the account type.
+     * The two figures always sum to gst_amount. This does not change posting.
      *
      * @return array{income: float, expense: float}
      */
@@ -139,7 +139,7 @@ class Invoice extends Model
 
         foreach ($lines as $line) {
             $gst = $this->lineGstAmount($line);
-            if ($line->chartOfAccount?->account_type === 'expense') {
+            if ($line->gstBucket() === 'expense') {
                 $expense += $gst;
             } else {
                 $income += $gst;

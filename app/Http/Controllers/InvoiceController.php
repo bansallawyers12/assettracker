@@ -743,7 +743,7 @@ class InvoiceController extends Controller
             'lines.*.quantity' => ['required', 'numeric', 'min:0.0001'],
             'lines.*.unit_price' => ['required', 'numeric'],
             'lines.*.account_code' => ['required', 'string', Rule::in($lineAccountCodes)],
-            'lines.*.tax_code' => ['nullable', Rule::in(['gst', 'free'])],
+            'lines.*.tax_code' => ['nullable', Rule::in(['gst', 'gst_income', 'gst_expense', 'free'])],
             'save_and_post' => ['nullable', 'boolean'],
             'remove_attachment' => ['nullable', 'boolean'],
             'remove_attachments' => ['nullable', 'array'],
@@ -761,9 +761,9 @@ class InvoiceController extends Controller
         if ($data['gst_basis'] === 'manual') {
             $data['gst_percent'] = 0;
             foreach ($data['lines'] as $index => $line) {
-                if (! in_array($line['tax_code'] ?? null, ['gst', 'free'], true)) {
+                if (! in_array($line['tax_code'] ?? null, ['gst', 'gst_income', 'gst_expense', 'free'], true)) {
                     throw ValidationException::withMessages([
-                        "lines.$index.tax_code" => 'Select GST 10% or GST Free for each line when using mixed rates.',
+                        "lines.$index.tax_code" => 'Select GST 10% On Income, GST 10% On Expense, or GST Free for each line when using mixed rates.',
                     ]);
                 }
             }
@@ -865,6 +865,7 @@ class InvoiceController extends Controller
                 'unit_price' => $line['unit_price'],
                 'line_total' => $amounts['line_total'],
                 'gst_rate' => $lineRate,
+                'gst_treatment' => $gstBasis === 'manual' ? $this->resolveGstTreatment($line) : null,
                 'account_code' => $line['account_code'],
             ]);
 
@@ -892,11 +893,23 @@ class InvoiceController extends Controller
             return [$gstRate, $gstBasis];
         }
 
-        if (($line['tax_code'] ?? null) === 'gst') {
+        if (in_array($line['tax_code'] ?? null, ['gst', 'gst_income', 'gst_expense'], true)) {
             return [0.1, 'inclusive'];
         }
 
         return [0.0, 'none'];
+    }
+
+    /**
+     * Explicit mixed-rate bucket. Plain "gst" stays null so older saves still follow the account.
+     */
+    private function resolveGstTreatment(array $line): ?string
+    {
+        return match ($line['tax_code'] ?? null) {
+            'gst_income' => 'income',
+            'gst_expense' => 'expense',
+            default => null,
+        };
     }
 
     private function ensureDefaultRentalIncomeAccount(): ChartOfAccount
