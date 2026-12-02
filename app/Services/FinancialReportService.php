@@ -1915,8 +1915,9 @@ class FinancialReportService
      * Director loans, equity, loan drawdowns, loan principal, loan interest
      * and fees, and internal transfers are omitted. PAYG and GST remittances
      * stay off the sheet. An invoice receipt with no GST of its own takes a
-     * proportional share of the invoice GST; the receipt is the cash total,
-     * so the ex-GST figure is that cash minus the GST.
+     * proportional share of the invoice GST. Income lines stay in GST collected
+     * and expense lines go to GST credits. The ex-GST sales figure is still
+     * that cash minus the whole GST share.
      *
      * @return array{collected: float, credits: float, sales_ex_gst: float, purchases_ex_gst: float}
      */
@@ -1956,7 +1957,12 @@ class FinancialReportService
         $purchases = 0.0;
 
         foreach ($this->gstSourceRows($transaction) as $source) {
-            $classified = $this->classifyPaidGstActivity($source['type'], $source['gst'], $source['net']);
+            $classified = $this->classifyPaidGstActivity(
+                $source['type'],
+                $source['gst'],
+                $source['net'],
+                $source['gst_credits'] ?? null,
+            );
             if ($classified === null) {
                 continue;
             }
@@ -1999,7 +2005,12 @@ class FinancialReportService
         $rows = [];
 
         foreach ($this->paidGstSources($entityId, $start, $end) as $source) {
-            $classified = $this->classifyPaidGstActivity($source['type'], $source['gst'], $source['net']);
+            $classified = $this->classifyPaidGstActivity(
+                $source['type'],
+                $source['gst'],
+                $source['net'],
+                $source['gst_credits'] ?? null,
+            );
             if ($classified === null) {
                 continue;
             }
@@ -2039,7 +2050,12 @@ class FinancialReportService
     private function paidGstSources(int $entityId, string $start, string $end): \Generator
     {
         $transactions = Transaction::query()
-            ->with(['lines', 'bankAccount', 'invoicePaymentAllocations.invoice.paymentAllocations.transaction'])
+            ->with([
+                'lines',
+                'bankAccount',
+                'invoicePaymentAllocations.invoice.paymentAllocations.transaction',
+                'invoicePaymentAllocations.invoice.lines.chartOfAccount',
+            ])
             ->where('business_entity_id', $entityId)
             ->where('payment_status', 'paid')
             ->where(function ($q) use ($start, $end) {
@@ -2090,6 +2106,7 @@ class FinancialReportService
                 $rows[] = [
                     'type' => (string) $transaction->transaction_type,
                     'gst' => $receipt['gst'] ?? (float) ($transaction->gst_amount ?? 0),
+                    'gst_credits' => $receipt['gst_credits'] ?? null,
                     'net' => $receipt['net'] ?? $cash['net'],
                     'amount' => $receipt['amount'] ?? $cash['cash'],
                     'payment_date' => $paymentDate,
@@ -2106,6 +2123,7 @@ class FinancialReportService
             $rows[] = [
                 'type' => (string) $line->transaction_type,
                 'gst' => (float) ($line->gst_amount ?? 0),
+                'gst_credits' => null,
                 'net' => $lineCash['net'],
                 'amount' => $lineCash['cash'],
                 'payment_date' => $paymentDate,
@@ -2124,7 +2142,7 @@ class FinancialReportService
      * A payment that already has its own GST amount is left unchanged.
      * The share is the allocation over the invoice cash total.
      *
-     * @return array{gst: float, net: float, amount: float}|null
+     * @return array{gst: float, gst_credits: float, net: float, amount: float}|null
      */
     private function invoiceReceiptGstParts(Transaction $transaction): ?array
     {
@@ -2145,6 +2163,7 @@ class FinancialReportService
         }
 
         $gst = 0.0;
+        $credits = 0.0;
         $cash = 0.0;
 
         foreach ($allocations as $allocation) {
@@ -2156,17 +2175,52 @@ class FinancialReportService
                 continue;
             }
 
-            $gst += $this->invoiceAllocationGstShare($allocation, $invoice);
+            $parts = $this->invoiceAllocationGstParts($allocation, $invoice);
+            $gst += $parts['gst'];
+            $credits += $parts['credits'];
         }
 
         $gst = round($gst, 2);
+        $credits = round($credits, 2);
         $cash = round($cash, 2);
 
         return [
             'gst' => $gst,
+            'gst_credits' => $credits,
             'net' => round($cash - $gst, 2),
             'amount' => $cash,
         ];
+    }
+
+    /**
+     * The receipt's share of invoice GST, split into collected and credits.
+     * The two parts add back to the existing share, so a receipt with no
+     * expense GST stays entirely in GST collected.
+     *
+     * @return array{gst: float, credits: float}
+     */
+    private function invoiceAllocationGstParts(InvoicePaymentAllocation $allocation, Invoice $invoice): array
+    {
+        $share = $this->invoiceAllocationGstShare($allocation, $invoice);
+        $split = $invoice->gstDisplaySplit();
+        $income = (float) $split['income'];
+        $expense = (float) $split['expense'];
+        $total = round($income + $expense, 2);
+
+        if ($share == 0.0 || $total == 0.0 || abs($expense) < 0.005) {
+            return ['gst' => $share, 'credits' => 0.0];
+        }
+
+        if (abs($income) < 0.005) {
+            return ['gst' => $share, 'credits' => $share];
+        }
+
+        $credits = round($share * ($expense / $total), 2);
+        if ($share > 0) {
+            $credits = min($share, max(0.0, $credits));
+        }
+
+        return ['gst' => $share, 'credits' => $credits];
     }
 
     /**
@@ -2276,7 +2330,7 @@ class FinancialReportService
     /**
      * @return array{sales_ex_gst: float, purchases_ex_gst: float, gst_collected: float, gst_credits: float}|null
      */
-    private function classifyPaidGstActivity(string $type, float $gst, float $net): ?array
+    private function classifyPaidGstActivity(string $type, float $gst, float $net, ?float $invoiceGstCredits = null): ?array
     {
         $excluded = array_values(array_unique(array_merge(
             Transaction::paygPaymentTypes(),
@@ -2290,12 +2344,22 @@ class FinancialReportService
 
         $isIncome = array_key_exists($type, Transaction::$incomeTypes);
         $countsGst = $gst > 0;
+        $credits = $countsGst && ! $isIncome ? $gst : 0.0;
+        $collected = $countsGst && $isIncome ? $gst : 0.0;
+
+        if ($invoiceGstCredits !== null && $isIncome && $countsGst) {
+            $credits = round($invoiceGstCredits, 2);
+            if ($gst > 0) {
+                $credits = min($gst, max(0.0, $credits));
+            }
+            $collected = round($gst - $credits, 2);
+        }
 
         return [
             'sales_ex_gst' => $isIncome ? $net : 0.0,
             'purchases_ex_gst' => $isIncome ? 0.0 : $net,
-            'gst_collected' => $countsGst && $isIncome ? $gst : 0.0,
-            'gst_credits' => $countsGst && ! $isIncome ? $gst : 0.0,
+            'gst_collected' => $collected,
+            'gst_credits' => $credits,
         ];
     }
 

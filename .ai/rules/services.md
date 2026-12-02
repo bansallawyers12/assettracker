@@ -102,6 +102,9 @@ Auto-suggest partial invoice matches only when customer name appears in the stat
 ## Mixed invoice GST is stored on each line
 InvoicePostingService splits each line into net and GST with `line_total / (1 + gst_rate)`. Mixed-rate invoices must persist `gst_rate` 0.10 or 0 on the line. A header `gst_amount` with every line rate at 0 credits the full cash amount to the P&L account and nothing to GST Clearing.
 
+## GST worksheet splits a paid invoice between 1A and 1B
+A paid invoice receipt with no GST of its own still takes a proportional share of the invoice GST. GST on Income (the saved line choice, or the account when that choice is empty) stays in GST collected (1A). GST on Expense goes to GST credits (1B). Those two parts add back to the same share. Sales ex GST stays cash minus the whole share. Do not move that net into purchases, and do not change the invoice total or the journals. A receipt that already stores its own GST amount is left unchanged.
+
 ## Bulk rent invoices stay gross; commission is a separate bill
 `generateRentInvoiceBatch` writes one rent draft per lease per calendar month in the range (issue date the 1st, or the lease start date when the lease begins later that month; skip months that already have an invoice). An optional commission percent creates an unpaid `management_fees` transaction on that same date (5110 when later paid, GST 10% inclusive on the fee, vendor = agent name). Do not set subject_to_bas; that marker stays optional. Do not put that fee on the tenant invoice as a negative line. Match an existing fee by `(lease {id}) - {Month Year}` in the description so a re-run does not duplicate it. Cap the range at 36 months.
 

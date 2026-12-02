@@ -1,7 +1,9 @@
 <?php
 
 use App\Models\BusinessEntity;
+use App\Models\ChartOfAccount;
 use App\Models\Invoice;
+use App\Models\InvoiceLine;
 use App\Models\InvoicePaymentAllocation;
 use App\Models\Transaction;
 use App\Models\User;
@@ -688,4 +690,109 @@ it('keeps a split off the sales link when only its transfer line looks like inco
     expect($periods['q1']['purchases_ex_gst'])->toBe(200.0)
         ->and($periods['q1']['gst_credits'])->toBe(20.0)
         ->and($periods['q1']['sales_ex_gst'])->toBe(0.0);
+});
+
+it('splits paid invoice gst into collected and credits for new and existing lines', function () {
+    $entity = gstWorksheetEntity('Invoice Bucket Pty Ltd');
+
+    ChartOfAccount::create([
+        'account_code' => '4100',
+        'account_name' => 'Rental Income',
+        'account_type' => 'income',
+        'account_category' => 'operating_income',
+        'is_active' => true,
+    ]);
+    ChartOfAccount::create([
+        'account_code' => '5110',
+        'account_name' => 'Management Fees',
+        'account_type' => 'expense',
+        'account_category' => 'operating_expense',
+        'is_active' => true,
+    ]);
+
+    $chosen = Invoice::create([
+        'business_entity_id' => $entity->id,
+        'invoice_number' => 'INV-CHOSEN',
+        'issue_date' => '2025-08-01',
+        'customer_name' => 'Tenant',
+        'currency' => 'AUD',
+        'status' => 'partial',
+        'is_posted' => true,
+        'gst_basis' => 'inclusive',
+        'subtotal' => 1100,
+        'gst_amount' => 110,
+        'total_amount' => 1210,
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $chosen->id,
+        'description' => 'Rent',
+        'quantity' => 1,
+        'unit_price' => 1100,
+        'line_total' => 1100,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'income',
+        'account_code' => '4100',
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $chosen->id,
+        'description' => 'Management Fee',
+        'quantity' => 1,
+        'unit_price' => 110,
+        'line_total' => 110,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'expense',
+        'account_code' => '4100',
+    ]);
+    $chosenPayment = gstWorksheetPaid($entity, 'invoice_payment', 605, 0, '2025-08-15', '2025-08-15');
+    InvoicePaymentAllocation::create([
+        'transaction_id' => $chosenPayment->id,
+        'invoice_id' => $chosen->id,
+        'amount' => 605,
+    ]);
+
+    $existing = Invoice::create([
+        'business_entity_id' => $entity->id,
+        'invoice_number' => 'INV-EXISTING',
+        'issue_date' => '2025-08-02',
+        'customer_name' => 'Tenant',
+        'currency' => 'AUD',
+        'status' => 'paid',
+        'is_posted' => true,
+        'gst_basis' => 'inclusive',
+        'subtotal' => 1100,
+        'gst_amount' => 110,
+        'total_amount' => 1210,
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $existing->id,
+        'description' => 'Rent',
+        'quantity' => 1,
+        'unit_price' => 1100,
+        'line_total' => 1100,
+        'gst_rate' => 0.1,
+        'account_code' => '4100',
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $existing->id,
+        'description' => 'Management Fee',
+        'quantity' => 1,
+        'unit_price' => 110,
+        'line_total' => 110,
+        'gst_rate' => 0.1,
+        'account_code' => '5110',
+    ]);
+    $existingPayment = gstWorksheetPaid($entity, 'invoice_payment', 1210, 0, '2025-08-16', '2025-08-16');
+    InvoicePaymentAllocation::create([
+        'transaction_id' => $existingPayment->id,
+        'invoice_id' => $existing->id,
+        'amount' => 1210,
+    ]);
+
+    $periods = gstWorksheetReport([$entity->id])['entities'][0]['periods'];
+
+    expect($periods['q1']['gst_collected'])->toBe(150.0)
+        ->and($periods['q1']['gst_credits'])->toBe(15.0)
+        ->and($periods['q1']['sales_ex_gst'])->toBe(1650.0)
+        ->and($periods['q1']['purchases_ex_gst'])->toBe(0.0)
+        ->and($periods['q1']['net_gst'])->toBe(135.0);
 });
