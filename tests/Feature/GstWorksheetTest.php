@@ -961,3 +961,88 @@ it('keeps positive expense gst in credits when a negative line is also present',
         ->and($periods['q1']['purchases_ex_gst'])->toBe(0.0)
         ->and($periods['q1']['net_gst'])->toBe(88.0);
 });
+
+it('opens gst credits on invoice receipts and purchases that hold a credit', function () {
+    $user = User::factory()->create();
+    $entity = gstWorksheetEntity('Credit Link Pty Ltd');
+
+    gstWorksheetPaid($entity, 'rental_income', 1100, 100, '2025-08-15', '2025-08-15')
+        ->update(['description' => 'August rent']);
+    gstWorksheetPaid($entity, 'other_expenses', 42, 0, '2025-08-16', '2025-08-16')
+        ->update(['description' => 'Fee with no gst']);
+    gstWorksheetPaid($entity, 'repairs_maintenance', 220, 20, '2025-09-10', '2025-09-10')
+        ->update(['description' => 'September repair']);
+
+    $invoice = Invoice::create([
+        'business_entity_id' => $entity->id,
+        'invoice_number' => 'INV-CREDIT-LINK',
+        'issue_date' => '2025-08-01',
+        'customer_name' => 'Tenant',
+        'currency' => 'AUD',
+        'status' => 'paid',
+        'is_posted' => true,
+        'gst_basis' => 'inclusive',
+        'subtotal' => 980,
+        'gst_amount' => 98,
+        'total_amount' => 1078,
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $invoice->id,
+        'description' => 'Rent',
+        'quantity' => 1,
+        'unit_price' => 1100,
+        'line_total' => 1100,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'income',
+        'account_code' => '4100',
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $invoice->id,
+        'description' => 'Fee',
+        'quantity' => 1,
+        'unit_price' => -22,
+        'line_total' => -22,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'income',
+        'account_code' => '4100',
+    ]);
+    $payment = gstWorksheetPaid($entity, 'invoice_payment', 1078, 0, '2025-08-18', '2025-08-18');
+    $payment->update(['description' => 'Invoice with negative gst']);
+    InvoicePaymentAllocation::create([
+        'transaction_id' => $payment->id,
+        'invoice_id' => $invoice->id,
+        'amount' => 1078,
+    ]);
+
+    config(['security.headers.force_https' => false]);
+
+    $params = [
+        'entity_id' => $entity->id,
+        'date_from' => '2025-07-01',
+        'date_to' => '2025-09-30',
+        'payment_status' => 'paid',
+        'cash_dated' => 1,
+        'gst_activity' => 1,
+    ];
+
+    $credits = $this->actingAs($user)->get(route('transactions.index', array_merge($params, [
+        'gst_component' => 'credits',
+    ])));
+
+    $credits->assertOk();
+    $credits->assertSee('Invoice with negative gst');
+    $credits->assertSee('September repair');
+    $credits->assertSee('2.00');
+    $credits->assertSee('20.00');
+    $credits->assertDontSee('August rent');
+    $credits->assertDontSee('Fee with no gst');
+
+    $purchases = $this->actingAs($user)->get(route('transactions.index', array_merge($params, [
+        'direction' => 'expense',
+    ])));
+
+    $purchases->assertOk();
+    $purchases->assertSee('Fee with no gst');
+    $purchases->assertSee('September repair');
+    $purchases->assertDontSee('Invoice with negative gst');
+});

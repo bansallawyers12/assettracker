@@ -55,7 +55,8 @@ final class TransactionListFilters
      *     subject_to_bas: ?string,
      *     is_flagged: ?string,
      *     cash_dated: ?string,
-     *     gst_activity: ?string
+     *     gst_activity: ?string,
+     *     gst_component: ?string
      * }
      */
     public static function fromRequest(Request $request): array
@@ -73,6 +74,7 @@ final class TransactionListFilters
             'is_flagged' => ['nullable', Rule::in(['yes', 'no'])],
             'cash_dated' => ['nullable', 'boolean'],
             'gst_activity' => ['nullable', 'boolean'],
+            'gst_component' => ['nullable', Rule::in(['credits'])],
         ]);
 
         $q = isset($validated['q']) ? trim((string) $validated['q']) : '';
@@ -90,6 +92,7 @@ final class TransactionListFilters
             'is_flagged' => $validated['is_flagged'] ?? null,
             'cash_dated' => $request->boolean('cash_dated') ? '1' : null,
             'gst_activity' => $request->boolean('gst_activity') ? '1' : null,
+            'gst_component' => $validated['gst_component'] ?? null,
         ];
     }
 
@@ -107,7 +110,8 @@ final class TransactionListFilters
      *     subject_to_bas: ?string,
      *     is_flagged: ?string,
      *     cash_dated?: ?string,
-     *     gst_activity?: ?string
+     *     gst_activity?: ?string,
+     *     gst_component?: ?string
      * }  $filters
      */
     public static function apply(Builder|Relation $query, array $filters, ?int $contextEntityId = null): void
@@ -250,7 +254,8 @@ final class TransactionListFilters
      *     subject_to_bas: ?string,
      *     is_flagged: ?string,
      *     cash_dated?: ?string,
-     *     gst_activity?: ?string
+     *     gst_activity?: ?string,
+     *     gst_component?: ?string
      * }  $filters
      * @param  array<string, mixed>  $extra
      * @return array<string, mixed>
@@ -270,6 +275,7 @@ final class TransactionListFilters
             'is_flagged' => $filters['is_flagged'] ?? null,
             'cash_dated' => $filters['cash_dated'] ?? null,
             'gst_activity' => $filters['gst_activity'] ?? null,
+            'gst_component' => $filters['gst_component'] ?? null,
         ]);
 
         return array_filter(

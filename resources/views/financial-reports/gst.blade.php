@@ -53,9 +53,12 @@
             'cash_dated' => 1,
             'gst_activity' => 1,
         ];
+        if ($rowKey === 'gst_credits') {
+            $params['gst_component'] = 'credits';
+        }
         $direction = match ($rowKey) {
             'sales_ex_gst', 'gst_collected' => 'income',
-            'purchases_ex_gst', 'gst_credits' => 'expense',
+            'purchases_ex_gst' => 'expense',
             default => null,
         };
         if ($direction !== null) {

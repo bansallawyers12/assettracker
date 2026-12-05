@@ -3846,6 +3846,10 @@ class BusinessEntityController extends Controller
 
         TransactionListFilters::apply($query, $filters);
 
+        if (($filters['gst_component'] ?? null) === 'credits') {
+            app(FinancialReportService::class)->restrictQueryToGstCredits($query);
+        }
+
         // Prefer correlated subqueries over joins so filters never collide with related
         // table columns (assets.description, assets.business_entity_id, etc.).
         match ($tableSort->column) {

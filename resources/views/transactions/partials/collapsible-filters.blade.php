@@ -88,6 +88,9 @@
                 Dates use the payment date, or the transaction date when the payment date is empty.
             </p>
         @endif
+        @if(($filters['gst_component'] ?? null) === 'credits')
+            <input type="hidden" name="gst_component" value="credits">
+        @endif
         @if(! empty($filters['gst_activity']))
             <input type="hidden" name="gst_activity" value="1">
             <p class="mb-3 text-xs text-gray-600 dark:text-gray-300" data-tx-gst-activity-notice>

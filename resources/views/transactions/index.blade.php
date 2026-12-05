@@ -43,6 +43,7 @@
 
         @php
             $gstActivityList = ! empty($filters['gst_activity']);
+            $gstCreditList = ($filters['gst_component'] ?? null) === 'credits';
             $gstDirection = $filters['direction'] ?? null;
             $pageIncomeSum = $transactions->filter(fn ($t) => $t->direction === 'income')->sum(fn ($t) => (float) $t->amount);
             $pageExpenseSum = $transactions->filter(fn ($t) => $t->direction === 'expense')->sum(fn ($t) => (float) $t->amount);
@@ -176,14 +177,16 @@
                                 @if($gstActivityList)
                                     @php
                                         $figures = $tx->gst_worksheet_figures ?? ['sales_ex_gst' => 0, 'purchases_ex_gst' => 0, 'collected' => 0, 'credits' => 0];
-                                        $exGst = match ($gstDirection) {
-                                            'income' => (float) $figures['sales_ex_gst'],
-                                            'expense' => (float) $figures['purchases_ex_gst'],
+                                        $exGst = match (true) {
+                                            $gstCreditList => (float) $figures['purchases_ex_gst'],
+                                            $gstDirection === 'income' => (float) $figures['sales_ex_gst'],
+                                            $gstDirection === 'expense' => (float) $figures['purchases_ex_gst'],
                                             default => (float) $figures['sales_ex_gst'] - (float) $figures['purchases_ex_gst'],
                                         };
-                                        $gstAmount = match ($gstDirection) {
-                                            'income' => (float) $figures['collected'],
-                                            'expense' => (float) $figures['credits'],
+                                        $gstAmount = match (true) {
+                                            $gstCreditList => (float) $figures['credits'],
+                                            $gstDirection === 'income' => (float) $figures['collected'],
+                                            $gstDirection === 'expense' => (float) $figures['credits'],
                                             default => (float) $figures['collected'] - (float) $figures['credits'],
                                         };
                                     @endphp
@@ -230,7 +233,9 @@
                     <div>This page — Net: <span class="font-medium text-gray-800 dark:text-gray-200">${{ number_format($pageIncomeSum - $pageExpenseSum, 2) }}</span></div>
                     @if($gstActivityList)
                         <div data-tx-gst-page-totals>
-                            @if($gstDirection === 'expense')
+                            @if($gstCreditList)
+                                This page — GST credits: <span class="font-medium text-gray-800 dark:text-gray-200">${{ number_format($pageGstCredits, 2) }}</span>
+                            @elseif($gstDirection === 'expense')
                                 This page — Purchases (ex GST): <span class="font-medium text-gray-800 dark:text-gray-200">${{ number_format($pagePurchasesExGst, 2) }}</span>
                                 · GST credits: <span class="font-medium text-gray-800 dark:text-gray-200">${{ number_format($pageGstCredits, 2) }}</span>
                             @elseif($gstDirection === 'income')

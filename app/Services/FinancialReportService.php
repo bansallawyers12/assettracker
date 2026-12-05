@@ -1947,6 +1947,42 @@ class FinancialReportService
     }
 
     /**
+     * Keep only paid rows whose worksheet GST credits are not zero.
+     * Invoice receipts stay in the list when a negative GST line, or expense GST
+     * on the invoice, is what the credits row adds.
+     *
+     * @param  Builder<Transaction>  $query
+     */
+    public function restrictQueryToGstCredits(Builder $query): void
+    {
+        $ids = [];
+
+        (clone $query)
+            ->reorder()
+            ->with([
+                'lines',
+                'invoicePaymentAllocations.invoice.lines.chartOfAccount',
+                'invoicePaymentAllocations.invoice.paymentAllocations.transaction',
+            ])
+            ->chunkById(200, function ($transactions) use (&$ids): void {
+                foreach ($transactions as $transaction) {
+                    $figures = $this->gstActivityForTransaction($transaction);
+                    if (abs($figures['credits']) >= 0.005) {
+                        $ids[] = (int) $transaction->id;
+                    }
+                }
+            });
+
+        if ($ids === []) {
+            $query->whereRaw('0 = 1');
+
+            return;
+        }
+
+        $query->whereIn('transactions.id', $ids);
+    }
+
+    /**
      * Worksheet figures for one transaction, using the same rules as
      * {@see paidTransactionGstActivity()}. Split headers sum their included lines.
      *
