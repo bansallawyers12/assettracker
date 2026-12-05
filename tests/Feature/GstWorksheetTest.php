@@ -796,3 +796,168 @@ it('splits paid invoice gst into collected and credits for new and existing line
         ->and($periods['q1']['purchases_ex_gst'])->toBe(0.0)
         ->and($periods['q1']['net_gst'])->toBe(135.0);
 });
+
+it('puts negative invoice gst in credits and keeps the positive gst in collected', function () {
+    $entity = gstWorksheetEntity('Negative Gst Line Pty Ltd');
+
+    $invoice = Invoice::create([
+        'business_entity_id' => $entity->id,
+        'invoice_number' => 'INV-NEG',
+        'issue_date' => '2025-08-01',
+        'customer_name' => 'Tenant',
+        'currency' => 'AUD',
+        'status' => 'paid',
+        'is_posted' => true,
+        'gst_basis' => 'inclusive',
+        'subtotal' => 980,
+        'gst_amount' => 98,
+        'total_amount' => 1078,
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $invoice->id,
+        'description' => 'Rent',
+        'quantity' => 1,
+        'unit_price' => 1100,
+        'line_total' => 1100,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'income',
+        'account_code' => '4100',
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $invoice->id,
+        'description' => 'Fee',
+        'quantity' => 1,
+        'unit_price' => -22,
+        'line_total' => -22,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'income',
+        'account_code' => '4100',
+    ]);
+    $payment = gstWorksheetPaid($entity, 'invoice_payment', 1078, 0, '2025-08-15', '2025-08-15');
+    InvoicePaymentAllocation::create([
+        'transaction_id' => $payment->id,
+        'invoice_id' => $invoice->id,
+        'amount' => 1078,
+    ]);
+
+    $periods = gstWorksheetReport([$entity->id])['entities'][0]['periods'];
+
+    expect($periods['q1']['gst_collected'])->toBe(100.0)
+        ->and($periods['q1']['gst_credits'])->toBe(2.0)
+        ->and($periods['q1']['sales_ex_gst'])->toBe(980.0)
+        ->and($periods['q1']['purchases_ex_gst'])->toBe(0.0)
+        ->and($periods['q1']['net_gst'])->toBe(98.0);
+});
+
+it('shares a negative invoice gst line across a part payment', function () {
+    $entity = gstWorksheetEntity('Partial Negative Gst Pty Ltd');
+
+    $invoice = Invoice::create([
+        'business_entity_id' => $entity->id,
+        'invoice_number' => 'INV-NEG-PART',
+        'issue_date' => '2025-08-01',
+        'customer_name' => 'Tenant',
+        'currency' => 'AUD',
+        'status' => 'partial',
+        'is_posted' => true,
+        'gst_basis' => 'inclusive',
+        'subtotal' => 980,
+        'gst_amount' => 98,
+        'total_amount' => 1078,
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $invoice->id,
+        'description' => 'Rent',
+        'quantity' => 1,
+        'unit_price' => 1100,
+        'line_total' => 1100,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'income',
+        'account_code' => '4100',
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $invoice->id,
+        'description' => 'Fee',
+        'quantity' => 1,
+        'unit_price' => -22,
+        'line_total' => -22,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'income',
+        'account_code' => '4100',
+    ]);
+    $payment = gstWorksheetPaid($entity, 'invoice_payment', 539, 0, '2025-08-15', '2025-08-15');
+    InvoicePaymentAllocation::create([
+        'transaction_id' => $payment->id,
+        'invoice_id' => $invoice->id,
+        'amount' => 539,
+    ]);
+
+    $periods = gstWorksheetReport([$entity->id])['entities'][0]['periods'];
+
+    expect($periods['q1']['gst_collected'])->toBe(50.0)
+        ->and($periods['q1']['gst_credits'])->toBe(1.0)
+        ->and($periods['q1']['sales_ex_gst'])->toBe(490.0)
+        ->and($periods['q1']['net_gst'])->toBe(49.0);
+});
+
+it('keeps positive expense gst in credits when a negative line is also present', function () {
+    $entity = gstWorksheetEntity('Mixed Negative Gst Pty Ltd');
+
+    $invoice = Invoice::create([
+        'business_entity_id' => $entity->id,
+        'invoice_number' => 'INV-MIX-NEG',
+        'issue_date' => '2025-08-01',
+        'customer_name' => 'Tenant',
+        'currency' => 'AUD',
+        'status' => 'paid',
+        'is_posted' => true,
+        'gst_basis' => 'inclusive',
+        'subtotal' => 1080,
+        'gst_amount' => 108,
+        'total_amount' => 1188,
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $invoice->id,
+        'description' => 'Rent',
+        'quantity' => 1,
+        'unit_price' => 1100,
+        'line_total' => 1100,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'income',
+        'account_code' => '4100',
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $invoice->id,
+        'description' => 'Management Fee',
+        'quantity' => 1,
+        'unit_price' => 110,
+        'line_total' => 110,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'expense',
+        'account_code' => '4100',
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $invoice->id,
+        'description' => 'Fee',
+        'quantity' => 1,
+        'unit_price' => -22,
+        'line_total' => -22,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'income',
+        'account_code' => '4100',
+    ]);
+    $payment = gstWorksheetPaid($entity, 'invoice_payment', 1188, 0, '2025-08-16', '2025-08-16');
+    InvoicePaymentAllocation::create([
+        'transaction_id' => $payment->id,
+        'invoice_id' => $invoice->id,
+        'amount' => 1188,
+    ]);
+
+    $periods = gstWorksheetReport([$entity->id])['entities'][0]['periods'];
+
+    expect($periods['q1']['gst_collected'])->toBe(100.0)
+        ->and($periods['q1']['gst_credits'])->toBe(12.0)
+        ->and($periods['q1']['sales_ex_gst'])->toBe(1080.0)
+        ->and($periods['q1']['purchases_ex_gst'])->toBe(0.0)
+        ->and($periods['q1']['net_gst'])->toBe(88.0);
+});
