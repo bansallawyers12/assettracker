@@ -113,9 +113,9 @@ it('posts a paid ASIC payment to the dedicated ASIC fees account', function () {
     ]);
 });
 
-it('creates the GST account when it is missing so a GST expense still balances', function () {
+it('posts a new GST expense to 2100 and still balances when that account was missing', function () {
     $this->seed(ChartOfAccountSeeder::class);
-    ChartOfAccount::where('account_code', '1140')->delete();
+    ChartOfAccount::where('account_code', '2100')->delete();
 
     $entity = ledgerEntity();
     $bank = ledgerBankAccount($entity);
@@ -139,7 +139,7 @@ it('creates the GST account when it is missing so a GST expense still balances',
     expect(ledgerLines($transaction))->toEqual([
         '1100' => [0.0, 220.0],
         '5100' => [200.0, 0.0],
-        '1140' => [20.0, 0.0],
+        '2100' => [20.0, 0.0],
     ])->and((float) $entry->total_debit)->toBe((float) $entry->total_credit);
 });
 
@@ -814,8 +814,8 @@ it('reports posted income and director funded expenses on the profit and loss an
     expect(round(-$profitLoss['income']['total'], 2))->toBe(1000.0)
         ->and(round($profitLoss['expenses']['total'], 2))->toBe(200.0)
         ->and(round($profitLoss['net_profit'], 2))->toBe(800.0)
-        ->and(round($balanceSheet['total_assets'], 2))->toBe(1120.0)
-        ->and(round($balanceSheet['total_liabilities_equity'], 2))->toBe(1120.0);
+        ->and(round($balanceSheet['total_assets'], 2))->toBe(1100.0)
+        ->and(round($balanceSheet['total_liabilities_equity'], 2))->toBe(1100.0);
 });
 
 it('breaks the bank cash total down per bank account without double counting', function () {

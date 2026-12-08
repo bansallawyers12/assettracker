@@ -31,6 +31,9 @@ P&L and the balance sheet only read journals where is_posted is true AND total_d
 - Any new `Transaction` type added to `$incomeTypes` / `$expenseTypes` MUST get an entry in `TransactionPostingService::counterAccountMapping()`, otherwise paid rows never post. `tests/Feature/JournalPostingIntegrityTest.php` fails if a type is unmapped.
 - Prefer dedicated expense codes over dumping everything into 5900: marketing 5200, travel 5210, rent/office utilities 5220, COGS 5230, related-party 5240, loan fees 7510, ASIC 5125. Keep 5900 for `other_expenses` and as fallback when a code is missing.
 - The GL accounts posting depends on (1100 cash, 1130 AR, 2500 director loan, 4000 long-term loans, 2100 GST payable, 1140 GST receivable) are created on demand by `ensure*Account()` helpers. Do not reintroduce nullable lookups for them or `if ($accounts['x'])` guards — the array shape is non-nullable.
+
+## New purchase GST debits 2100; existing rows stay on 1140
+`TransactionObserver::creating` sets `expense_gst_on_clearing` true when the caller did not set it. Purchase GST on those rows debits 2100 (GST clearing). Dashboard split headers are saved inside `Transaction::withoutEvents`, so that path must set the flag itself before `save()`. The column defaults to false, so rows that already existed keep debiting 1140, including on edit and `journals:repost`. Do not backfill the flag and do not bulk-repost to move historical GST. Income GST still credits 2100 either way. The flag is not fillable.
 - `persistJournalEntry()` returns false and saves nothing when debits and credits differ by more than half a cent. Callers must return null on false.
 
 ## Explicit director-loan types follow the payment channel, not always 1100

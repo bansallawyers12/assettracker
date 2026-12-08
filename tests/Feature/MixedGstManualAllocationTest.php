@@ -65,15 +65,15 @@ it('stores manual gst from a mixed-rate invoice on dashboard allocations', funct
         ->and($transaction->cashParts()['net'])->toBe(946.01)
         ->and($transaction->cashParts()['cash'])->toBe(1013.83);
 
-    $gstReceivable = JournalLine::query()
+    $gstClearing = JournalLine::query()
         ->whereHas('journalEntry', fn ($q) => $q
             ->where('source_type', Transaction::class)
             ->where('source_id', $transaction->id))
-        ->whereHas('chartOfAccount', fn ($q) => $q->where('account_code', '1140'))
+        ->whereHas('chartOfAccount', fn ($q) => $q->where('account_code', '2100'))
         ->sole();
 
-    expect((float) $gstReceivable->debit_amount)->toBe(67.82)
-        ->and((float) $gstReceivable->credit_amount)->toBe(0.0);
+    expect((float) $gstClearing->debit_amount)->toBe(67.82)
+        ->and((float) $gstClearing->credit_amount)->toBe(0.0);
 });
 
 it('rejects manual gst without an invoice gst amount', function () {

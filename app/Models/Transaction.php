@@ -44,6 +44,7 @@ class Transaction extends Model
         'gst_amount' => 'decimal:2',
         'subject_to_bas' => 'boolean',
         'is_flagged' => 'boolean',
+        'expense_gst_on_clearing' => 'boolean',
     ];
 
     protected $attributes = [
@@ -622,6 +623,15 @@ class Transaction extends Model
         }
 
         return array_key_exists($type, static::$incomeTypes) ? 'income' : 'expense';
+    }
+
+    /**
+     * Purchase GST on rows created after the cutover debits 2100.
+     * Rows that already existed stay false and keep debiting 1140.
+     */
+    public function postsExpenseGstToClearing(): bool
+    {
+        return (bool) $this->expense_gst_on_clearing;
     }
 
     public function isSplit(): bool

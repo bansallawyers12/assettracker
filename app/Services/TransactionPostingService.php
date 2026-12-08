@@ -518,7 +518,7 @@ class TransactionPostingService
             $lines[] = $funding;
             $lines[] = $this->line($counterAccount->id, $amountNet, 0, 'Expense/Asset');
             if ($gstAmount > 0) {
-                $lines[] = $this->line($accounts['gst_receivable']->id, $gstAmount, 0, 'GST Receivable');
+                $lines[] = $this->expenseGstLine($transaction, $accounts, $gstAmount);
             }
         }
 
@@ -608,7 +608,7 @@ class TransactionPostingService
             } else {
                 $lines[] = $this->line($counterAccount->id, $amountNet, 0, 'Expense: '.$label);
                 if ($gstAmount > 0) {
-                    $lines[] = $this->line($accounts['gst_receivable']->id, $gstAmount, 0, 'GST Receivable');
+                    $lines[] = $this->expenseGstLine($transaction, $accounts, $gstAmount);
                 }
             }
         }
@@ -809,8 +809,24 @@ class TransactionPostingService
     }
 
     /**
-     * GST credits on purchases (1140). Created when absent for the same balancing reason
-     * as ensureGstPayableAccount().
+     * Purchase GST for a transaction created after the cutover debits 2100.
+     * Older transactions keep debiting 1140, including when they are edited or reposted.
+     *
+     * @param  array{cash: ChartOfAccount, director_loan: ChartOfAccount, long_term_loans: ChartOfAccount, gst_payable: ChartOfAccount, gst_receivable: ChartOfAccount}  $accounts
+     * @return array{account_id: int, debit: float, credit: float, description: ?string}
+     */
+    private function expenseGstLine(Transaction $transaction, array $accounts, float $gstAmount): array
+    {
+        if ($transaction->postsExpenseGstToClearing()) {
+            return $this->line($accounts['gst_payable']->id, $gstAmount, 0, 'GST');
+        }
+
+        return $this->line($accounts['gst_receivable']->id, $gstAmount, 0, 'GST Receivable');
+    }
+
+    /**
+     * GST credits on purchases for transactions created before the 2100 cutover.
+     * Created when absent for the same balancing reason as ensureGstPayableAccount().
      */
     private function ensureGstReceivableAccount(): ChartOfAccount
     {

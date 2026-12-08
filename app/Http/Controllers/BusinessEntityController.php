@@ -1123,7 +1123,7 @@ class BusinessEntityController extends Controller
                     $headerDescription,
                     $resolvedLines
                 ) {
-                    $transaction = Transaction::create(array_merge($shared, [
+                    $transaction = new Transaction(array_merge($shared, [
                         'related_entity_id' => null,
                         'amount' => $headerAmount,
                         'description' => $headerDescription !== ''
@@ -1138,6 +1138,9 @@ class BusinessEntityController extends Controller
                         'gst_status' => 'gst_free',
                         'gst_basis' => null,
                     ]));
+                    // withoutEvents skips creating, which is what marks a new row for 2100.
+                    $transaction->expense_gst_on_clearing = true;
+                    $transaction->save();
 
                     foreach ($resolvedLines as $index => $line) {
                         TransactionLine::create([

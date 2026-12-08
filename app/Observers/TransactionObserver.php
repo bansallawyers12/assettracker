@@ -9,6 +9,13 @@ class TransactionObserver
 {
     public function __construct(private TransactionPostingService $postingService) {}
 
+    public function creating(Transaction $transaction): void
+    {
+        if (! $transaction->isDirty('expense_gst_on_clearing')) {
+            $transaction->expense_gst_on_clearing = true;
+        }
+    }
+
     public function created(Transaction $transaction): void
     {
         $transaction->loadMissing('lines');
