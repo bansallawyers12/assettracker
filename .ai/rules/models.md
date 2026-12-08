@@ -7,7 +7,7 @@ paths:
 # Models
 
 ## Purchase GST cutover flag is set on create only
-`expense_gst_on_clearing` is not fillable. `TransactionObserver::creating` sets it true for a new row unless the caller already set it. Existing rows stay false. Posting reads `postsExpenseGstToClearing()`: true debits 2100, false debits 1140. Do not backfill it.
+`expense_gst_on_clearing` is not fillable. `TransactionObserver::creating` sets it true for a new row unless the caller already set it. Posting reads `postsExpenseGstToClearing()`: true debits 2100, false debits 1140. The only backfill is `PurchaseGstJournalMover`, and it marks only transactions whose purchase-GST line was on 1140.
 
 ## Director loan pickers are in vs out only
 New-entry pickers show only director_loan_in and director_loan_out. director_loan_repayment stays in allTypes / posting / related-party lists as a hidden alias (same GL as out). Statement keywords for repayments map to director_loan_out. Edit screens keep the old type under the Current group.
