@@ -12,6 +12,7 @@ use App\Models\Tenant;
 use App\Models\Transaction;
 use App\Support\FinancialYear;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 class PropertyReportService
@@ -26,6 +27,8 @@ class PropertyReportService
         'director_loan_repayment',
         'loan_drawdown',
         'equity_contribution',
+        'income_tax_payment',
+        'income_tax_refund',
         'internal_transfer',
     ];
 
@@ -465,7 +468,10 @@ class PropertyReportService
         return $query->get()->groupBy(fn (Transaction $transaction) => (int) $transaction->bank_account_id);
     }
 
-    private function applyBasisWindow($query, Carbon $start, Carbon $end, string $basis): void
+    /**
+     * @param  Builder<Transaction>  $query
+     */
+    private function applyBasisWindow(Builder $query, Carbon $start, Carbon $end, string $basis): void
     {
         if ($basis === self::BASIS_CASH) {
             $query->where('payment_status', 'paid')

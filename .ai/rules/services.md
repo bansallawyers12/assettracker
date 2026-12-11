@@ -22,6 +22,9 @@ All explicit director-loan transaction types (`director_loan_in`, out, repayment
 ## Keep imported funding types distinct
 When creating transactions from chart-account reconciliation: account 2500 maps to director_loan_in/out; other liability inflows map to loan_drawdown; equity inflows map to equity_contribution. Do not use director_loan_in as a generic positive liability/equity type. The Change panel must preview that resolved type (`data-bank-import-chart-type-preview`) so the mapping is not invisible.
 
+## Income tax payable stays on 0510
+Account code 0510 maps to `income_tax_payment` (money out) or `income_tax_refund` (money in) on both the dashboard chart picker and statement chart create. Both types post to 0510. Do not reuse `bas_payments`, `payg_payment`, or `loan_drawdown`, and do not rewrite 0510 to `other_expenses`. Other liability codes keep the existing statement mapping. These two types stay out of type pickers, out of the GST worksheet, and out of property operating profit. They are allowed on a loan ledger so the chart selection can post against 4000. Re-save an already-posted payment to move it off 5900.
+
 ## chart_of_account_id cannot flip P&L ↔ balance sheet
 `TransactionPostingService` may refine the type→CoA map with `chart_of_account_id` only when the override stays in the same class as the mapped account (income/expense vs asset/liability/equity). Incompatible overrides are ignored and logged. Explicit director-loan types still always post to 2500.
 

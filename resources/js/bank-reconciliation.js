@@ -831,6 +831,8 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
         loan_drawdown: 'Loan Drawdown',
         loan_repayments: 'Loan Repayment',
         bas_payments: 'BAS / Tax Payment',
+        income_tax_payment: 'Income Tax Payment',
+        income_tax_refund: 'Income Tax Refund',
         equity_contribution: 'Equity Contribution',
         directors_fees: 'Directors Fees',
     };
@@ -861,6 +863,10 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
 
         if (isGstClearingChartAccount(accountCode, accountType, accountName)) {
             return isIncome ? 'loan_drawdown' : 'bas_payments';
+        }
+
+        if (String(accountCode) === '0510') {
+            return isIncome ? 'income_tax_refund' : 'income_tax_payment';
         }
 
         switch (String(accountType || '')) {

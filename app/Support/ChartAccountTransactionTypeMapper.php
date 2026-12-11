@@ -8,9 +8,10 @@ use App\Models\ChartOfAccount;
  * Resolve a booking transaction_type from a Chart of Accounts selection.
  * Known seeded codes map to dedicated types. GST clearing liabilities map to
  * BAS payment (money out) or a liability inflow (money in) so the selected
- * current-liability account is not rewritten to Other Expenses. Custom P&L
- * accounts fall back to other_income / other_expenses and rely on
- * chart_of_account_id for posting.
+ * current-liability account is not rewritten to Other Expenses. Account 0510
+ * Income Tax Payable maps to its own payment or refund type so the journal
+ * stays on that liability. Custom P&L accounts fall back to other_income /
+ * other_expenses and rely on chart_of_account_id for posting.
  */
 class ChartAccountTransactionTypeMapper
 {
@@ -60,6 +61,10 @@ class ChartAccountTransactionTypeMapper
 
         if (self::isGstClearingAccount($account)) {
             return $direction === 'income' ? 'loan_drawdown' : 'bas_payments';
+        }
+
+        if ($code === '0510') {
+            return $direction === 'income' ? 'income_tax_refund' : 'income_tax_payment';
         }
 
         $mapped = self::codeTypeMap()[$code] ?? null;

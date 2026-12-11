@@ -66,6 +66,7 @@ class ChartOfAccountSeeder extends Seeder
             ['1590', 'Accumulated Depreciation', 'asset', 'fixed_asset', 'Contra-asset — accumulated depreciation on capital assets'],
 
             // ── LIABILITIES ─────────────────────────────────────────────────────
+            ['0510', 'Income Tax Payable', 'liability', 'current_liability', 'Income tax payable to the ATO'],
             ['2100', 'GST Clearing', 'liability', 'current_liability', 'Net GST payable or refundable — cleared each BAS period'],
             ['2120', 'PAYG Payable', 'liability', 'current_liability', 'Pay As You Go withholding payable to the ATO'],
             ['2130', 'Super Payable', 'liability', 'current_liability', 'Superannuation contributions accrued but not yet paid'],

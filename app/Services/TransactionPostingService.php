@@ -8,6 +8,7 @@ use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Transaction;
 use App\Models\TransactionLine;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -220,7 +221,7 @@ class TransactionPostingService
         $entry->reference_number = $entry->reference_number ?: $this->bookingJournalReference($transaction);
         $entry->description = $transaction->description ?? 'Auto-posted from Transaction #'.$transaction->id;
         $entry->is_posted = true;
-        $entry->created_by = $transaction->businessEntity?->user_id ?? auth()->id();
+        $entry->created_by = $transaction->businessEntity?->user_id ?? Auth::id();
         $entry->source_type = Transaction::class;
         $entry->source_id = $transaction->id;
 
@@ -275,7 +276,7 @@ class TransactionPostingService
         $entry->description = ($transaction->description ?? 'Cross-entity cash movement')
             .' (Transaction #'.$transaction->id.')';
         $entry->is_posted = true;
-        $entry->created_by = $transaction->businessEntity?->user_id ?? auth()->id();
+        $entry->created_by = $transaction->businessEntity?->user_id ?? Auth::id();
         $entry->source_type = Transaction::class;
         $entry->source_id = $transaction->id;
 
@@ -900,6 +901,8 @@ class TransactionPostingService
             'superannuation' => $this->findByName('Superannuation') ?? $this->findAccount('5180'),
             'payg_payment' => $this->findByName('PAYG Payable') ?? $this->findAccount('2120'),
             'bas_payments' => $this->findByName('GST Clearing') ?? $this->findAccount('2100'),
+            'income_tax_payment' => $this->findAccount('0510'),
+            'income_tax_refund' => $this->findAccount('0510'),
             'asic_payment' => $this->findByName('ASIC Fees')
                 ?? $this->findAccount('5125')
                 ?? $this->findByName('Other Expenses')

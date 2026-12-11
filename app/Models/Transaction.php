@@ -4,9 +4,11 @@ namespace App\Models;
 
 use App\Support\TransactionCashParts;
 use App\Support\TransactionPayerResolver;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
 
 class Transaction extends Model
@@ -67,13 +69,18 @@ class Transaction extends Model
         'invoice_payment' => 'Invoice payment (AR receipt)',
         'loan_drawdown' => 'Loan Drawdown',
         'equity_contribution' => 'Equity Contribution',
+        'income_tax_refund' => 'Income Tax Refund',
         // Legacy / import aliases
         'grants_subsidies' => 'Grants & Subsidies',
         'sales_to_related_party' => 'Sales to Related Party',
         'directors_loans_to_company' => 'Director Loan from Director (import)',
     ];
 
-    /** Expense transaction types */
+    /**
+     * Expense transaction types.
+     *
+     * @var array<string, string>
+     */
     public static $expenseTypes = [
         'water_service_expenses' => 'Water Service Expenses',
         'management_fees' => 'Management Fees',
@@ -87,6 +94,7 @@ class Transaction extends Model
         'superannuation' => 'Superannuation',
         'payg_payment' => 'PAYG Payment',
         'bas_payments' => 'BAS / Tax Payment',
+        'income_tax_payment' => 'Income Tax Payment',
         'asic_payment' => 'ASIC Payment',
         'other_expenses' => 'Other Expenses',
         'asset_purchase' => 'Asset Purchase',
@@ -192,6 +200,7 @@ class Transaction extends Model
 
     /**
      * Types allowed when creating or classifying activity on a loan-purpose account.
+     * Income tax payment and refund are not picker options; a 0510 chart selection resolves to them and must still save.
      *
      * @return array<string, string>
      */
@@ -199,7 +208,11 @@ class Transaction extends Model
     {
         return self::loanActivityTypes()
             + ['asset_purchase' => self::$expenseTypes['asset_purchase']]
-            + self::directorLoanPickerTypeMap();
+            + self::directorLoanPickerTypeMap()
+            + [
+                'income_tax_payment' => self::$expenseTypes['income_tax_payment'],
+                'income_tax_refund' => self::$incomeTypes['income_tax_refund'],
+            ];
     }
 
     /**
@@ -567,6 +580,8 @@ class Transaction extends Model
             'loan_repayments',
             'loan_interest',
             'loan_fees',
+            'income_tax_payment',
+            'income_tax_refund',
             self::TYPE_INTERNAL_TRANSFER,
         ];
     }
@@ -580,7 +595,11 @@ class Transaction extends Model
         'other' => 'Other',
     ];
 
-    /** Payment channel options */
+    /**
+     * Payment channel options.
+     *
+     * @var array<string, string>
+     */
     public static $paymentChannels = [
         self::PAYMENT_CHANNEL_BANK_ACCOUNT => 'Bank account',
         self::PAYMENT_CHANNEL_DIRECTOR_FUNDS => 'Director funds (loan 2500)',
@@ -802,7 +821,10 @@ class Transaction extends Model
             return null;
         }
 
-        return Storage::disk('s3')->temporaryUrl($this->receipt_path, now()->addMinutes(30));
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk('s3');
+
+        return $disk->temporaryUrl($this->receipt_path, now()->addMinutes(30));
     }
 
     public function relatedEntity()
@@ -830,7 +852,11 @@ class Transaction extends Model
         return $this->belongsTo(TrackingSubCategory::class);
     }
 
-    public function scopeUnmatched($query)
+    /**
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeUnmatched(Builder $query): Builder
     {
         return $query->whereNotIn('id', BankStatementEntry::pluck('transaction_id'));
     }

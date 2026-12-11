@@ -422,6 +422,10 @@ class BankStatementApplyService
             return ChartAccountTransactionTypeMapper::typeFor($chartAccount, $isIncome ? 'income' : 'expense');
         }
 
+        if (trim((string) $chartAccount->account_code) === '0510') {
+            return ChartAccountTransactionTypeMapper::typeFor($chartAccount, $isIncome ? 'income' : 'expense');
+        }
+
         return match ($chartAccount->account_type) {
             'income' => $isIncome ? 'sales_revenue' : 'cogs',
             'expense' => $isIncome ? 'sales_revenue' : 'cogs',
