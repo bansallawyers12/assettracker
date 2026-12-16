@@ -276,6 +276,8 @@ it('exports account transactions as csv with the on-screen columns', function ()
                 'asset_name' => '—',
                 'debit' => 1677.28,
                 'credit' => null,
+                'gross' => 1845.01,
+                'gst' => 167.73,
                 'running_balance' => 11421.68,
             ]],
         ]],
@@ -298,7 +300,8 @@ it('exports account transactions as csv with the on-screen columns', function ()
         ->and($csv)->toContain('LINE FEE REDIRECTED FROM ACCOUNT NUMBER 587706')
         ->and($csv)->toContain('Westpac (219 South GHC) - 219 SOUTH GHC UNIT TRUST')
         ->and($csv)->toContain('Cost of Goods Sold')
-        ->and($csv)->toContain('1677.28')
+        ->and($csv)->toContain('Debit,Credit,Gross,GST,Balance')
+        ->and($csv)->toContain('1677.28,,1845.01,167.73,11421.68')
         ->and($csv)->toContain('Closing balance')
         ->and($csv)->not->toContain('—');
 });

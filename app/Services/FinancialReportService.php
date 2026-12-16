@@ -12,6 +12,7 @@ use App\Models\JournalLine;
 use App\Models\TrackingCategory;
 use App\Models\Transaction;
 use App\Models\TransactionLine;
+use App\Support\AccountTransactionGrossGst;
 use App\Support\FinancialYear;
 use App\Support\TransactionPayerResolver;
 use Carbon\Carbon;
@@ -196,10 +197,12 @@ class FinancialReportService
                     $this->applyBalancedPostedJournalConstraints($q);
                 })
                 ->with([
+                    'chartOfAccount',
                     'journalEntry.businessEntity',
                     'journalEntry.source' => function ($morphTo) {
                         $morphTo->morphWith([
-                            Transaction::class => ['businessEntity', 'bankAccount.businessEntity', 'asset'],
+                            Transaction::class => ['businessEntity', 'bankAccount.businessEntity', 'asset', 'lines'],
+                            Invoice::class => ['lines'],
                         ]);
                     },
                 ])
@@ -218,6 +221,7 @@ class FinancialReportService
 
             $runningBalance = $openingBalance;
             $lineData = [];
+            $grossGst = new AccountTransactionGrossGst;
 
             foreach ($lines as $line) {
                 $entry = $line->journalEntry;
@@ -231,6 +235,7 @@ class FinancialReportService
                 $runningBalance += $debit - $credit;
 
                 $details = $this->accountTransactionLineDetails($entry);
+                $tax = $grossGst->forJournalLine($line);
 
                 $lineData[] = array_merge($details, [
                     'date' => $this->accountTransactionLineDate($account, $entry),
@@ -239,6 +244,8 @@ class FinancialReportService
                     'entity_name' => $details['booking_entity_name'],
                     'debit' => $debit > 0 ? $debit : null,
                     'credit' => $credit > 0 ? $credit : null,
+                    'gross' => $tax['gross'],
+                    'gst' => $tax['gst'],
                     'running_balance' => $runningBalance,
                 ]);
             }
@@ -960,15 +967,18 @@ class FinancialReportService
             fromDate: $startDate,
         )
             ->with([
+                'chartOfAccount',
                 'journalEntry.businessEntity',
                 'journalEntry.source' => function ($morphTo) {
                     $morphTo->morphWith([
-                        Transaction::class => ['businessEntity', 'bankAccount.businessEntity', 'asset'],
+                        Transaction::class => ['businessEntity', 'bankAccount.businessEntity', 'asset', 'lines'],
+                        Invoice::class => ['lines'],
                     ]);
                 },
             ])
             ->get();
 
+        $grossGst = new AccountTransactionGrossGst;
         $mapped = [];
         foreach ($lines as $line) {
             $entry = $line->journalEntry;
@@ -978,6 +988,7 @@ class FinancialReportService
 
             $debit = (float) ($line->debit_amount ?? 0);
             $credit = (float) ($line->credit_amount ?? 0);
+            $tax = $grossGst->forJournalLine($line);
             $base = [
                 'date' => $entry->entry_date,
                 'reference' => $this->accountTransactionReference($entry),
@@ -987,6 +998,8 @@ class FinancialReportService
                 'is_director_loan_line' => true,
                 'debit' => $debit > 0 ? $debit : null,
                 'credit' => $credit > 0 ? $credit : null,
+                'gross' => $tax['gross'],
+                'gst' => $tax['gst'],
             ];
 
             $source = $entry->relationLoaded('source') ? $entry->source : null;

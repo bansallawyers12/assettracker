@@ -42,6 +42,8 @@ class FinancialReportCsvExporter
                 'Asset',
                 'Debit',
                 'Credit',
+                'Gross',
+                'GST',
                 'Balance',
             ]));
 
@@ -87,6 +89,8 @@ class FinancialReportCsvExporter
                     }
                     $debit = $line['debit'] ?? null;
                     $credit = $line['credit'] ?? null;
+                    $gross = $line['gross'] ?? null;
+                    $gst = $line['gst'] ?? null;
                     $this->writeRow($out, array_merge($cells, [
                         $this->blankDash($line['reference'] ?? ''),
                         $this->blankDash($line['description'] ?? ''),
@@ -97,6 +101,8 @@ class FinancialReportCsvExporter
                         $this->blankDash($line['asset_name'] ?? ''),
                         $debit !== null ? number_format((float) $debit, 2, '.', '') : '',
                         $credit !== null ? number_format((float) $credit, 2, '.', '') : '',
+                        $gross !== null ? number_format((float) $gross, 2, '.', '') : '',
+                        $gst !== null ? number_format((float) $gst, 2, '.', '') : '',
                         number_format((float) ($line['running_balance'] ?? 0), 2, '.', ''),
                     ]));
                 }
@@ -137,6 +143,8 @@ class FinancialReportCsvExporter
         $this->writeRow($out, array_merge($cells, [
             '',
             $label,
+            '',
+            '',
             '',
             '',
             '',

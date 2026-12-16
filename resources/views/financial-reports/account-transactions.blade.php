@@ -24,7 +24,8 @@
         );
     };
     $detailColumnCount = 5;
-    $tableColumnCount = 7 + $detailColumnCount + ($isConsolidated ? 1 : 0);
+    // Date, reference, description, debit, credit, gross, GST, balance, plus the detail columns.
+    $tableColumnCount = 8 + $detailColumnCount + ($isConsolidated ? 1 : 0);
 @endphp
 
 <x-report-shell
@@ -222,6 +223,8 @@
                             <th class="px-4 py-2 text-left min-w-24">Asset</th>
                             <th class="px-4 py-2 text-right w-28">Debit</th>
                             <th class="px-4 py-2 text-right w-28">Credit</th>
+                            <th class="px-4 py-2 text-right w-28">Gross</th>
+                            <th class="px-4 py-2 text-right w-28">GST</th>
                             <th class="px-4 py-2 text-right w-32">Balance</th>
                         </tr>
                     </thead>
@@ -237,6 +240,8 @@
                             @for ($i = 0; $i < $detailColumnCount; $i++)
                                 <td class="px-4 py-2 text-gray-400">—</td>
                             @endfor
+                            <td class="px-4 py-2 text-right text-gray-300">—</td>
+                            <td class="px-4 py-2 text-right text-gray-300">—</td>
                             <td class="px-4 py-2 text-right text-gray-300">—</td>
                             <td class="px-4 py-2 text-right text-gray-300">—</td>
                             <td class="px-4 py-2 text-right font-medium text-gray-700 not-italic">
@@ -272,6 +277,20 @@
                                     <td class="px-4 py-2 text-right text-gray-700">
                                         @if($line['credit'] !== null)
                                             {{ number_format($line['credit'], 2) }}
+                                        @else
+                                            <span class="text-gray-300">–</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-4 py-2 text-right text-gray-700">
+                                        @if(($line['gross'] ?? null) !== null)
+                                            {{ number_format($line['gross'], 2) }}
+                                        @else
+                                            <span class="text-gray-300">–</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-4 py-2 text-right text-gray-700">
+                                        @if(($line['gst'] ?? null) !== null)
+                                            {{ number_format($line['gst'], 2) }}
                                         @else
                                             <span class="text-gray-300">–</span>
                                         @endif
