@@ -14,6 +14,10 @@ use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
 
+beforeEach(function () {
+    config(['security.headers.force_https' => false]);
+});
+
 function gstWorksheetEntity(string $name, array $extra = []): BusinessEntity
 {
     return BusinessEntity::create(array_merge([
@@ -579,13 +583,22 @@ it('opens gst worksheet links on the transactions that make up the cell', functi
     $sales->assertOk();
     $sales->assertSee('August rent');
     $sales->assertSee('data-tx-gst-activity-notice', false);
+    $sales->assertSee('Gross Amount', false);
+    $sales->assertSee('data-tx-gst-gross="1100.00"', false);
     $sales->assertSee('data-tx-gst-ex-gst', false);
     $sales->assertSee('1,000.00');
     $sales->assertSee('100.00');
+    $sales->assertSee('+$1,100.00', false);
     $sales->assertDontSee('Loan drawn');
     $sales->assertDontSee('Offset transfer');
     $sales->assertDontSee('September repair');
     $sales->assertDontSee('PAYG instalment');
+
+    $this->actingAs($user)->get(route('transactions.index', [
+        'entity_id' => $entity->id,
+    ]))->assertOk()
+        ->assertDontSee('Gross Amount', false)
+        ->assertDontSee('data-tx-gst-gross', false);
 
     $purchases = $this->actingAs($user)->get(route('transactions.index', [
         'entity_id' => $entity->id,
@@ -599,6 +612,7 @@ it('opens gst worksheet links on the transactions that make up the cell', functi
 
     $purchases->assertOk();
     $purchases->assertSee('September repair');
+    $purchases->assertSee('data-tx-gst-gross="220.00"', false);
     $purchases->assertSee('200.00');
     $purchases->assertSee('20.00');
     $purchases->assertDontSee('PAYG instalment');
@@ -684,6 +698,7 @@ it('keeps a split off the sales link when only its transfer line looks like inco
     ]));
     $purchases->assertOk();
     $purchases->assertSee('Transfer and repair');
+    $purchases->assertSee('data-tx-gst-gross="220.00"', false);
     $purchases->assertSee('200.00');
 
     $periods = gstWorksheetReport([$entity->id])['entities'][0]['periods'];

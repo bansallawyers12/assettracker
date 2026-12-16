@@ -79,6 +79,9 @@
                             <x-sortable-table-header :label="__('Due')" column="due" :sort="$tableSort->column" :order="$tableSort->order" route="transactions.index" :query="$sortQuery" class="px-4 py-3 text-left text-sm font-medium text-gray-600 dark:text-gray-300" />
                             <x-sortable-table-header :label="__('Description')" column="description" :sort="$tableSort->column" :order="$tableSort->order" route="transactions.index" :query="$sortQuery" class="px-4 py-3 text-left text-sm font-medium text-gray-600 dark:text-gray-300" />
                             <x-sortable-table-header :label="__('Vendor')" column="vendor" :sort="$tableSort->column" :order="$tableSort->order" route="transactions.index" :query="$sortQuery" class="px-4 py-3 text-left text-sm font-medium text-gray-600 dark:text-gray-300" />
+                            @if($gstActivityList)
+                                <th class="px-4 py-3 text-right font-medium text-gray-600 dark:text-gray-300">{{ __('Gross Amount') }}</th>
+                            @endif
                             <x-sortable-table-header :label="__('Amount')" column="amount" :sort="$tableSort->column" :order="$tableSort->order" route="transactions.index" :query="$sortQuery" align="right" class="px-4 py-3 text-right text-sm font-medium text-gray-600 dark:text-gray-300" />
                             @if($gstActivityList)
                                 <th class="px-4 py-3 text-right font-medium text-gray-600 dark:text-gray-300">{{ __('Ex GST') }}</th>
@@ -167,13 +170,6 @@
                                 <td class="px-4 py-3 max-w-32 truncate text-gray-700 dark:text-gray-300" title="{{ $tx->vendor_display }}">
                                     {{ $tx->vendor_display ?? '—' }}
                                 </td>
-                                <td class="px-4 py-3 text-right font-medium whitespace-nowrap">
-                                    @if ($txDirection === 'income')
-                                        <span class="text-green-700 dark:text-green-400">+${{ number_format((float) $tx->amount, 2) }}</span>
-                                    @else
-                                        <span class="text-red-700 dark:text-red-400">−${{ number_format((float) $tx->amount, 2) }}</span>
-                                    @endif
-                                </td>
                                 @if($gstActivityList)
                                     @php
                                         $figures = $tx->gst_worksheet_figures ?? ['sales_ex_gst' => 0, 'purchases_ex_gst' => 0, 'collected' => 0, 'credits' => 0];
@@ -189,7 +185,20 @@
                                             $gstDirection === 'expense' => (float) $figures['credits'],
                                             default => (float) $figures['collected'] - (float) $figures['credits'],
                                         };
+                                        $grossAmount = round($exGst + $gstAmount, 2);
                                     @endphp
+                                    <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-800 dark:text-gray-200" data-tx-gst-gross="{{ number_format($grossAmount, 2, '.', '') }}">
+                                        {{ number_format($grossAmount, 2) }}
+                                    </td>
+                                @endif
+                                <td class="px-4 py-3 text-right font-medium whitespace-nowrap">
+                                    @if ($txDirection === 'income')
+                                        <span class="text-green-700 dark:text-green-400">+${{ number_format((float) $tx->amount, 2) }}</span>
+                                    @else
+                                        <span class="text-red-700 dark:text-red-400">−${{ number_format((float) $tx->amount, 2) }}</span>
+                                    @endif
+                                </td>
+                                @if($gstActivityList)
                                     <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-800 dark:text-gray-200" data-tx-gst-ex-gst>
                                         {{ number_format($exGst, 2) }}
                                     </td>
@@ -211,7 +220,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ $gstActivityList ? 17 : 15 }}" class="px-4 py-10 text-center text-gray-500 dark:text-gray-400">
+                                <td colspan="{{ $gstActivityList ? 18 : 15 }}" class="px-4 py-10 text-center text-gray-500 dark:text-gray-400">
                                     {{ $filtersActive ? 'No transactions match these filters.' : 'No transactions found.' }}
                                 </td>
                             </tr>
