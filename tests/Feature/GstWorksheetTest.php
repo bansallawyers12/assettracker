@@ -260,6 +260,12 @@ it('shows the gst worksheet with quarter links, em dashes, and the reports index
     $default->assertSee('gst_activity=1', false);
     $default->assertSee('direction=income', false);
     $default->assertDontSee('PAYG paid');
+    $default->assertDontSee('Sales (ex GST)');
+    $default->assertDontSee('Purchases (ex GST)');
+    $default->assertSee('>Sales</td>', false);
+    $default->assertSee('>Purchase</td>', false);
+    $default->assertSee('1,100.00');
+    $default->assertSee('220.00');
     $default->assertSee('100.00');
     $default->assertSee('20.00');
 

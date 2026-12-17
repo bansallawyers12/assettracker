@@ -23,6 +23,12 @@
                 @php
                     $isTotal = $row['key'] === 'total_bas' || $row['key'] === 'net_gst';
                     $isWarning = (bool) ($row['warning'] ?? false);
+                    // Labels and gross amounts are for this table only. Stored figures stay ex GST.
+                    $label = match ($row['key']) {
+                        'sales_ex_gst' => 'Sales',
+                        'purchases_ex_gst' => 'Purchase',
+                        default => $row['label'],
+                    };
                 @endphp
                 <tr @class([
                     'border-t border-gray-100',
@@ -32,10 +38,17 @@
                         'py-2 pr-3 text-gray-800',
                         'font-semibold' => $isTotal,
                         'text-amber-900' => $isWarning,
-                    ])>{{ $row['label'] }}</td>
+                    ])>{{ $label }}</td>
                     @foreach($visiblePeriods as $period)
                         @php
-                            $value = $figuresByPeriod[$period['key']][$row['key']] ?? null;
+                            $periodFigures = $figuresByPeriod[$period['key']] ?? [];
+                            $value = $periodFigures[$row['key']] ?? null;
+                            if ($row['key'] === 'sales_ex_gst' && is_numeric($value) && is_numeric($periodFigures['gst_collected'] ?? null)) {
+                                $value = round((float) $value + (float) $periodFigures['gst_collected'], 2);
+                            }
+                            if ($row['key'] === 'purchases_ex_gst' && is_numeric($value) && is_numeric($periodFigures['gst_credits'] ?? null)) {
+                                $value = round((float) $value + (float) $periodFigures['gst_credits'], 2);
+                            }
                             $negative = is_numeric($value) && (float) $value < 0;
                             $cellAttributes = 'data-gst-cell="'.$row['key'].'" data-period="'.$period['key'].'"'.($entityId ? ' data-entity="'.$entityId.'"' : ' data-gst-portfolio-cell="1"');
                         @endphp
