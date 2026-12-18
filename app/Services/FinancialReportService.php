@@ -2035,6 +2035,63 @@ class FinancialReportService
     }
 
     /**
+     * Income-list Gross Amount when Ex GST plus GST collected would omit the
+     * ex-GST of a negative invoice line. Null keeps that sum. Worksheet
+     * figures are not changed. The amount is this payment's share of the
+     * positive income line gross.
+     */
+    public function gstActivityIncomeGross(Transaction $transaction): ?float
+    {
+        if ($transaction->transaction_type !== Transaction::TYPE_INVOICE_PAYMENT) {
+            return null;
+        }
+
+        if ((float) ($transaction->gst_amount ?? 0) > 0) {
+            return null;
+        }
+
+        $allocations = $transaction->relationLoaded('invoicePaymentAllocations')
+            ? $transaction->invoicePaymentAllocations
+            : $transaction->invoicePaymentAllocations()->with('invoice')->get();
+
+        if ($allocations->isEmpty()) {
+            return null;
+        }
+
+        $gross = 0.0;
+        $adjusted = false;
+
+        foreach ($allocations as $allocation) {
+            $invoice = $allocation->invoice;
+            if (! $invoice instanceof Invoice) {
+                $gross += round((float) $allocation->amount, 2);
+
+                continue;
+            }
+
+            $positiveGross = $this->positiveIncomeLineGross($invoice);
+            $sides = $this->invoiceGstLineSides($invoice);
+
+            if ($sides['negative_abs'] >= 0.005 && $positiveGross >= 0.005) {
+                $adjusted = true;
+                $gross += $this->invoiceAllocationBasisShare($allocation, $invoice, $positiveGross);
+
+                continue;
+            }
+
+            $parts = $this->invoiceAllocationGstParts($allocation, $invoice);
+            $paid = round((float) $allocation->amount, 2);
+            $gross += round(($paid - $parts['gst']) + $parts['collected'], 2);
+        }
+
+        if (! $adjusted) {
+            return null;
+        }
+
+        return round($gross, 2);
+    }
+
+    /**
      * Paid cash-basis rows behind {@see paidTransactionGstActivity()}.
      * A split contributes one row per line. PAYG payments and GST remittances are omitted.
      *
@@ -2350,6 +2407,75 @@ class FinancialReportService
             'positive_expense' => $positiveExpense,
             'negative_abs' => $negativeAbs,
         ];
+    }
+
+    /**
+     * Gross of income lines that are not negative. Expense lines stay out,
+     * so a fee on the same invoice is not added to the income Gross Amount.
+     */
+    private function positiveIncomeLineGross(Invoice $invoice): float
+    {
+        $lines = $invoice->relationLoaded('lines') ? $invoice->lines : $invoice->lines()->get();
+        if ($lines->isNotEmpty() && ! $lines->first()->relationLoaded('chartOfAccount')) {
+            $lines->load('chartOfAccount');
+        }
+
+        $gross = 0.0;
+
+        foreach ($lines as $line) {
+            if ((float) $line->line_total <= 0) {
+                continue;
+            }
+
+            if ($line->gstBucket() === 'expense') {
+                continue;
+            }
+
+            $gross += (float) $line->line_total;
+        }
+
+        return round($gross, 2);
+    }
+
+    /**
+     * This payment's share of an invoice amount that can be larger than the cash paid.
+     * Same fraction and last-receipt rounding as the GST share, without capping at the cash.
+     */
+    private function invoiceAllocationBasisShare(InvoicePaymentAllocation $allocation, Invoice $invoice, float $basis): float
+    {
+        $total = round((float) $invoice->total_amount, 2);
+        $basis = round($basis, 2);
+        $paid = round((float) $allocation->amount, 2);
+
+        if ($total <= 0 || $basis == 0.0 || $paid == 0.0) {
+            return 0.0;
+        }
+
+        $rows = $this->paidInvoiceAllocationRows($invoice);
+        if ($rows === []) {
+            return round($paid * $basis / $total, 2);
+        }
+
+        $shares = [];
+        $paidTotal = 0.0;
+
+        foreach ($rows as $row) {
+            $rowPaid = $row['amount'];
+            $paidTotal += $rowPaid;
+            $shares[$row['id']] = round($rowPaid * $basis / $total, 2);
+        }
+
+        $paidTotal = round($paidTotal, 2);
+        $last = $rows[array_key_last($rows)];
+
+        if (abs($paidTotal - $total) <= 0.02) {
+            $drift = round($basis - array_sum($shares), 2);
+            if (abs($drift) >= 0.01) {
+                $shares[$last['id']] = round($shares[$last['id']] + $drift, 2);
+            }
+        }
+
+        return $shares[$allocation->id] ?? round($paid * $basis / $total, 2);
     }
 
     private function invoiceLineGstAmount(InvoiceLine $line): float

@@ -3905,17 +3905,26 @@ class BusinessEntityController extends Controller
         };
 
         if (! empty($filters['gst_activity'])) {
-            $query->with(['invoicePaymentAllocations.invoice.paymentAllocations.transaction']);
+            $query->with([
+                'invoicePaymentAllocations.invoice.paymentAllocations.transaction',
+                'invoicePaymentAllocations.invoice.lines.chartOfAccount',
+            ]);
         }
 
         $transactions = $query->paginate(50)->withQueryString();
 
         if (! empty($filters['gst_activity'])) {
             $gstActivity = app(FinancialReportService::class);
-            $transactions->getCollection()->each(function (Transaction $transaction) use ($gstActivity): void {
+            $incomeList = ($filters['direction'] ?? null) === 'income'
+                && ($filters['gst_component'] ?? null) !== 'credits';
+            $transactions->getCollection()->each(function (Transaction $transaction) use ($gstActivity, $incomeList): void {
                 $transaction->setAttribute(
                     'gst_worksheet_figures',
                     $gstActivity->gstActivityForTransaction($transaction)
+                );
+                $transaction->setAttribute(
+                    'gst_income_line_gross',
+                    $incomeList ? $gstActivity->gstActivityIncomeGross($transaction) : null
                 );
             });
         }

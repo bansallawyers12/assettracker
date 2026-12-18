@@ -1067,3 +1067,158 @@ it('opens gst credits on invoice receipts and purchases that hold a credit', fun
     $purchases->assertSee('September repair');
     $purchases->assertDontSee('Invoice with negative gst');
 });
+
+it('shows the positive income line gross when an invoice has a negative gst line', function () {
+    $user = User::factory()->create();
+    $entity = gstWorksheetEntity('Income Gross Pty Ltd');
+
+    $negative = Invoice::create([
+        'business_entity_id' => $entity->id,
+        'invoice_number' => 'INV-NEG-GROSS',
+        'issue_date' => '2025-08-01',
+        'customer_name' => 'Tenant',
+        'currency' => 'AUD',
+        'status' => 'paid',
+        'is_posted' => true,
+        'gst_basis' => 'inclusive',
+        'subtotal' => 980,
+        'gst_amount' => 98,
+        'total_amount' => 1078,
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $negative->id,
+        'description' => 'Rent',
+        'quantity' => 1,
+        'unit_price' => 1100,
+        'line_total' => 1100,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'income',
+        'account_code' => '4100',
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $negative->id,
+        'description' => 'Fee',
+        'quantity' => 1,
+        'unit_price' => -22,
+        'line_total' => -22,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'income',
+        'account_code' => '4100',
+    ]);
+    $full = gstWorksheetPaid($entity, 'invoice_payment', 1078, 0, '2025-08-15', '2025-08-15');
+    $full->update(['description' => 'Full negative receipt']);
+    InvoicePaymentAllocation::create([
+        'transaction_id' => $full->id,
+        'invoice_id' => $negative->id,
+        'amount' => 1078,
+    ]);
+
+    $partialInvoice = Invoice::create([
+        'business_entity_id' => $entity->id,
+        'invoice_number' => 'INV-NEG-GROSS-PART',
+        'issue_date' => '2025-08-02',
+        'customer_name' => 'Tenant',
+        'currency' => 'AUD',
+        'status' => 'partial',
+        'is_posted' => true,
+        'gst_basis' => 'inclusive',
+        'subtotal' => 980,
+        'gst_amount' => 98,
+        'total_amount' => 1078,
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $partialInvoice->id,
+        'description' => 'Rent',
+        'quantity' => 1,
+        'unit_price' => 1100,
+        'line_total' => 1100,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'income',
+        'account_code' => '4100',
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $partialInvoice->id,
+        'description' => 'Fee',
+        'quantity' => 1,
+        'unit_price' => -22,
+        'line_total' => -22,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'income',
+        'account_code' => '4100',
+    ]);
+    $partial = gstWorksheetPaid($entity, 'invoice_payment', 539, 0, '2025-08-16', '2025-08-16');
+    $partial->update(['description' => 'Half negative receipt']);
+    InvoicePaymentAllocation::create([
+        'transaction_id' => $partial->id,
+        'invoice_id' => $partialInvoice->id,
+        'amount' => 539,
+    ]);
+
+    $plain = Invoice::create([
+        'business_entity_id' => $entity->id,
+        'invoice_number' => 'INV-PLAIN-GROSS',
+        'issue_date' => '2025-08-03',
+        'customer_name' => 'Tenant',
+        'currency' => 'AUD',
+        'status' => 'paid',
+        'is_posted' => true,
+        'gst_basis' => 'inclusive',
+        'subtotal' => 1100,
+        'gst_amount' => 110,
+        'total_amount' => 1210,
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $plain->id,
+        'description' => 'Rent',
+        'quantity' => 1,
+        'unit_price' => 1100,
+        'line_total' => 1100,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'income',
+        'account_code' => '4100',
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $plain->id,
+        'description' => 'Management Fee',
+        'quantity' => 1,
+        'unit_price' => 110,
+        'line_total' => 110,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'expense',
+        'account_code' => '5110',
+    ]);
+    $plainPayment = gstWorksheetPaid($entity, 'invoice_payment', 1210, 0, '2025-08-17', '2025-08-17');
+    $plainPayment->update(['description' => 'Plain receipt']);
+    InvoicePaymentAllocation::create([
+        'transaction_id' => $plainPayment->id,
+        'invoice_id' => $plain->id,
+        'amount' => 1210,
+    ]);
+
+    $income = $this->actingAs($user)->get(route('transactions.index', [
+        'entity_id' => $entity->id,
+        'date_from' => '2025-07-01',
+        'date_to' => '2025-09-30',
+        'payment_status' => 'paid',
+        'cash_dated' => 1,
+        'gst_activity' => 1,
+        'direction' => 'income',
+    ]));
+
+    $income->assertOk();
+    $income->assertSee('data-tx-gst-gross="1100.00"', false);
+    $income->assertSee('data-tx-gst-gross="550.00"', false);
+    $income->assertSee('data-tx-gst-gross="1200.00"', false);
+    $income->assertDontSee('data-tx-gst-gross="1080.00"', false);
+    $income->assertSee('980.00');
+    $income->assertSee('100.00');
+    $income->assertSee('490.00');
+    $income->assertSee('50.00');
+    $income->assertSee('+$1,078.00', false);
+
+    $periods = gstWorksheetReport([$entity->id])['entities'][0]['periods'];
+
+    expect($periods['q1']['gst_collected'])->toBe(250.0)
+        ->and($periods['q1']['gst_credits'])->toBe(13.0)
+        ->and($periods['q1']['sales_ex_gst'])->toBe(2570.0);
+});

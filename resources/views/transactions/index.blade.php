@@ -186,6 +186,9 @@
                                             default => (float) $figures['collected'] - (float) $figures['credits'],
                                         };
                                         $grossAmount = round($exGst + $gstAmount, 2);
+                                        if ($gstDirection === 'income' && ! $gstCreditList && $tx->gst_income_line_gross !== null) {
+                                            $grossAmount = round((float) $tx->gst_income_line_gross, 2);
+                                        }
                                     @endphp
                                     <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-800 dark:text-gray-200" data-tx-gst-gross="{{ number_format($grossAmount, 2, '.', '') }}">
                                         {{ number_format($grossAmount, 2) }}
