@@ -1222,3 +1222,171 @@ it('shows the positive income line gross when an invoice has a negative gst line
         ->and($periods['q1']['gst_credits'])->toBe(13.0)
         ->and($periods['q1']['sales_ex_gst'])->toBe(2570.0);
 });
+
+it('shows the invoice line gross when the receipt gst is the whole bank amount', function () {
+    $user = User::factory()->create();
+    $entity = gstWorksheetEntity('Gst Only Gross Pty Ltd');
+
+    $stored = Invoice::create([
+        'business_entity_id' => $entity->id,
+        'invoice_number' => 'INV-GST-STORED',
+        'issue_date' => '2025-08-01',
+        'customer_name' => 'Tenant',
+        'currency' => 'AUD',
+        'status' => 'partial',
+        'is_posted' => true,
+        'gst_basis' => 'inclusive',
+        'subtotal' => 3533.75,
+        'gst_amount' => 353.37,
+        'total_amount' => 3887.12,
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $stored->id,
+        'description' => 'Stored gst receipt',
+        'quantity' => 1,
+        'unit_price' => 3887.12,
+        'line_total' => 3887.12,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'income',
+        'account_code' => '4100',
+    ]);
+    $storedPayment = gstWorksheetPaid($entity, 'invoice_payment', 353.37, 353.37, '2025-08-15', '2025-08-15');
+    $storedPayment->update(['description' => 'Stored gst receipt', 'invoice_number' => 'INV-GST-STORED']);
+    InvoicePaymentAllocation::create([
+        'transaction_id' => $storedPayment->id,
+        'invoice_id' => $stored->id,
+        'amount' => 353.37,
+    ]);
+
+    $header = Invoice::create([
+        'business_entity_id' => $entity->id,
+        'invoice_number' => 'INV-GST-HEADER',
+        'issue_date' => '2025-08-02',
+        'customer_name' => 'Tenant',
+        'currency' => 'AUD',
+        'status' => 'paid',
+        'is_posted' => true,
+        'gst_basis' => 'inclusive',
+        'subtotal' => 0,
+        'gst_amount' => 200,
+        'total_amount' => 200,
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $header->id,
+        'description' => 'Header gst receipt',
+        'quantity' => 1,
+        'unit_price' => 2200,
+        'line_total' => 2200,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'income',
+        'account_code' => '4100',
+    ]);
+    $headerPayment = gstWorksheetPaid($entity, 'invoice_payment', 200, 0, '2025-08-16', '2025-08-16');
+    $headerPayment->update(['description' => 'Header gst receipt', 'invoice_number' => 'INV-GST-HEADER']);
+    InvoicePaymentAllocation::create([
+        'transaction_id' => $headerPayment->id,
+        'invoice_id' => $header->id,
+        'amount' => 200,
+    ]);
+
+    $ordinary = Invoice::create([
+        'business_entity_id' => $entity->id,
+        'invoice_number' => 'INV-GST-PART',
+        'issue_date' => '2025-08-03',
+        'customer_name' => 'Tenant',
+        'currency' => 'AUD',
+        'status' => 'paid',
+        'is_posted' => true,
+        'gst_basis' => 'inclusive',
+        'subtotal' => 1000,
+        'gst_amount' => 100,
+        'total_amount' => 1100,
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $ordinary->id,
+        'description' => 'Ordinary receipt',
+        'quantity' => 1,
+        'unit_price' => 1100,
+        'line_total' => 1100,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'income',
+        'account_code' => '4100',
+    ]);
+    $ordinaryPayment = gstWorksheetPaid($entity, 'invoice_payment', 1100, 100, '2025-08-17', '2025-08-17');
+    $ordinaryPayment->update(['description' => 'Ordinary receipt', 'invoice_number' => 'INV-GST-PART']);
+    InvoicePaymentAllocation::create([
+        'transaction_id' => $ordinaryPayment->id,
+        'invoice_id' => $ordinary->id,
+        'amount' => 1100,
+    ]);
+
+    $unmatched = Invoice::create([
+        'business_entity_id' => $entity->id,
+        'invoice_number' => 'INV-GST-FREE',
+        'issue_date' => '2025-08-04',
+        'customer_name' => 'Tenant',
+        'currency' => 'AUD',
+        'status' => 'paid',
+        'is_posted' => true,
+        'gst_basis' => 'none',
+        'subtotal' => 200,
+        'gst_amount' => 0,
+        'total_amount' => 200,
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $unmatched->id,
+        'description' => 'Unmatched gst receipt',
+        'quantity' => 1,
+        'unit_price' => 200,
+        'line_total' => 200,
+        'gst_rate' => 0,
+        'gst_treatment' => 'income',
+        'account_code' => '4100',
+    ]);
+    $unmatchedPayment = gstWorksheetPaid($entity, 'invoice_payment', 200, 200, '2025-08-18', '2025-08-18');
+    $unmatchedPayment->update(['description' => 'Unmatched gst receipt', 'invoice_number' => 'INV-GST-FREE']);
+    InvoicePaymentAllocation::create([
+        'transaction_id' => $unmatchedPayment->id,
+        'invoice_id' => $unmatched->id,
+        'amount' => 200,
+    ]);
+
+    $params = [
+        'entity_id' => $entity->id,
+        'date_from' => '2025-07-01',
+        'date_to' => '2025-09-30',
+        'payment_status' => 'paid',
+        'cash_dated' => 1,
+        'gst_activity' => 1,
+    ];
+
+    $income = $this->actingAs($user)->get(route('transactions.index', array_merge($params, [
+        'direction' => 'income',
+    ])));
+
+    $income->assertOk();
+    $income->assertSee('data-tx-gst-gross="3887.12"', false);
+    $income->assertSee('data-tx-gst-gross="2200.00"', false);
+    $income->assertSee('data-tx-gst-gross="1100.00"', false);
+    $income->assertSee('data-tx-gst-gross="200.00"', false);
+    $income->assertDontSee('data-tx-gst-gross="353.37"', false);
+    $income->assertSee('+$353.37', false);
+    $income->assertSee('353.37');
+    $income->assertSee('0.00');
+    $income->assertSee('1,000.00');
+    $income->assertSee('100.00');
+
+    $this->actingAs($user)->get(route('transactions.index', array_merge($params, [
+        'direction' => 'expense',
+    ])))->assertOk()->assertDontSee('3887.12', false);
+
+    $this->actingAs($user)->get(route('transactions.index', array_merge($params, [
+        'gst_component' => 'credits',
+    ])))->assertOk()->assertDontSee('3887.12', false);
+
+    $periods = gstWorksheetReport([$entity->id])['entities'][0]['periods'];
+
+    expect($periods['q1']['gst_collected'])->toBe(853.37)
+        ->and($periods['q1']['gst_credits'])->toBe(0.0)
+        ->and($periods['q1']['sales_ex_gst'])->toBe(1000.0);
+});

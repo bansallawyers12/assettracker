@@ -2035,10 +2035,13 @@ class FinancialReportService
     }
 
     /**
-     * Income-list Gross Amount when Ex GST plus GST collected would omit the
-     * ex-GST of a negative invoice line. Null keeps that sum. Worksheet
-     * figures are not changed. The amount is this payment's share of the
-     * positive income line gross.
+     * Income-list Gross Amount when Ex GST plus GST collected is not the
+     * invoice line gross. Null keeps that sum. Worksheet figures are not
+     * changed.
+     *
+     * A negative GST line uses this payment's share of the positive income
+     * line gross. A receipt whose GST is the whole bank amount uses the
+     * positive income line with that GST.
      */
     public function gstActivityIncomeGross(Transaction $transaction): ?float
     {
@@ -2046,16 +2049,16 @@ class FinancialReportService
             return null;
         }
 
-        if ((float) ($transaction->gst_amount ?? 0) > 0) {
-            return null;
-        }
-
         $allocations = $transaction->relationLoaded('invoicePaymentAllocations')
             ? $transaction->invoicePaymentAllocations
-            : $transaction->invoicePaymentAllocations()->with('invoice')->get();
+            : $transaction->invoicePaymentAllocations()->with('invoice.lines.chartOfAccount')->get();
 
         if ($allocations->isEmpty()) {
             return null;
+        }
+
+        if ((float) ($transaction->gst_amount ?? 0) > 0) {
+            return $this->incomeGrossForReceiptThatIsAllGst($transaction, $allocations);
         }
 
         $gross = 0.0;
@@ -2085,10 +2088,121 @@ class FinancialReportService
         }
 
         if (! $adjusted) {
-            return null;
+            return $this->incomeGrossWhenInvoiceGstFillsTheReceipt($allocations);
         }
 
         return round($gross, 2);
+    }
+
+    /**
+     * The receipt already stores GST equal to the bank amount, so Ex GST is
+     * zero. Show the one positive income line whose GST is that amount.
+     *
+     * @param  Collection<int, InvoicePaymentAllocation>  $allocations
+     */
+    private function incomeGrossForReceiptThatIsAllGst(Transaction $transaction, Collection $allocations): ?float
+    {
+        $cash = round(abs((float) $transaction->amount), 2);
+        $gst = round((float) $transaction->gst_amount, 2);
+
+        if ($gst < 0.005 || abs($cash - $gst) >= 0.005 || $allocations->count() !== 1) {
+            return null;
+        }
+
+        $invoice = $allocations->first()->invoice;
+        if (! $invoice instanceof Invoice) {
+            return null;
+        }
+
+        return $this->positiveIncomeGrossMatchingGst($invoice, $gst);
+    }
+
+    /**
+     * The invoice GST share is the whole receipt and there is no negative line.
+     * Show the positive income line that carries that GST.
+     *
+     * @param  Collection<int, InvoicePaymentAllocation>  $allocations
+     */
+    private function incomeGrossWhenInvoiceGstFillsTheReceipt(Collection $allocations): ?float
+    {
+        if ($allocations->count() !== 1) {
+            return null;
+        }
+
+        $allocation = $allocations->first();
+        $invoice = $allocation->invoice;
+        if (! $invoice instanceof Invoice) {
+            return null;
+        }
+
+        $paid = round((float) $allocation->amount, 2);
+        $parts = $this->invoiceAllocationGstParts($allocation, $invoice);
+        if ($paid < 0.005 || abs($paid - (float) $parts['collected']) >= 0.005 || (float) $parts['credits'] >= 0.005) {
+            return null;
+        }
+
+        return $this->positiveIncomeGrossMatchingGst($invoice, (float) $parts['collected']);
+    }
+
+    /**
+     * Gross of the positive income line whose GST matches $gst.
+     * Several income lines match when their GST adds up to $gst and no single line does.
+     */
+    private function positiveIncomeGrossMatchingGst(Invoice $invoice, float $gst): ?float
+    {
+        $gst = round($gst, 2);
+        if ($gst < 0.005) {
+            return null;
+        }
+
+        $lines = $invoice->relationLoaded('lines') ? $invoice->lines : $invoice->lines()->get();
+        if ($lines->isNotEmpty() && ! $lines->first()->relationLoaded('chartOfAccount')) {
+            $lines->load('chartOfAccount');
+        }
+
+        $candidates = [];
+
+        foreach ($lines as $line) {
+            if ((float) $line->line_total <= 0 || $line->gstBucket() === 'expense') {
+                continue;
+            }
+
+            $lineGst = round($this->invoiceLineGstAmount($line), 2);
+            if ($lineGst < 0.005) {
+                continue;
+            }
+
+            $candidates[] = [
+                'gross' => round((float) $line->line_total, 2),
+                'gst' => $lineGst,
+            ];
+        }
+
+        $bestGross = null;
+        $bestDiff = null;
+
+        foreach ($candidates as $candidate) {
+            $diff = abs($candidate['gst'] - $gst);
+            if ($diff > 0.02) {
+                continue;
+            }
+
+            if ($bestDiff === null || $diff < $bestDiff) {
+                $bestGross = $candidate['gross'];
+                $bestDiff = $diff;
+            }
+        }
+
+        if ($bestGross !== null) {
+            return $bestGross;
+        }
+
+        $sumGst = round(array_sum(array_column($candidates, 'gst')), 2);
+        if ($candidates !== [] && abs($sumGst - $gst) <= 0.02) {
+            return round(array_sum(array_column($candidates, 'gross')), 2);
+        }
+
+        return null;
     }
 
     /**

@@ -94,7 +94,7 @@
         @if(! empty($filters['gst_activity']))
             <input type="hidden" name="gst_activity" value="1">
             <p class="mb-3 text-xs text-gray-600 dark:text-gray-300" data-tx-gst-activity-notice>
-                These are the paid transactions behind the GST worksheet. Gross Amount is Ex GST plus GST. On the income list, an invoice with a negative GST line shows that positive line’s gross. Ex GST and GST are the figures that worksheet adds. The Amount column stays the bank total. Director loans, equity, loan drawdowns, loan principal, loan interest and fees, transfers, PAYG, and BAS payments are left out. An invoice receipt uses the invoice’s GST.
+                These are the paid transactions behind the GST worksheet. Gross Amount is Ex GST plus GST. On the income list, an invoice with a negative GST line shows that positive line’s gross. A receipt whose GST is the whole bank amount shows the invoice line with that GST. Ex GST and GST are the figures that worksheet adds. The Amount column stays the bank total. Director loans, equity, loan drawdowns, loan principal, loan interest and fees, transfers, PAYG, and BAS payments are left out. An invoice receipt uses the invoice’s GST.
             </p>
         @endif
 
