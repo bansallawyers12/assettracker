@@ -436,23 +436,28 @@ it('lists only the paid transactions that make up each gst worksheet figure', fu
         fn (array $row) => ($row[1] ?? '') === 'Q2 Oct–Dec' && ($row[5] ?? '') === 'Total'
     );
 
-    expect($august[1])->toBe('Q1 Jul–Sep')
+    expect($csv->streamedContent())->toContain('Type,"Gross Amount",Amount,GST')
+        ->and($august[1])->toBe('Q1 Jul–Sep')
         ->and($august[2])->toBe('2025-08-15')
         ->and($august[4])->toBe('INV-AUG')
         ->and($august[7])->toBe('Rental Income')
-        ->and($august[10])->toBe('1000.00')
-        ->and($august[12])->toBe('100.00')
+        ->and($august[8])->toBe('1100.00')
+        ->and($august[9])->toBe('1100.00')
+        ->and($august[11])->toBe('1000.00')
+        ->and($august[13])->toBe('100.00')
         ->and($october[1])->toBe('Q2 Oct–Dec')
         ->and($october[2])->toBe('2025-10-05')
         ->and($october[3])->toBe('2025-07-01')
         ->and($splitRent[4])->toBe('INV-SPLIT')
-        ->and($splitRent[10])->toBe('1000.00')
-        ->and($q1Total[10])->toBe('2000.00')
-        ->and($q1Total[11])->toBe('400.00')
-        ->and($q1Total[12])->toBe('200.00')
-        ->and($q1Total[13])->toBe('40.00')
-        ->and($q2Total[10])->toBe('400.00')
-        ->and($q2Total[12])->toBe('40.00');
+        ->and($splitRent[8])->toBe('1100.00')
+        ->and($splitRent[11])->toBe('1000.00')
+        ->and($q1Total[8])->toBe('')
+        ->and($q1Total[11])->toBe('2000.00')
+        ->and($q1Total[12])->toBe('400.00')
+        ->and($q1Total[13])->toBe('200.00')
+        ->and($q1Total[14])->toBe('40.00')
+        ->and($q2Total[11])->toBe('400.00')
+        ->and($q2Total[13])->toBe('40.00');
 });
 
 it('leaves funding movements off the worksheet and takes gst from the invoice', function () {
@@ -1221,6 +1226,26 @@ it('shows the positive income line gross when an invoice has a negative gst line
     expect($periods['q1']['gst_collected'])->toBe(250.0)
         ->and($periods['q1']['gst_credits'])->toBe(13.0)
         ->and($periods['q1']['sales_ex_gst'])->toBe(2570.0);
+
+    $csv = $this->actingAs($user)->get(route('financial-reports.gst', [
+        'fy' => '2025-07-01',
+        'scope' => 'selected',
+        'entity_ids' => [$entity->id],
+        'layout' => 'quarterly',
+        'format' => 'csv',
+    ]));
+    $csv->assertOk();
+    $rows = array_map('str_getcsv', preg_split('/\r\n|\n|\r/', trim($csv->streamedContent())) ?: []);
+    $full = collect($rows)->first(fn (array $row) => ($row[5] ?? '') === 'Full negative receipt');
+    $half = collect($rows)->first(fn (array $row) => ($row[5] ?? '') === 'Half negative receipt');
+    $plain = collect($rows)->first(fn (array $row) => ($row[5] ?? '') === 'Plain receipt');
+
+    expect($full[8])->toBe('1100.00')
+        ->and($full[9])->toBe('1078.00')
+        ->and($half[8])->toBe('550.00')
+        ->and($half[9])->toBe('539.00')
+        ->and($plain[8])->toBe('1200.00')
+        ->and($plain[9])->toBe('1210.00');
 });
 
 it('shows the invoice line gross when the receipt gst is the whole bank amount', function () {
@@ -1389,4 +1414,27 @@ it('shows the invoice line gross when the receipt gst is the whole bank amount',
     expect($periods['q1']['gst_collected'])->toBe(853.37)
         ->and($periods['q1']['gst_credits'])->toBe(0.0)
         ->and($periods['q1']['sales_ex_gst'])->toBe(1000.0);
+
+    $csv = $this->actingAs($user)->get(route('financial-reports.gst', [
+        'fy' => '2025-07-01',
+        'scope' => 'selected',
+        'entity_ids' => [$entity->id],
+        'layout' => 'quarterly',
+        'format' => 'csv',
+    ]));
+    $csv->assertOk();
+    $rows = array_map('str_getcsv', preg_split('/\r\n|\n|\r/', trim($csv->streamedContent())) ?: []);
+    $storedRow = collect($rows)->first(fn (array $row) => ($row[5] ?? '') === 'Stored gst receipt');
+    $headerRow = collect($rows)->first(fn (array $row) => ($row[5] ?? '') === 'Header gst receipt');
+    $ordinaryRow = collect($rows)->first(fn (array $row) => ($row[5] ?? '') === 'Ordinary receipt');
+    $unmatchedRow = collect($rows)->first(fn (array $row) => ($row[5] ?? '') === 'Unmatched gst receipt');
+
+    expect($storedRow[8])->toBe('3887.12')
+        ->and($storedRow[9])->toBe('353.37')
+        ->and($headerRow[8])->toBe('2200.00')
+        ->and($headerRow[9])->toBe('200.00')
+        ->and($ordinaryRow[8])->toBe('1100.00')
+        ->and($ordinaryRow[9])->toBe('1100.00')
+        ->and($unmatchedRow[8])->toBe('200.00')
+        ->and($unmatchedRow[9])->toBe('200.00');
 });

@@ -2221,7 +2221,8 @@ class FinancialReportService
      *     sales_ex_gst: float,
      *     purchases_ex_gst: float,
      *     gst_collected: float,
-     *     gst_credits: float
+     *     gst_credits: float,
+     *     gross: float
      * }>
      */
     public function paidTransactionGstLines(int $entityId, string $start, string $end): array
@@ -2253,10 +2254,36 @@ class FinancialReportService
                 'purchases_ex_gst' => $classified['purchases_ex_gst'],
                 'gst_collected' => $classified['gst_collected'],
                 'gst_credits' => $classified['gst_credits'],
+                'gross' => $this->gstSupportingLineGross($source, $classified),
             ];
         }
 
         return $rows;
+    }
+
+    /**
+     * Gross Amount for one GST worksheet supporting row.
+     * Same figure as the transactions list: Ex GST plus the GST on that side,
+     * or the income-line gross when that list replaces the sum.
+     *
+     * @param  array{type: string, transaction?: Transaction}  $source
+     * @param  array{sales_ex_gst: float, purchases_ex_gst: float, gst_collected: float, gst_credits: float}  $classified
+     */
+    private function gstSupportingLineGross(array $source, array $classified): float
+    {
+        $transaction = $source['transaction'] ?? null;
+        if ($transaction instanceof Transaction && ! $transaction->isSplit()) {
+            $incomeGross = $this->gstActivityIncomeGross($transaction);
+            if ($incomeGross !== null) {
+                return $incomeGross;
+            }
+        }
+
+        if (array_key_exists($source['type'], Transaction::$incomeTypes)) {
+            return round($classified['sales_ex_gst'] + $classified['gst_collected'], 2);
+        }
+
+        return round($classified['purchases_ex_gst'] + $classified['gst_credits'], 2);
     }
 
     /**
@@ -2296,6 +2323,7 @@ class FinancialReportService
 
         foreach ($transactions as $transaction) {
             foreach ($this->gstSourceRows($transaction) as $source) {
+                $source['transaction'] = $transaction;
                 yield $source;
             }
         }
