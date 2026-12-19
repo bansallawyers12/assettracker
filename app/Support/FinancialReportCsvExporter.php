@@ -462,8 +462,8 @@ class FinancialReportCsvExporter
             'Gross Amount',
             'Amount',
             'GST',
-            'Sales (ex GST)',
-            'Purchases (ex GST)',
+            'Sales',
+            'Purchases',
             'GST collected',
             'GST credits',
         ];
@@ -497,8 +497,8 @@ class FinancialReportCsvExporter
 
                 $wroteAny = true;
                 $totals = [
-                    'sales_ex_gst' => 0.0,
-                    'purchases_ex_gst' => 0.0,
+                    'sales' => 0.0,
+                    'purchases' => 0.0,
                     'gst_collected' => 0.0,
                     'gst_credits' => 0.0,
                     'gst_recorded' => 0.0,
@@ -507,8 +507,10 @@ class FinancialReportCsvExporter
 
                 foreach ($lines as $line) {
                     $recorded = $line['gst_collected'] + $line['gst_credits'];
-                    $totals['sales_ex_gst'] += $line['sales_ex_gst'];
-                    $totals['purchases_ex_gst'] += $line['purchases_ex_gst'];
+                    $sales = $this->gstInclusiveAmount($line['sales_ex_gst'], $line['gst_collected'], $registered);
+                    $purchases = $this->gstInclusiveAmount($line['purchases_ex_gst'], $line['gst_credits'], $registered);
+                    $totals['sales'] += $sales;
+                    $totals['purchases'] += $purchases;
                     $totals['gst_collected'] += $line['gst_collected'];
                     $totals['gst_credits'] += $line['gst_credits'];
                     $totals['gst_recorded'] += $recorded;
@@ -525,8 +527,8 @@ class FinancialReportCsvExporter
                         $this->formatPlainMoney($line['gross']),
                         $this->formatPlainMoney($line['amount']),
                         $this->formatPlainMoney($line['gst']),
-                        $this->formatContribution($line['sales_ex_gst']),
-                        $this->formatContribution($line['purchases_ex_gst']),
+                        $this->formatContribution($sales),
+                        $this->formatContribution($purchases),
                         $registered ? $this->formatContribution($line['gst_collected']) : '',
                         $registered ? $this->formatContribution($line['gst_credits']) : '',
                     ];
@@ -548,8 +550,8 @@ class FinancialReportCsvExporter
                     '',
                     '',
                     '',
-                    $this->formatPlainMoney($totals['sales_ex_gst']),
-                    $this->formatPlainMoney($totals['purchases_ex_gst']),
+                    $this->formatPlainMoney($totals['sales']),
+                    $this->formatPlainMoney($totals['purchases']),
                     $registered ? $this->formatPlainMoney($totals['gst_collected']) : '',
                     $registered ? $this->formatPlainMoney($totals['gst_credits']) : '',
                 ];
@@ -580,6 +582,20 @@ class FinancialReportCsvExporter
         }
 
         return (string) $name;
+    }
+
+    /**
+     * Sales and Purchases on the CSV include GST, matching the worksheet page.
+     * An entity that is not GST registered keeps the ex-GST amount, because that
+     * sheet does not treat its GST as collected or credited.
+     */
+    private function gstInclusiveAmount(float $exGst, float $gst, bool $registered): float
+    {
+        if (! $registered) {
+            return round($exGst, 2);
+        }
+
+        return round($exGst + $gst, 2);
     }
 
     private function formatContribution(float $value): string
@@ -637,9 +653,21 @@ class FinancialReportCsvExporter
         array $visible,
     ): void {
         foreach ($rows as $row) {
-            $cells = [$name, $lodgement, $registered, $row['label']];
+            $label = match ($row['key']) {
+                'sales_ex_gst' => 'Sales',
+                'purchases_ex_gst' => 'Purchases',
+                default => $row['label'],
+            };
+            $cells = [$name, $lodgement, $registered, $label];
             foreach ($visible as $period) {
-                $value = $figuresByPeriod[$period['key']][$row['key']] ?? null;
+                $periodFigures = $figuresByPeriod[$period['key']] ?? [];
+                $value = $periodFigures[$row['key']] ?? null;
+                if ($row['key'] === 'sales_ex_gst' && is_numeric($value) && is_numeric($periodFigures['gst_collected'] ?? null)) {
+                    $value = round((float) $value + (float) $periodFigures['gst_collected'], 2);
+                }
+                if ($row['key'] === 'purchases_ex_gst' && is_numeric($value) && is_numeric($periodFigures['gst_credits'] ?? null)) {
+                    $value = round((float) $value + (float) $periodFigures['gst_credits'], 2);
+                }
                 $cells[] = $value === null ? '—' : $this->formatMoney((float) $value);
             }
             $this->writeRow($out, $cells);
