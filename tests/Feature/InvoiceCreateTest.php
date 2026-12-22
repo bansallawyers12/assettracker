@@ -346,6 +346,25 @@ it('filters the invoice index to unpaid receivables', function () {
         ->assertSee('Receivable Customer', false)
         ->assertSee($receivable->invoice_number, false)
         ->assertDontSee($draft->invoice_number, false);
+
+    $partial = Invoice::create([
+        'business_entity_id' => $entity->id,
+        'invoice_number' => 'INV'.$entity->id.'-202609003',
+        'issue_date' => '2026-09-03',
+        'customer_name' => 'Partial Customer',
+        'currency' => 'AUD',
+        'status' => 'partial',
+        'is_posted' => true,
+        'gst_basis' => 'inclusive',
+        'subtotal' => 200,
+        'gst_amount' => 20,
+        'total_amount' => 220,
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('business-entities.invoices.index', [$entity, 'receivable' => 1]))
+        ->assertSuccessful()
+        ->assertSee($partial->invoice_number, false);
 });
 
 it('creates a default rental income account when the chart is empty', function () {
@@ -769,7 +788,7 @@ it('stores an optional attachment when creating a draft invoice', function () {
     $this->actingAs($user)
         ->get(route('business-entities.invoices.index', $entity))
         ->assertSuccessful()
-        ->assertSee('supporting-invoice.pdf', false);
+        ->assertSee($invoice->invoice_number, false);
 });
 
 it('streams invoice attachments for asset scoped documents when view link includes asset_id', function () {

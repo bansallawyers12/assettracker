@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Asset;
 use App\Models\BusinessEntity;
-use App\Models\Commitment;
 use App\Models\EntityPerson;
 use App\Models\Note;
 use App\Models\Reminder;
@@ -94,8 +93,7 @@ class BillsTasksController extends Controller
             + $this->transactionOperationalQuery($opIds)->where('payment_status', 'unpaid')->whereNotNull('due_date')->count()
             + $this->assetDueItemsCount($opIds)
             + $this->entityPersonOperationalQuery($opIds)->whereNotNull('asic_due_date')->count()
-            + $this->asicRenewalDueItemsCount($opIds)
-            + $this->commitmentOperationalQuery($opIds)->active()->whereNotNull('settlement_date')->count();
+            + $this->asicRenewalDueItemsCount($opIds);
     }
 
     /**
@@ -179,25 +177,6 @@ class BillsTasksController extends Controller
             });
 
         $this->appendAsicRenewalDueItems($items, $opIds);
-
-        $this->commitmentOperationalQuery($opIds)
-            ->active()
-            ->whereNotNull('settlement_date')
-            ->with(['businessEntity', 'payments'])
-            ->orderBy('settlement_date')
-            ->get()
-            ->each(function (Commitment $commitment) use ($items) {
-                $items->push((object) [
-                    'kind' => 'commitment',
-                    'sort_date' => $commitment->settlement_date,
-                    'reminder' => null,
-                    'note' => null,
-                    'transaction' => null,
-                    'asset' => null,
-                    'entityPerson' => null,
-                    'commitment' => $commitment,
-                ]);
-            });
 
         $sorted = $items->sortBy(function ($row) {
             return $row->sort_date?->timestamp ?? PHP_INT_MAX;
@@ -392,19 +371,5 @@ class BillsTasksController extends Controller
                     'businessEntity' => $row->entity,
                 ]);
             });
-    }
-
-    /**
-     * @param  list<int>  $opIds
-     * @return Builder<Commitment>
-     */
-    private function commitmentOperationalQuery(array $opIds): Builder
-    {
-        $q = Commitment::query();
-        if ($opIds === []) {
-            return $q->whereRaw('0 = 1');
-        }
-
-        return $q->whereIn('business_entity_id', $opIds);
     }
 }

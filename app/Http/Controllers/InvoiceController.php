@@ -49,25 +49,33 @@ class InvoiceController extends Controller
     {
         $tableSort = TableSort::resolve(
             $request,
-            ['number', 'entity', 'customer', 'issue', 'total', 'status'],
+            ['number', 'entity', 'customer', 'issue', 'due', 'total', 'status'],
             'issue',
             'desc'
         );
 
-        $statusFilter = $request->string('status')->toString();
-        $receivableOnly = $request->boolean('receivable');
-        $assetIdFilter = $request->integer('asset_id') ?: null;
-        $leaseIdFilter = $request->integer('lease_id') ?: null;
+        $filters = $this->invoiceListFiltersFromRequest($request);
+        $statusFilter = $filters['status'];
+        $receivableOnly = $filters['receivable'];
+        $overdueOnly = $filters['overdue'];
+        $assetIdFilter = $filters['asset_id'];
+        $leaseIdFilter = $filters['lease_id'];
+        $entityIdFilter = $filters['entity_id'];
+        $searchQuery = $filters['q'];
 
         if ($businessEntity) {
             $this->authorize('view', $businessEntity);
 
-            $query = Invoice::where('business_entity_id', $businessEntity->id)->with(['asset', 'lease', 'attachmentDocuments']);
-            $this->applyInvoiceListFilters($query, $statusFilter, $receivableOnly, $assetIdFilter, $leaseIdFilter);
+            $baseQuery = Invoice::where('business_entity_id', $businessEntity->id);
+            $arSummary = Invoice::unpaidPostedSummary($baseQuery);
+
+            $query = (clone $baseQuery)->with(['asset', 'lease', 'attachmentDocuments']);
+            $this->applyInvoiceListFilters($query, $filters);
             $tableSort->applyToQuery($query, [
                 'number' => 'invoice_number',
                 'customer' => 'customer_name',
                 'issue' => 'issue_date',
+                'due' => 'due_date',
                 'total' => 'total_amount',
                 'status' => 'status',
             ], 'issue');
@@ -78,6 +86,7 @@ class InvoiceController extends Controller
                 ->where('status', 'Active')
                 ->orderBy('name')
                 ->get(['id', 'name']);
+            $filterEntities = collect();
 
             return view('invoices.index', compact(
                 'businessEntity',
@@ -85,17 +94,23 @@ class InvoiceController extends Controller
                 'tableSort',
                 'statusFilter',
                 'receivableOnly',
+                'overdueOnly',
                 'assetIdFilter',
                 'leaseIdFilter',
-                'filterAssets'
+                'entityIdFilter',
+                'searchQuery',
+                'filterAssets',
+                'filterEntities',
+                'arSummary'
             ));
         }
 
-        $query = Invoice::query()
-            ->whereIn('business_entity_id', BusinessEntity::query()->operationalEntities()->pluck('id'))
-            ->with(['asset', 'businessEntity', 'lease', 'attachmentDocuments']);
+        $operationalEntityIds = BusinessEntity::query()->operationalEntities()->pluck('id');
+        $baseQuery = Invoice::query()->whereIn('business_entity_id', $operationalEntityIds);
+        $arSummary = Invoice::unpaidPostedSummary($baseQuery);
 
-        $this->applyInvoiceListFilters($query, $statusFilter, $receivableOnly, $assetIdFilter, $leaseIdFilter);
+        $query = (clone $baseQuery)->with(['asset', 'businessEntity', 'lease', 'attachmentDocuments']);
+        $this->applyInvoiceListFilters($query, $filters);
 
         if ($tableSort->column === 'entity') {
             $query->join('business_entities', 'invoices.business_entity_id', '=', 'business_entities.id')
@@ -107,6 +122,7 @@ class InvoiceController extends Controller
                 'number' => 'invoice_number',
                 'customer' => 'customer_name',
                 'issue' => 'issue_date',
+                'due' => 'due_date',
                 'total' => 'total_amount',
                 'status' => 'status',
             ], 'issue');
@@ -114,16 +130,35 @@ class InvoiceController extends Controller
 
         $invoices = $query->paginate(30)->withQueryString();
         $filterAssets = collect();
+        $filterEntities = BusinessEntity::query()
+            ->operationalEntities()
+            ->orderBy('legal_name')
+            ->get(['id', 'legal_name']);
 
         return view('invoices.index', compact(
             'invoices',
             'tableSort',
             'statusFilter',
             'receivableOnly',
+            'overdueOnly',
             'assetIdFilter',
             'leaseIdFilter',
-            'filterAssets'
+            'entityIdFilter',
+            'searchQuery',
+            'filterAssets',
+            'filterEntities',
+            'arSummary'
         ));
+    }
+
+    public function createPortfolio()
+    {
+        $entities = BusinessEntity::query()
+            ->operationalEntities()
+            ->orderBy('legal_name')
+            ->get(['id', 'legal_name']);
+
+        return view('invoices.create-select', compact('entities'));
     }
 
     public function create(BusinessEntity $businessEntity)
@@ -229,7 +264,7 @@ class InvoiceController extends Controller
             ->with('success', $message);
     }
 
-    public function show(BusinessEntity $businessEntity, Invoice $invoice)
+    public function show(Request $request, BusinessEntity $businessEntity, Invoice $invoice)
     {
         $this->authorize('view', $businessEntity);
         $this->authorizeInvoice($businessEntity, $invoice);
@@ -297,6 +332,10 @@ class InvoiceController extends Controller
             }
         }
 
+        $invoiceReturnQuery = $this->invoiceReturnQuery($request);
+        $allInvoicesUrl = $this->invoiceAllInvoicesUrl($request, $businessEntity);
+        $leaseEditUrl = $this->invoiceLeaseEditUrl($businessEntity, $invoice);
+
         return view('invoices.show', compact(
             'businessEntity',
             'invoice',
@@ -305,7 +344,10 @@ class InvoiceController extends Controller
             'suggestedStatementEntryId',
             'suggestedPaymentBankAccountId',
             'amountDue',
-            'canRecordPayment'
+            'canRecordPayment',
+            'invoiceReturnQuery',
+            'allInvoicesUrl',
+            'leaseEditUrl'
         ));
     }
 
@@ -464,8 +506,10 @@ class InvoiceController extends Controller
         $invoice->load('lines');
         $postingService->post($invoice);
 
-        return redirect()->route('business-entities.invoices.show', [$businessEntity, $invoice])
-            ->with('success', 'Invoice posted to ledger');
+        return redirect()->route('business-entities.invoices.show', array_merge(
+            [$businessEntity, $invoice],
+            $this->invoiceReturnQuery(request())
+        ))->with('success', 'Invoice posted to ledger');
     }
 
     public function unpost(BusinessEntity $businessEntity, Invoice $invoice, InvoicePostingService $postingService)
@@ -483,8 +527,10 @@ class InvoiceController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('business-entities.invoices.show', [$businessEntity, $invoice])
-            ->with('success', 'Invoice unposted from ledger.');
+        return redirect()->route('business-entities.invoices.show', array_merge(
+            [$businessEntity, $invoice],
+            $this->invoiceReturnQuery(request())
+        ))->with('success', 'Invoice unposted from ledger.');
     }
 
     public function recordPayment(
@@ -552,10 +598,10 @@ class InvoiceController extends Controller
         return back()->with('success', 'Reminder sent to '.$email);
     }
 
-    public function email(BusinessEntity $businessEntity, Invoice $invoice, CompanyStoredFileResolver $files)
+    public function email(Request $request, BusinessEntity $businessEntity, Invoice $invoice, CompanyStoredFileResolver $files)
     {
         $this->authorizeInvoiceEmail($businessEntity, $invoice);
-        $invoice->loadMissing('lease.tenant');
+        $invoice->loadMissing(['lease.tenant', 'asset']);
 
         $tenantEmail = trim((string) ($invoice->lease?->tenant?->email ?? ''));
 
@@ -566,6 +612,8 @@ class InvoiceController extends Controller
             'toEmail' => old('to_email', $tenantEmail),
             'subjectLine' => old('subject', 'Invoice '.$invoice->invoice_number),
             'messageBody' => old('message', InvoiceEmailMessage::body($invoice, $businessEntity)),
+            'leaseEditUrl' => $this->invoiceLeaseEditUrl($businessEntity, $invoice),
+            'invoiceReturnQuery' => $this->invoiceReturnQuery($request),
         ]);
     }
 
@@ -622,7 +670,10 @@ class InvoiceController extends Controller
         );
 
         return redirect()
-            ->route('business-entities.invoices.show', [$businessEntity, $invoice])
+            ->route('business-entities.invoices.show', array_merge(
+                [$businessEntity, $invoice],
+                $this->invoiceReturnQuery($request)
+            ))
             ->with('success', 'Invoice emailed to '.$data['to_email']);
     }
 
@@ -979,26 +1030,102 @@ class InvoiceController extends Controller
         ];
     }
 
-    private function applyInvoiceListFilters(
-        $query,
-        string $statusFilter,
-        bool $receivableOnly,
-        ?int $assetIdFilter,
-        ?int $leaseIdFilter
-    ): void {
-        if ($receivableOnly) {
-            $query->where('status', 'approved')->whereNull('paid_at');
-        } elseif ($statusFilter !== '' && array_key_exists($statusFilter, Invoice::$statuses)) {
-            $query->where('status', $statusFilter);
+    /**
+     * @return array{status: string, receivable: bool, overdue: bool, asset_id: ?int, lease_id: ?int, entity_id: ?int, q: string}
+     */
+    private function invoiceListFiltersFromRequest(Request $request): array
+    {
+        return [
+            'status' => $request->string('status')->toString(),
+            'receivable' => $request->boolean('receivable'),
+            'overdue' => $request->boolean('overdue'),
+            'asset_id' => $request->integer('asset_id') ?: null,
+            'lease_id' => $request->integer('lease_id') ?: null,
+            'entity_id' => $request->integer('entity_id') ?: null,
+            'q' => trim($request->string('q')->toString()),
+        ];
+    }
+
+    /**
+     * @param  array{status: string, receivable: bool, overdue: bool, asset_id: ?int, lease_id: ?int, entity_id: ?int, q: string}  $filters
+     */
+    private function applyInvoiceListFilters($query, array $filters): void
+    {
+        if ($filters['overdue']) {
+            $query->overdueUnpaid();
+        } elseif ($filters['receivable']) {
+            $query->unpaidPosted();
+        } elseif ($filters['status'] !== '' && array_key_exists($filters['status'], Invoice::$statuses)) {
+            $query->where('invoices.status', $filters['status']);
         }
 
-        if ($assetIdFilter) {
-            $query->where('asset_id', $assetIdFilter);
+        if ($filters['asset_id']) {
+            $query->where('invoices.asset_id', $filters['asset_id']);
         }
 
-        if ($leaseIdFilter) {
-            $query->where('lease_id', $leaseIdFilter);
+        if ($filters['lease_id']) {
+            $query->where('invoices.lease_id', $filters['lease_id']);
         }
+
+        if ($filters['entity_id']) {
+            $query->where('invoices.business_entity_id', $filters['entity_id']);
+        }
+
+        if ($filters['q'] !== '') {
+            $search = $filters['q'];
+            $query->where(function ($inner) use ($search) {
+                $inner->whereLike('invoices.invoice_number', '%'.$search.'%', caseSensitive: false)
+                    ->orWhereLike('invoices.customer_name', '%'.$search.'%', caseSensitive: false)
+                    ->orWhereHas('asset', fn ($asset) => $asset->whereLike('name', '%'.$search.'%', caseSensitive: false))
+                    ->orWhereHas('businessEntity', fn ($entity) => $entity->whereLike('legal_name', '%'.$search.'%', caseSensitive: false));
+            });
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function invoiceReturnQuery(Request $request): array
+    {
+        $query = [];
+        foreach (['return_to', 'status', 'receivable', 'overdue', 'asset_id', 'lease_id', 'entity_id', 'q'] as $key) {
+            $value = $request->query($key, $request->input($key));
+            if ($value !== null && $value !== '') {
+                $query[$key] = $value;
+            }
+        }
+
+        return $query;
+    }
+
+    private function invoiceAllInvoicesUrl(Request $request, BusinessEntity $businessEntity): string
+    {
+        $query = $this->invoiceReturnQuery($request);
+        $returnTo = $query['return_to'] ?? null;
+        unset($query['return_to']);
+
+        if ($returnTo === 'portfolio') {
+            return route('invoices.index', $query);
+        }
+
+        unset($query['entity_id']);
+
+        return route('business-entities.invoices.index', array_merge(
+            ['business_entity' => $businessEntity],
+            $query
+        ));
+    }
+
+    private function invoiceLeaseEditUrl(BusinessEntity $businessEntity, Invoice $invoice): ?string
+    {
+        $invoice->loadMissing(['lease.asset']);
+        $lease = $invoice->lease;
+        $assetId = $lease?->asset_id ?? $invoice->asset_id;
+        if (! $lease || ! $assetId) {
+            return null;
+        }
+
+        return route('business-entities.assets.leases.edit', [$businessEntity, $assetId, $lease]);
     }
 
     private function authorizeInvoice(BusinessEntity $businessEntity, Invoice $invoice, bool $mutating = false): void

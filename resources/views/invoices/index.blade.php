@@ -3,11 +3,18 @@
         $invoiceRoute = isset($businessEntity) ? 'business-entities.invoices.index' : 'invoices.index';
         $invoiceRouteParams = isset($businessEntity) ? ['business_entity' => $businessEntity->id] : [];
         $filterQuery = array_filter([
+            'q' => $searchQuery ?? null,
             'status' => $statusFilter ?? null,
             'receivable' => ! empty($receivableOnly) ? 1 : null,
+            'overdue' => ! empty($overdueOnly) ? 1 : null,
             'asset_id' => $assetIdFilter ?? null,
             'lease_id' => $leaseIdFilter ?? null,
+            'entity_id' => $entityIdFilter ?? null,
         ], fn ($v) => $v !== null && $v !== '');
+        $showQuery = $filterQuery;
+        if (! isset($businessEntity)) {
+            $showQuery['return_to'] = 'portfolio';
+        }
         $statusBadge = function (string $status): string {
             return match ($status) {
                 'draft' => 'bg-gray-100 text-gray-700 ring-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:ring-gray-700',
@@ -18,17 +25,25 @@
                 default => 'bg-gray-100 text-gray-700 ring-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:ring-gray-700',
             };
         };
-        $colCount = isset($businessEntity) ? 9 : 10;
+        $colCount = isset($businessEntity) ? 6 : 7;
         $hasFilters = ! empty($filterQuery);
         $activeFilterCount = count($filterQuery);
         $clearUrl = isset($businessEntity)
             ? route('business-entities.invoices.index', $businessEntity)
             : route('invoices.index');
         $formAction = $clearUrl;
+        $unpaidArUrl = isset($businessEntity)
+            ? route('business-entities.invoices.index', [$businessEntity, 'receivable' => 1])
+            : route('invoices.index', ['receivable' => 1]);
+        $overdueUrl = isset($businessEntity)
+            ? route('business-entities.invoices.index', [$businessEntity, 'overdue' => 1])
+            : route('invoices.index', ['overdue' => 1]);
+        $arSummary = $arSummary ?? ['count' => 0, 'overdue_count' => 0, 'total' => 0];
+        $statusLocked = ! empty($receivableOnly) || ! empty($overdueOnly);
     @endphp
 
     <x-slot name="header">
-        <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div class="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-start lg:justify-between">
             <div class="min-w-0">
                 @isset($businessEntity)
                     <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
@@ -40,19 +55,33 @@
                 <h2 class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Invoices</h2>
                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                     {{ $invoices->total() }} {{ \Illuminate\Support\Str::plural('invoice', $invoices->total()) }}
-                    @if (! empty($receivableOnly))
+                    @if (! empty($overdueOnly))
+                        · overdue
+                    @elseif (! empty($receivableOnly))
                         · unpaid AR
                     @elseif (! empty($statusFilter))
                         · {{ \App\Models\Invoice::$statuses[$statusFilter] ?? $statusFilter }}
                     @endif
                 </p>
+                <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                    <a href="{{ $unpaidArUrl }}" class="font-medium text-amber-800 hover:underline dark:text-amber-200">{{ $arSummary['count'] }} unpaid</a>
+                    ·
+                    <a href="{{ $overdueUrl }}" class="font-medium text-rose-700 hover:underline dark:text-rose-300">{{ $arSummary['overdue_count'] }} overdue</a>
+                    ·
+                    <span class="tabular-nums">${{ number_format((float) $arSummary['total'], 2) }} unpaid</span>
+                </p>
             </div>
-            @isset($businessEntity)
-                <div class="flex flex-wrap items-center gap-2">
-                    <a href="{{ route('business-entities.invoices.index', [$businessEntity, 'receivable' => 1]) }}"
-                       class="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors {{ ! empty($receivableOnly) ? 'bg-amber-600 text-white shadow-xs hover:bg-amber-500' : 'border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-900/40' }}">
-                        <x-lucide-circle-dollar-sign class="h-4 w-4" aria-hidden="true" />
-                        Unpaid AR
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ $unpaidArUrl }}"
+                   class="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors {{ ! empty($receivableOnly) && empty($overdueOnly) ? 'bg-amber-600 text-white shadow-xs hover:bg-amber-500' : 'border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-900/40' }}">
+                    <x-lucide-circle-dollar-sign class="h-4 w-4" aria-hidden="true" />
+                    Unpaid AR
+                </a>
+                @isset($businessEntity)
+                    <a href="{{ route('business-entities.rent-invoices.index', $businessEntity) }}"
+                       class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 shadow-xs hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
+                        <x-lucide-calendar-clock class="h-4 w-4" aria-hidden="true" />
+                        Rent invoices
                     </a>
                     @unless ($businessEntity->isClosed() || $businessEntity->isInactive() || $businessEntity->isTenancyContactOnly())
                         <a href="{{ route('business-entities.invoices.create', $businessEntity) }}"
@@ -61,8 +90,14 @@
                             New invoice
                         </a>
                     @endunless
-                </div>
-            @endisset
+                @else
+                    <a href="{{ route('invoices.create') }}"
+                       class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-indigo-500">
+                        <x-lucide-plus class="h-4 w-4" aria-hidden="true" />
+                        New invoice
+                    </a>
+                @endisset
+            </div>
         </div>
     </x-slot>
 
@@ -108,7 +143,12 @@
                 <div class="flex flex-wrap items-center gap-2">
                     @if ($hasFilters)
                         <div class="flex flex-wrap gap-1.5">
-                            @if (! empty($statusFilter))
+                            @if (! empty($searchQuery))
+                                <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700 ring-1 ring-inset ring-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:ring-gray-700">
+                                    {{ $searchQuery }}
+                                </span>
+                            @endif
+                            @if (! empty($statusFilter) && empty($receivableOnly) && empty($overdueOnly))
                                 <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700 ring-1 ring-inset ring-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:ring-gray-700">
                                     {{ \App\Models\Invoice::$statuses[$statusFilter] ?? $statusFilter }}
                                 </span>
@@ -117,6 +157,19 @@
                                 <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-900 ring-1 ring-inset ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-800">
                                     Unpaid AR
                                 </span>
+                            @endif
+                            @if (! empty($overdueOnly))
+                                <span class="inline-flex items-center rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-800 ring-1 ring-inset ring-rose-200 dark:bg-rose-950/40 dark:text-rose-200 dark:ring-rose-900">
+                                    Overdue
+                                </span>
+                            @endif
+                            @if (! empty($entityIdFilter) && isset($filterEntities))
+                                @php $selectedEntity = collect($filterEntities)->firstWhere('id', (int) $entityIdFilter); @endphp
+                                @if ($selectedEntity)
+                                    <span class="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-800 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-200 dark:ring-indigo-900">
+                                        {{ $selectedEntity->legal_name }}
+                                    </span>
+                                @endif
                             @endif
                             @if (! empty($assetIdFilter) && isset($filterAssets))
                                 @php $selectedAsset = collect($filterAssets)->firstWhere('id', (int) $assetIdFilter); @endphp
@@ -163,13 +216,24 @@
             >
                 <form method="GET" action="{{ $formAction }}">
                     <div class="flex flex-wrap items-center gap-2 p-3 sm:gap-3">
+                        <div class="flex min-w-[12rem] flex-1 items-center gap-2 sm:max-w-xs">
+                            <label for="invoice_filter_q" class="shrink-0 text-xs font-medium text-gray-600 dark:text-gray-400">Search</label>
+                            <input
+                                id="invoice_filter_q"
+                                type="search"
+                                name="q"
+                                value="{{ $searchQuery ?? '' }}"
+                                placeholder="Number, customer, asset, entity"
+                                class="w-full min-w-0 rounded-lg border-gray-300 text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
+                            />
+                        </div>
                         <div class="flex min-w-[10rem] flex-1 items-center gap-2 sm:max-w-xs">
                             <label for="invoice_filter_status" class="shrink-0 text-xs font-medium text-gray-600 dark:text-gray-400">Status</label>
                             <select
                                 id="invoice_filter_status"
                                 name="status"
                                 class="w-full min-w-0 rounded-lg border-gray-300 text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
-                                @disabled(! empty($receivableOnly))
+                                @disabled($statusLocked)
                             >
                                 <option value="">All statuses</option>
                                 @foreach (\App\Models\Invoice::$statuses as $code => $label)
@@ -177,6 +241,21 @@
                                 @endforeach
                             </select>
                         </div>
+                        @unless(isset($businessEntity))
+                            <div class="flex min-w-[10rem] flex-1 items-center gap-2 sm:max-w-xs">
+                                <label for="invoice_filter_entity" class="shrink-0 text-xs font-medium text-gray-600 dark:text-gray-400">Entity</label>
+                                <select
+                                    id="invoice_filter_entity"
+                                    name="entity_id"
+                                    class="w-full min-w-0 rounded-lg border-gray-300 text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
+                                >
+                                    <option value="">All entities</option>
+                                    @foreach ($filterEntities ?? [] as $entity)
+                                        <option value="{{ $entity->id }}" @selected((int) ($entityIdFilter ?? 0) === (int) $entity->id)>{{ $entity->legal_name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endunless
                         @isset($businessEntity)
                             <div class="flex min-w-[10rem] flex-1 items-center gap-2 sm:max-w-xs">
                                 <label for="invoice_filter_asset" class="shrink-0 text-xs font-medium text-gray-600 dark:text-gray-400">Asset</label>
@@ -195,6 +274,10 @@
                         <label class="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
                             <input type="checkbox" name="receivable" value="1" @checked(! empty($receivableOnly)) class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
                             Unpaid AR only
+                        </label>
+                        <label class="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
+                            <input type="checkbox" name="overdue" value="1" @checked(! empty($overdueOnly)) class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
+                            Overdue
                         </label>
                         <button type="submit" class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-indigo-500">
                             <x-lucide-check class="h-4 w-4" aria-hidden="true" />
@@ -215,9 +298,13 @@
                         </button>
                     </div>
 
-                    @if (! empty($receivableOnly))
+                    @if (! empty($overdueOnly))
+                        <div class="border-t border-rose-100 bg-rose-50 px-4 py-2 text-xs text-rose-900 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-200">
+                            Showing unpaid invoices (approved or partial, remaining balance) that are past due.
+                        </div>
+                    @elseif (! empty($receivableOnly))
                         <div class="border-t border-amber-100 bg-amber-50 px-4 py-2 text-xs text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-200">
-                            Showing unpaid rent receivable (approved or partial, not fully paid).
+                            Showing unpaid invoices (approved or partial, remaining balance).
                         </div>
                     @endif
                 </form>
@@ -233,24 +320,20 @@
                             @endunless
                             <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('Asset') }}</th>
                             <x-sortable-table-header :label="__('Customer')" column="customer" :sort="$tableSort->column" :order="$tableSort->order" :route="$invoiceRoute" :route-params="array_merge($invoiceRouteParams, $filterQuery)" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400" />
-                            <x-sortable-table-header :label="__('Issue')" column="issue" :sort="$tableSort->column" :order="$tableSort->order" :route="$invoiceRoute" :route-params="array_merge($invoiceRouteParams, $filterQuery)" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400" />
-                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Due</th>
+                            <x-sortable-table-header :label="__('Due')" column="due" :sort="$tableSort->column" :order="$tableSort->order" :route="$invoiceRoute" :route-params="array_merge($invoiceRouteParams, $filterQuery)" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400" />
                             <x-sortable-table-header :label="__('Total')" column="total" :sort="$tableSort->column" :order="$tableSort->order" :route="$invoiceRoute" :route-params="array_merge($invoiceRouteParams, $filterQuery)" align="right" class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400" />
                             <x-sortable-table-header :label="__('Status')" column="status" :sort="$tableSort->column" :order="$tableSort->order" :route="$invoiceRoute" :route-params="array_merge($invoiceRouteParams, $filterQuery)" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400" />
-                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('File') }}</th>
-                            <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                                <span class="sr-only">Actions</span>
-                            </th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                         @forelse($invoices as $inv)
                             @php
                                 $isOverdue = in_array($inv->status, ['approved', 'partial'], true) && $inv->due_date && $inv->due_date->isPast();
+                                $invoiceShowUrl = route('business-entities.invoices.show', array_merge([$inv->business_entity_id, $inv], $showQuery));
                             @endphp
                             <tr class="transition-colors hover:bg-indigo-50/40 dark:hover:bg-indigo-950/20">
-                                <td class="px-4 py-3.5">
-                                    <a href="{{ route('business-entities.invoices.show', [$inv->business_entity_id, $inv]) }}" class="font-mono text-xs font-semibold text-indigo-700 hover:text-indigo-500 dark:text-indigo-300 dark:hover:text-indigo-200">
+                                <td class="px-4 py-3.5 whitespace-nowrap">
+                                    <a href="{{ $invoiceShowUrl }}" class="font-mono text-xs font-semibold text-indigo-700 hover:text-indigo-500 dark:text-indigo-300 dark:hover:text-indigo-200">
                                         {{ $inv->invoice_number }}
                                     </a>
                                     @if ($inv->is_posted)
@@ -268,7 +351,6 @@
                                     @endif
                                 </td>
                                 <td class="px-4 py-3.5 font-medium text-gray-900 dark:text-gray-100">{{ $inv->customer_name ?: '—' }}</td>
-                                <td class="px-4 py-3.5 whitespace-nowrap text-gray-600 dark:text-gray-300">{{ $inv->issue_date->format('d/m/Y') }}</td>
                                 <td class="px-4 py-3.5 whitespace-nowrap {{ $isOverdue ? 'font-semibold text-rose-600 dark:text-rose-400' : 'text-gray-600 dark:text-gray-300' }}">
                                     <div class="flex flex-wrap items-center gap-1.5">
                                         <span>{{ $inv->due_date ? $inv->due_date->format('d/m/Y') : '—' }}</span>
@@ -277,48 +359,11 @@
                                         @endif
                                     </div>
                                 </td>
-                                <td class="px-4 py-3.5 text-right font-semibold tabular-nums text-gray-900 dark:text-white">{{ number_format($inv->total_amount, 2) }}</td>
+                                <td class="px-4 py-3.5 whitespace-nowrap text-right font-semibold tabular-nums text-gray-900 dark:text-white">{{ number_format($inv->total_amount, 2) }}</td>
                                 <td class="px-4 py-3.5">
                                     <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset {{ $statusBadge($inv->status) }}">
                                         {{ \App\Models\Invoice::$statuses[$inv->status] ?? ucfirst($inv->status) }}
                                     </span>
-                                </td>
-                                <td class="px-4 py-3.5">
-                                    @if ($inv->hasFileAttachments())
-                                        @include('invoices.partials.attachment-display', [
-                                            'invoice' => $inv,
-                                            'businessEntity' => $businessEntity ?? $inv->businessEntity,
-                                            'variant' => 'inline',
-                                        ])
-                                    @else
-                                        <span class="text-xs text-gray-400">—</span>
-                                    @endif
-                                </td>
-                                <td class="px-4 py-3.5">
-                                    <div class="flex items-center justify-end gap-1">
-                                        <a href="{{ route('business-entities.invoices.show', [$inv->business_entity_id, $inv]) }}"
-                                           class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
-                                           title="View invoice"
-                                           aria-label="View invoice {{ $inv->invoice_number }}">
-                                            <x-lucide-eye class="h-4 w-4" aria-hidden="true" />
-                                        </a>
-                                        <a href="{{ route('business-entities.invoices.download', [$inv->business_entity_id, $inv]) }}"
-                                           target="_blank"
-                                           rel="noopener"
-                                           class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200 dark:hover:bg-indigo-900/50"
-                                           title="Download / print invoice"
-                                           aria-label="Download invoice {{ $inv->invoice_number }}">
-                                            <x-lucide-download class="h-4 w-4" aria-hidden="true" />
-                                        </a>
-                                        @unless (($businessEntity ?? $inv->businessEntity)?->isTenancyContactOnly())
-                                            <a href="{{ route('business-entities.invoices.email', [$inv->business_entity_id, $inv]) }}"
-                                               class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
-                                               title="Email invoice"
-                                               aria-label="Email invoice {{ $inv->invoice_number }}">
-                                                <x-lucide-mail class="h-4 w-4" aria-hidden="true" />
-                                            </a>
-                                        @endunless
-                                    </div>
                                 </td>
                             </tr>
                         @empty

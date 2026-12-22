@@ -28,7 +28,7 @@ it('includes all primary modules in desktop top navigation', function () {
         ->and($nav)->toContain("route('invoices.index')")
         ->and($nav)->toContain("route('chart-of-accounts.index')")
         ->and($nav)->toContain("route('vendors.index')")
-        ->and($nav)->toContain("route('commitments.index')")
+        ->and($nav)->not->toContain("route('commitments.index')")
         ->and($nav)->toContain("route('bank-accounts.overview')")
         ->and($nav)->toContain("{{ __('Bank overview') }}")
         // Admin link for primary administrators
@@ -56,7 +56,7 @@ it('includes categorized module sections in mobile primary navigation drawer', f
         ->and($mobileNav)->toContain("route('invoices.index')")
         ->and($mobileNav)->toContain("route('chart-of-accounts.index')")
         ->and($mobileNav)->toContain("route('vendors.index')")
-        ->and($mobileNav)->toContain("route('commitments.index')");
+        ->and($mobileNav)->not->toContain("route('commitments.index')");
 });
 
 it('supports width 56 in dropdown component and active prop in dropdown-link', function () {

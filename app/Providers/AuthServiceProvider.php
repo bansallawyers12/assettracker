@@ -5,7 +5,6 @@ namespace App\Providers;
 use App\Auth\EncryptedEmailUserProvider;
 use App\Models\Asset;
 use App\Models\BusinessEntity;
-use App\Models\Commitment;
 use App\Models\ComplianceDocumentFile;
 use App\Models\ComplianceYearRecord;
 use App\Models\ContactList;
@@ -14,7 +13,6 @@ use App\Models\EmailTemplate;
 use App\Models\Reminder;
 use App\Policies\AssetPolicy;
 use App\Policies\BusinessEntityPolicy;
-use App\Policies\CommitmentPolicy;
 use App\Policies\ComplianceDocumentFilePolicy;
 use App\Policies\ComplianceYearRecordPolicy;
 use App\Policies\ContactListPolicy;
@@ -38,7 +36,6 @@ class AuthServiceProvider extends ServiceProvider
         ContactList::class => ContactListPolicy::class,
         EmailTemplate::class => EmailTemplatePolicy::class,
         Reminder::class => ReminderPolicy::class,
-        Commitment::class => CommitmentPolicy::class,
         ComplianceDocumentFile::class => ComplianceDocumentFilePolicy::class,
         ComplianceYearRecord::class => ComplianceYearRecordPolicy::class,
     ];

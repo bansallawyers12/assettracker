@@ -14,7 +14,7 @@
             <div class="bg-white dark:bg-gray-900 rounded-lg p-4 shadow-xs border border-gray-100 dark:border-gray-700">
                 <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Outstanding (posted)</p>
                 <p class="mt-1 text-2xl font-semibold text-amber-700 dark:text-amber-400">${{ number_format($invoiceSummary['outstanding'] ?? 0, 2) }}</p>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Status: approved</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Approved or partial, remaining balance</p>
             </div>
             <div class="bg-white dark:bg-gray-900 rounded-lg p-4 shadow-xs border border-gray-100 dark:border-gray-700">
                 <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">YTD paid</p>

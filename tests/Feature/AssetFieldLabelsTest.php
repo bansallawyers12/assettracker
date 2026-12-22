@@ -36,14 +36,12 @@ it('uses Settlement Date and Purchase Price labels on asset forms and displays',
 
 it('maps acquisition validation attributes to Settlement Date and Purchase Price', function () {
     $controller = file_get_contents(app_path('Http/Controllers/AssetController.php'));
-    $commitmentController = file_get_contents(app_path('Http/Controllers/CommitmentController.php'));
 
     expect($controller)->toContain("'acquisition_date' => 'Settlement Date'")
         ->and($controller)->toContain("'acquisition_cost' => 'Purchase Price'")
         ->and($controller)->toContain('assetFieldAttributes()')
         ->and($controller)->toContain("'acquisition_cost' => 'required|numeric|min:0'")
-        ->and($controller)->toContain("'acquisition_date' => 'required|date'")
-        ->and($commitmentController)->toContain("'acquisition_date' => 'Settlement Date'");
+        ->and($controller)->toContain("'acquisition_date' => 'required|date'");
 
     $messages = validator(
         [],

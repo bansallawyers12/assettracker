@@ -17,7 +17,7 @@ it('includes all 2-click report cards in the reports hub', function () {
         ->and($hub)->toContain("'route' => 'financial-reports.tracking-categories'")
         ->and($hub)->toContain("'route' => 'financial-reports.asset-summary'")
         ->and($hub)->toContain("'route' => 'financial-reports.car-register'")
-        ->and($hub)->toContain("'route' => 'financial-reports.commitments'")
+        ->and($hub)->not->toContain("'route' => 'financial-reports.commitments'")
         ->and($hub)->toContain("'route' => 'financial-reports.compliance-gaps'")
         ->and($hub)->toContain("'route' => 'financial-reports.ato-lodgements'")
         ->and($hub)->toContain("'route' => 'portfolio.index'");
@@ -67,11 +67,11 @@ it('includes closed entities filter link on business entities index', function (
     expect($index)->toContain("route('business-entities.closed.index')");
 });
 
-it('links recent rows and commitments on dashboard', function () {
+it('links recent rows on dashboard', function () {
     $dashboard = file_get_contents(resource_path('views/dashboard.blade.php'));
 
     expect($dashboard)->toContain("route('business-entities.show'")
         ->and($dashboard)->toContain("route('business-entities.assets.show'")
         ->and($dashboard)->toContain("route('persons.show'")
-        ->and($dashboard)->toContain("route('commitments.index')");
+        ->and($dashboard)->not->toContain("route('commitments.index')");
 });

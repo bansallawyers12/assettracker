@@ -446,7 +446,7 @@
                             </div>
                             <div>
                                 <h2 class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('Everything with a Due Date') }}</h2>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Active reminders, note deadlines, unpaid bills, asset renewals, ASIC reviews, and settlement commitments.') }}</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Active reminders, note deadlines, unpaid bills, asset renewals, and ASIC reviews.') }}</p>
                             </div>
                         </div>
                         <span class="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-gray-900 px-3 py-1 text-xs font-medium border border-gray-200 dark:border-gray-700 shadow-2xs text-gray-600 dark:text-gray-300">
@@ -609,27 +609,6 @@
                                                             {{ $row->sort_date?->format('d/m/Y') }}
                                                         </span>
                                                     </div>
-
-                                                @elseif ($row->kind === 'commitment')
-                                                    @php $c = $row->commitment; @endphp
-                                                    <div class="flex flex-wrap items-center gap-2">
-                                                        <span class="text-sm font-semibold text-gray-900 dark:text-white">
-                                                            {{ __('Settlement — ') }}{{ $c->name }} ({{ $c->commitment_type }})
-                                                        </span>
-                                                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-200">
-                                                            {{ __('Commitment') }}
-                                                        </span>
-                                                    </div>
-                                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5 flex items-center gap-1.5">
-                                                        <x-lucide-building-2 class="h-3.5 w-3.5 text-gray-400 shrink-0" />
-                                                        <span>{{ $c->businessEntity?->legal_name }} · ${{ number_format($c->balance_due, 2) }} {{ __('balance due') }}</span>
-                                                    </p>
-                                                    <div class="mt-2.5 flex items-center gap-2">
-                                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-rose-50 text-rose-800 ring-1 ring-inset ring-rose-600/20">
-                                                            <x-lucide-calendar class="h-3 w-3" />
-                                                            {{ $c->settlement_date?->format('d/m/Y') }}
-                                                        </span>
-                                                    </div>
                                                 @endif
                                             </div>
                                         </div>
@@ -727,11 +706,6 @@
                                                 @php $be = $row->businessEntity; @endphp
                                                 <a href="{{ route('business-entities.show', $be) }}" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold dark:bg-indigo-950/50 dark:text-indigo-300">
                                                     {{ __('Entity') }}
-                                                </a>
-                                            @elseif ($row->kind === 'commitment')
-                                                @php $c = $row->commitment; @endphp
-                                                <a href="{{ route('business-entities.commitments.show', [$c->business_entity_id, $c->id]) }}" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold dark:bg-rose-950/50 dark:text-rose-300">
-                                                    {{ __('View') }}
                                                 </a>
                                             @endif
                                         </div>

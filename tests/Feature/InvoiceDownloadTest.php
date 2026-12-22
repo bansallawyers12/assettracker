@@ -18,9 +18,10 @@ it('includes download actions on the invoice index and show views', function () 
     $controller = file_get_contents(app_path('Http/Controllers/InvoiceController.php'));
     $routes = file_get_contents(base_path('routes/web.php'));
 
-    expect($index)->toContain('business-entities.invoices.download')
-        ->and($index)->toContain('Download')
+    expect($index)->toContain('business-entities.invoices.show')
         ->and($index)->toContain('statusBadge')
+        ->and($index)->toContain('Unpaid AR')
+        ->and($index)->toContain('invoice_filter_q')
         ->and($index)->toContain('Overdue')
         ->and($index)->toContain('Filters')
         ->and($index)->toContain('lucide-filter')

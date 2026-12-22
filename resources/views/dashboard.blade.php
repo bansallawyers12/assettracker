@@ -415,7 +415,7 @@
             </div>
 
             {{-- Stats Grid --}}
-            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
                 <a href="{{ route('business-entities.index') }}" class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs p-5 border border-gray-100 dark:border-gray-700 hover:shadow-md hover:border-blue-200 dark:hover:border-blue-800 transition-all block group">
                     <div class="flex items-center justify-between mb-3">
                         <div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center group-hover:scale-105 transition-transform">
@@ -460,16 +460,6 @@
                     </div>
                     <div class="text-2xl font-bold text-gray-900 dark:text-white group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors">{{ $assetDueDateItems->count() + $entityDueDates->count() + $asicRenewalDueDates->count() + $companiesMissingAsicRenewalDate->count() }}</div>
                     <div class="text-xs font-medium text-gray-500 dark:text-gray-400 mt-0.5">Due Soon</div>
-                </a>
-                <a href="{{ route('commitments.index') }}" class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs p-5 border border-gray-100 dark:border-gray-700 hover:shadow-md hover:border-rose-200 dark:hover:border-rose-800 transition-all block group">
-                    <div class="flex items-center justify-between mb-3">
-                        <div class="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-900/30 flex items-center justify-center group-hover:scale-105 transition-transform">
-                            <x-lucide-file-text class="w-5 h-5 text-rose-600 dark:text-rose-400" />
-                        </div>
-                    </div>
-                    <div class="text-2xl font-bold text-gray-900 dark:text-white group-hover:text-rose-600 dark:group-hover:text-rose-400 transition-colors">{{ $commitmentSummary['active_count'] }}</div>
-                    <div class="text-xs font-medium text-gray-500 dark:text-gray-400 mt-0.5">Commitments</div>
-                    <div class="text-xs text-rose-600 dark:text-rose-400 mt-1 tabular-nums">${{ number_format($commitmentSummary['total_balance_due'], 0) }} due</div>
                 </a>
             </div>
 
@@ -964,12 +954,6 @@
                                     <x-lucide-truck class="w-4 h-4 text-teal-600 dark:text-teal-400" />
                                 </div>
                                 <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-teal-700 dark:group-hover:text-teal-300 transition-colors">Vendors</span>
-                            </a>
-                            <a href="{{ route('commitments.index') }}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-colors group">
-                                <div class="w-9 h-9 rounded-lg bg-rose-100 dark:bg-rose-900/30 flex items-center justify-center shrink-0">
-                                    <x-lucide-calendar class="w-4 h-4 text-rose-600 dark:text-rose-400" />
-                                </div>
-                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-rose-700 dark:group-hover:text-rose-300 transition-colors">Commitments</span>
                             </a>
                         </div>
                     </div>

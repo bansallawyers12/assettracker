@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -118,6 +119,50 @@ class Invoice extends Model
     public function amountDue(): float
     {
         return round(max(0, (float) $this->total_amount - $this->amountPaid()), 2);
+    }
+
+    /**
+     * Remaining invoice balance in SQL, matching amountDue().
+     */
+    public static function remainingBalanceSql(): string
+    {
+        return '(invoices.total_amount - COALESCE((SELECT SUM(invoice_payment_allocations.amount) FROM invoice_payment_allocations WHERE invoice_payment_allocations.invoice_id = invoices.id), 0))';
+    }
+
+    /**
+     * Posted invoices that still have a remaining balance.
+     */
+    public function scopeUnpaidPosted(Builder $query): Builder
+    {
+        return $query
+            ->where('invoices.is_posted', true)
+            ->whereIn('invoices.status', ['approved', 'partial'])
+            ->whereRaw(static::remainingBalanceSql().' > 0.005');
+    }
+
+    /**
+     * Unpaid posted invoices whose due date is before today.
+     */
+    public function scopeOverdueUnpaid(Builder $query): Builder
+    {
+        return $query
+            ->unpaidPosted()
+            ->whereNotNull('invoices.due_date')
+            ->whereDate('invoices.due_date', '<', now()->toDateString());
+    }
+
+    /**
+     * @return array{count: int, overdue_count: int, total: float}
+     */
+    public static function unpaidPostedSummary(Builder $query): array
+    {
+        $unpaid = (clone $query)->unpaidPosted();
+
+        return [
+            'count' => (clone $unpaid)->count(),
+            'overdue_count' => (clone $query)->overdueUnpaid()->count(),
+            'total' => round((float) (clone $unpaid)->selectRaw('COALESCE(SUM('.static::remainingBalanceSql().'), 0) as remaining_total')->value('remaining_total'), 2),
+        ];
     }
 
     /**

@@ -194,9 +194,9 @@ class AssetController extends Controller
                     ->sum('total_amount'),
                 'outstanding' => (float) Invoice::query()
                     ->where('asset_id', $asset->id)
-                    ->where('status', 'approved')
-                    ->whereNull('paid_at')
-                    ->sum('total_amount'),
+                    ->unpaidPosted()
+                    ->selectRaw('COALESCE(SUM('.Invoice::remainingBalanceSql().'), 0) as remaining_total')
+                    ->value('remaining_total'),
                 'ytd_paid' => (float) Invoice::query()
                     ->where('asset_id', $asset->id)
                     ->where('status', 'paid')

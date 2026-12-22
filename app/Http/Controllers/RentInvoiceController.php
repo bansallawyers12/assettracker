@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\EnsuresOperationalBusinessEntity;
 use App\Models\Asset;
 use App\Models\BusinessEntity;
-use App\Models\Invoice;
 use App\Models\Lease;
 use App\Services\RentInvoiceService;
 use Carbon\Carbon;
@@ -35,14 +34,9 @@ class RentInvoiceController extends Controller
         // Get upcoming rent invoices
         $upcomingInvoices = $this->rentInvoiceService->getUpcomingRentInvoices($businessEntity->id, 6);
 
-        // Get existing rent invoices for this month
+        // Get existing rent invoices for this month, including mixed invoices that billed rent
         $currentMonth = Carbon::now();
-        $existingInvoices = Invoice::where('business_entity_id', $businessEntity->id)
-            ->where('reference', 'like', '%Rent%')
-            ->whereMonth('issue_date', $currentMonth->month)
-            ->whereYear('issue_date', $currentMonth->year)
-            ->with(['lines'])
-            ->get();
+        $existingInvoices = $this->rentInvoiceService->currentMonthRentInvoices($businessEntity->id, $currentMonth);
 
         $leaseableAssets = Asset::where('business_entity_id', $businessEntity->id)
             ->whereIn('asset_type', Asset::LEASABLE_ASSET_TYPES)

@@ -11,7 +11,7 @@
 
     <div class="py-8">
         <div class="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8">
-            <form method="POST" action="{{ route('business-entities.invoices.send', [$businessEntity, $invoice]) }}" class="space-y-5 rounded-xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-700 dark:bg-gray-900">
+            <form method="POST" action="{{ route('business-entities.invoices.send', array_merge([$businessEntity, $invoice], $invoiceReturnQuery ?? [])) }}" class="space-y-5 rounded-xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-700 dark:bg-gray-900">
                 @csrf
 
                 <div>
@@ -21,6 +21,12 @@
                     @error('to_email')
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                     @enderror
+                    @if (trim((string) $toEmail) === '' && ! empty($leaseEditUrl))
+                        <p class="mt-2 text-sm text-amber-800 dark:text-amber-200">
+                            This tenant has no email on file.
+                            <a href="{{ $leaseEditUrl }}" class="font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">Add it on the lease</a>.
+                        </p>
+                    @endif
                 </div>
 
                 <div>
@@ -67,7 +73,7 @@
                 </fieldset>
 
                 <div class="flex items-center justify-end gap-3">
-                    <a href="{{ route('business-entities.invoices.show', [$businessEntity, $invoice]) }}" class="text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white">Cancel</a>
+                    <a href="{{ route('business-entities.invoices.show', array_merge([$businessEntity, $invoice], $invoiceReturnQuery ?? [])) }}" class="text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white">Cancel</a>
                     <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
                         <x-lucide-mail class="h-4 w-4" aria-hidden="true" />
                         Send invoice

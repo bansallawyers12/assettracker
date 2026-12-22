@@ -19,7 +19,6 @@ use App\Http\Controllers\BillsTasksController;
 use App\Http\Controllers\BusinessEntityController;
 use App\Http\Controllers\CarReportController;
 use App\Http\Controllers\ChartOfAccountController;
-use App\Http\Controllers\CommitmentController;
 use App\Http\Controllers\ComplianceController;
 use App\Http\Controllers\ComplianceReportController;
 use App\Http\Controllers\ComplianceWorkspaceController;
@@ -195,17 +194,6 @@ Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
 
     // All assets (cross-entity; dashboard "View All")
     Route::get('/assets', [AssetController::class, 'indexAll'])->name('assets.index');
-
-    // Future commitments
-    Route::get('/commitments', [CommitmentController::class, 'index'])->name('commitments.index');
-    Route::resource('business-entities.commitments', CommitmentController::class)
-        ->only(['create', 'store', 'show', 'edit', 'update']);
-    Route::post('business-entities/{businessEntity}/commitments/{commitment}/payments', [CommitmentController::class, 'storePayment'])
-        ->name('business-entities.commitments.payments.store');
-    Route::delete('business-entities/{businessEntity}/commitments/{commitment}/payments/{payment}', [CommitmentController::class, 'destroyPayment'])
-        ->name('business-entities.commitments.payments.destroy');
-    Route::post('business-entities/{businessEntity}/commitments/{commitment}/settle', [CommitmentController::class, 'settle'])
-        ->name('business-entities.commitments.settle');
 
     // Assets (Nested under Business Entities)
     Route::resource('business-entities.assets', AssetController::class)->only(['create', 'store', 'show', 'edit', 'update', 'destroy']);
@@ -505,6 +493,7 @@ Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
     Route::get('/transactions', [BusinessEntityController::class, 'transactionsIndex'])->name('transactions.index');
     Route::get('/transactions/{transaction}', [BusinessEntityController::class, 'showPortfolioTransaction'])->whereNumber('transaction')->name('transactions.show');
     Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
+    Route::get('/invoices/create', [InvoiceController::class, 'createPortfolio'])->name('invoices.create');
     Route::get('/financial-reports', [FinancialReportController::class, 'index'])->name('financial-reports.index');
     Route::get('/financial-reports/entity-summary', [FinancialReportController::class, 'entitySummaryHub'])->name('financial-reports.entity-summary');
     Route::get('/financial-reports/profit-loss', [FinancialReportController::class, 'profitLossHub'])->name('financial-reports.profit-loss');
@@ -522,7 +511,6 @@ Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
     Route::post('/financial-reports/journal-entries/{journalEntry}/void', [ManualJournalEntryController::class, 'voidHub'])->name('financial-reports.journal-entries.void');
     Route::get('/financial-reports/journal-entries/{journalEntry}', [ManualJournalEntryController::class, 'showHub'])->name('financial-reports.journal-entries.show');
     Route::post('/financial-reports/opening-balances', [ManualJournalEntryController::class, 'storeOpeningBalances'])->name('financial-reports.opening-balances.store');
-    Route::get('/financial-reports/commitments', [CommitmentController::class, 'report'])->name('financial-reports.commitments');
     Route::redirect('/financial-reports/fleet-register', '/financial-reports/car-register');
     Route::get('/financial-reports/car-register', [CarReportController::class, 'carRegister'])->name('financial-reports.car-register');
     Route::get('/financial-reports/compliance-gaps', [ComplianceReportController::class, 'missingItr'])->name('financial-reports.compliance-gaps');

@@ -116,15 +116,6 @@
                     'hoverBorder' => 'hover:border-sky-300 dark:hover:border-sky-600',
                 ],
                 [
-                    'route' => 'financial-reports.commitments',
-                    'title' => 'Future commitments',
-                    'description' => 'Pending contracts, deposits & settlement dates',
-                    'icon' => 'lucide-file-text',
-                    'iconBg' => 'bg-rose-100 dark:bg-rose-950/50',
-                    'iconColor' => 'text-rose-600 dark:text-rose-400',
-                    'hoverBorder' => 'hover:border-rose-300 dark:hover:border-rose-600',
-                ],
-                [
                     'route' => 'financial-reports.compliance-gaps',
                     'title' => 'Compliance gaps',
                     'description' => 'Entities missing ITR for selected FY',
@@ -198,9 +189,7 @@
                             <p class="font-medium">No reporting entities yet</p>
                             <p class="mt-1 text-amber-800/90 dark:text-amber-200/90">
                                 Entity-scoped GL reports need at least one operating entity. You can still open
-                                <a href="{{ route('financial-reports.car-register') }}" class="font-medium underline underline-offset-2 hover:text-amber-950 dark:hover:text-white">Car register</a>,
-                                <a href="{{ route('financial-reports.commitments') }}" class="font-medium underline underline-offset-2 hover:text-amber-950 dark:hover:text-white">Future commitments</a>,
-                                or <a href="{{ route('commitments.index') }}" class="font-medium underline underline-offset-2 hover:text-amber-950 dark:hover:text-white">manage commitments</a>.
+                                <a href="{{ route('financial-reports.car-register') }}" class="font-medium underline underline-offset-2 hover:text-amber-950 dark:hover:text-white">Car register</a>.
                             </p>
                         </div>
                     </div>

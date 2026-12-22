@@ -56,7 +56,7 @@
 
                 {{-- Accounting Dropdown --}}
                 @php
-                    $accountingActive = request()->routeIs('bank-accounts.*', 'transactions.*', 'invoices.*', 'rent-invoices.*', 'chart-of-accounts.*', 'vendors.*', 'commitments.*');
+                    $accountingActive = request()->routeIs('bank-accounts.*', 'transactions.*', 'invoices.*', 'rent-invoices.*', 'chart-of-accounts.*', 'vendors.*');
                 @endphp
                 <x-dropdown align="left" width="56">
                     <x-slot name="trigger">
@@ -94,12 +94,6 @@
                             <div class="flex items-center gap-2">
                                 <x-lucide-truck class="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
                                 <span>{{ __('Vendors') }}</span>
-                            </div>
-                        </x-dropdown-link>
-                        <x-dropdown-link :href="route('commitments.index')" :active="request()->routeIs('commitments.*')">
-                            <div class="flex items-center gap-2">
-                                <x-lucide-calendar class="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
-                                <span>{{ __('Commitments') }}</span>
                             </div>
                         </x-dropdown-link>
                     </x-slot>
@@ -269,9 +263,6 @@
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('vendors.index')" :active="request()->routeIs('vendors.*')">
                 {{ __('Vendors') }}
-            </x-responsive-nav-link>
-            <x-responsive-nav-link :href="route('commitments.index')" :active="request()->routeIs('commitments.*')">
-                {{ __('Commitments') }}
             </x-responsive-nav-link>
         </div>
 

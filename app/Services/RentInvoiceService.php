@@ -343,6 +343,51 @@ class RentInvoiceService
     }
 
     /**
+     * Rent-bearing invoices issued in the given calendar month, including mixed invoices.
+     *
+     * @return Collection<int, Invoice>
+     */
+    public function currentMonthRentInvoices(int $businessEntityId, Carbon $month): Collection
+    {
+        $start = $month->copy()->startOfMonth();
+        $end = $month->copy()->endOfMonth();
+
+        $leases = Lease::query()
+            ->whereHas('asset', fn ($query) => $query->where('business_entity_id', $businessEntityId))
+            ->with(['asset', 'tenant'])
+            ->get();
+
+        $ids = [];
+        foreach ($leases as $lease) {
+            $existing = $this->getExistingInvoice($lease, $month);
+            if ($existing) {
+                $ids[] = $existing->id;
+            }
+        }
+
+        $mixedIds = Invoice::query()
+            ->where('business_entity_id', $businessEntityId)
+            ->whereBetween('issue_date', [$start->toDateString(), $end->toDateString()])
+            ->where(function ($query) {
+                $query->where('reference', 'like', '%Rent%')
+                    ->orWhereHas('lines', fn ($lines) => $lines->where('description', 'like', '%Rent%'));
+            })
+            ->pluck('id')
+            ->all();
+
+        $ids = array_values(array_unique(array_merge($ids, $mixedIds)));
+        if ($ids === []) {
+            return collect();
+        }
+
+        return Invoice::query()
+            ->whereIn('id', $ids)
+            ->with(['lines', 'asset'])
+            ->orderBy('invoice_number')
+            ->get();
+    }
+
+    /**
      * Check if invoice already exists for this lease and calendar month of $date.
      */
     public function getExistingInvoice(Lease $lease, Carbon $date)

@@ -26,7 +26,6 @@ use App\Rules\UniqueAcnHash;
 use App\Services\BankAccountAssetLinkService;
 use App\Services\BankStatementMatchSuggester;
 use App\Services\BusinessEntityDeletionService;
-use App\Services\CommitmentReportService;
 use App\Services\CompanyStoredFileResolver;
 use App\Services\ComplianceYearService;
 use App\Services\DocumentUploadService;
@@ -885,10 +884,6 @@ class BusinessEntityController extends Controller
         $payerOptions = TransactionPayerResolver::payerOptions();
         $vendors = Vendor::orderedForSelect();
 
-        $commitmentSummary = app(CommitmentReportService::class)->dashboardSummary(
-            $businessEntities->modelKeys()
-        );
-
         return view('dashboard', compact(
             'businessEntities',
             'assets',
@@ -900,8 +895,7 @@ class BusinessEntityController extends Controller
             'asicRenewalDueDates',
             'companiesMissingAsicRenewalDate',
             'payerOptions',
-            'vendors',
-            'commitmentSummary'
+            'vendors'
         ));
     }
 

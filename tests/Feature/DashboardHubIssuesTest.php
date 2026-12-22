@@ -1,6 +1,5 @@
 <?php
 
-use App\Services\CommitmentReportService;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -43,16 +42,6 @@ it('uses uniquePersons count for the persons stat card', function () {
         ->and($html)->toContain('Persons</div>');
 });
 
-it('returns zero active commitments for an empty entity id array', function () {
-    $service = app(CommitmentReportService::class);
-    $result = $service->dashboardSummary([]);
-
-    expect($result)->toBe([
-        'active_count' => 0,
-        'total_balance_due' => 0.0,
-    ]);
-});
-
 it('renders interactive links on all dashboard stat cards', function () {
     $html = file_get_contents(resource_path('views/dashboard.blade.php'));
 
@@ -61,7 +50,7 @@ it('renders interactive links on all dashboard stat cards', function () {
         ->and($html)->toContain("route('persons.index')")
         ->and($html)->toContain("route('bills-tasks.index', ['tab' => 'reminders'])")
         ->and($html)->toContain("route('bills-tasks.index', ['tab' => 'due'])")
-        ->and($html)->toContain("route('commitments.index')");
+        ->and($html)->not->toContain("route('commitments.index')");
 });
 
 it('provides primary creation actions in hero banner and quick actions sidebar', function () {
@@ -78,7 +67,7 @@ it('provides primary creation actions in hero banner and quick actions sidebar',
         ->and($html)->toContain('Add Person');
 });
 
-it('provides empty state creation links and accounting commitments link', function () {
+it('provides empty state creation links and accounting links', function () {
     $html = file_get_contents(resource_path('views/dashboard.blade.php'));
 
     expect($html)->toContain('No entities yet.')
@@ -89,5 +78,5 @@ it('provides empty state creation links and accounting commitments link', functi
         ->and($html)->toContain("route('transactions.index')")
         ->and($html)->toContain("route('invoices.index')")
         ->and($html)->toContain("route('vendors.index')")
-        ->and($html)->toContain("route('commitments.index')");
+        ->and($html)->not->toContain("route('commitments.index')");
 });

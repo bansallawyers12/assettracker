@@ -19,10 +19,14 @@
             default => 'Inclusive (unit prices inc GST)',
         };
         $gstSplit = $invoice->gstDisplaySplit();
+        $invoiceReturnQuery = $invoiceReturnQuery ?? [];
+        $allInvoicesUrl = $allInvoicesUrl ?? route('business-entities.invoices.index', $businessEntity);
+        $leaseEditUrl = $leaseEditUrl ?? null;
+        $invoiceShowParams = array_merge([$businessEntity, $invoice], $invoiceReturnQuery);
     @endphp
 
     <x-slot name="header">
-        <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div class="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-start lg:justify-between">
             <div class="min-w-0">
                 <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                     {{ $businessEntity->legal_name }}
@@ -70,7 +74,7 @@
                         Back to asset
                     </a>
                 @endif
-                <a href="{{ route('business-entities.invoices.index', $businessEntity) }}"
+                <a href="{{ $allInvoicesUrl }}"
                    class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 shadow-xs hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
                     All invoices
                 </a>
@@ -82,14 +86,14 @@
                     Download
                 </a>
                 @unless ($businessEntity->isTenancyContactOnly())
-                    <a href="{{ route('business-entities.invoices.email', [$businessEntity, $invoice]) }}"
+                    <a href="{{ route('business-entities.invoices.email', $invoiceShowParams) }}"
                        class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 shadow-xs hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
                         <x-lucide-mail class="h-4 w-4" aria-hidden="true" />
                         Email invoice
                     </a>
                 @endunless
                 @if (!$invoice->is_posted)
-                    <form method="POST" action="{{ route('business-entities.invoices.post', [$businessEntity, $invoice]) }}" class="inline">
+                    <form method="POST" action="{{ route('business-entities.invoices.post', $invoiceShowParams) }}" class="inline">
                         @csrf
                         <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-emerald-500">
                             <x-lucide-book-check class="h-4 w-4" aria-hidden="true" />
@@ -97,14 +101,14 @@
                         </button>
                     </form>
                 @elseif (! $invoice->hasPaymentAllocations() && ! $invoice->payment_transaction_id)
-                    <form method="POST" action="{{ route('business-entities.invoices.unpost', [$businessEntity, $invoice]) }}" class="inline"
+                    <form method="POST" action="{{ route('business-entities.invoices.unpost', $invoiceShowParams) }}" class="inline"
                           data-confirm
                           data-confirm-title="Unpost invoice?"
                           data-confirm-message="Unpost this invoice and remove its ledger entry?"
                           data-confirm-button="Unpost"
                           data-confirm-variant="danger">
                         @csrf
-                        <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3.5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-amber-500">
+                        <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 shadow-xs hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
                             Unpost
                         </button>
                     </form>
@@ -359,26 +363,6 @@
                                     $isBankChannel = $selectedChannel === \App\Models\Transaction::PAYMENT_CHANNEL_BANK_ACCOUNT;
                                 @endphp
                                 <div>
-                                    <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Paid via <span class="text-red-500">*</span></label>
-                                    <select name="payment_channel" id="invoice_payment_channel" required class="w-full rounded-lg border-gray-300 text-sm shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-white">
-                                        <option value="{{ \App\Models\Transaction::PAYMENT_CHANNEL_BANK_ACCOUNT }}" @selected($isBankChannel) @disabled(! $hasPaymentBanks)>
-                                            Bank account
-                                        </option>
-                                        <option value="{{ \App\Models\Transaction::PAYMENT_CHANNEL_DIRECTOR_FUNDS }}" @selected(! $isBankChannel)>
-                                            Director funds (loan 2500, no bank)
-                                        </option>
-                                    </select>
-                                    @unless ($hasPaymentBanks)
-                                        <p class="mt-1 text-xs text-amber-700 dark:text-amber-300">No operating bank linked — use director funds, or link a bank account first.</p>
-                                    @endunless
-                                    @error('payment_channel') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                                </div>
-                                <div>
-                                    <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Paid date <span class="text-red-500">*</span></label>
-                                    <x-date-input name="paid_at" value="{{ old('paid_at', now()->format('Y-m-d')) }}" required class="w-full rounded-lg border-gray-300 text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white" />
-                                    @error('paid_at') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                                </div>
-                                <div>
                                     <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Amount <span class="text-red-500">*</span></label>
                                     <input
                                         type="number"
@@ -393,6 +377,26 @@
                                     />
                                     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Balance remaining: ${{ number_format($amountDue, 2) }}</p>
                                     @error('amount') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                                </div>
+                                <div>
+                                    <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Paid date <span class="text-red-500">*</span></label>
+                                    <x-date-input name="paid_at" value="{{ old('paid_at', now()->format('Y-m-d')) }}" required class="w-full rounded-lg border-gray-300 text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white" />
+                                    @error('paid_at') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                                </div>
+                                <div>
+                                    <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Paid via <span class="text-red-500">*</span></label>
+                                    <select name="payment_channel" id="invoice_payment_channel" required class="w-full rounded-lg border-gray-300 text-sm shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+                                        <option value="{{ \App\Models\Transaction::PAYMENT_CHANNEL_BANK_ACCOUNT }}" @selected($isBankChannel) @disabled(! $hasPaymentBanks)>
+                                            Bank account
+                                        </option>
+                                        <option value="{{ \App\Models\Transaction::PAYMENT_CHANNEL_DIRECTOR_FUNDS }}" @selected(! $isBankChannel)>
+                                            Director funds (loan 2500, no bank)
+                                        </option>
+                                    </select>
+                                    @unless ($hasPaymentBanks)
+                                        <p class="mt-1 text-xs text-amber-700 dark:text-amber-300">No operating bank linked — use director funds, or link a bank account first.</p>
+                                    @endunless
+                                    @error('payment_channel') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                                 </div>
                                 <div id="invoice_payment_bank_fields" class="space-y-3" @if(! $isBankChannel) style="display: none" @endif>
                                     <div>
@@ -415,46 +419,6 @@
                                         </select>
                                         @error('bank_account_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                                     </div>
-                                    <div>
-                                        <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Match statement line <span class="font-normal text-gray-400">(optional)</span></label>
-                                        <select name="bank_statement_entry_id" id="invoice_payment_statement_entry_id"
-                                                class="w-full rounded-lg border-gray-300 text-sm shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-white"
-                                                @disabled(! $isBankChannel)>
-                                            <option value="">— Leave unmatched —</option>
-                                            @foreach (($unmatchedStatementEntries ?? collect()) as $entry)
-                                                @php
-                                                    $isSuggested = (int) ($suggestedStatementEntryId ?? 0) === (int) $entry->id;
-                                                    $selected = old('bank_statement_entry_id') !== null
-                                                        ? (string) old('bank_statement_entry_id') === (string) $entry->id
-                                                        : $isSuggested;
-                                                @endphp
-                                                <option
-                                                    value="{{ $entry->id }}"
-                                                    data-bank-account-id="{{ $entry->bank_account_id }}"
-                                                    data-amount="{{ $entry->amount }}"
-                                                    @selected($selected)
-                                                >
-                                                    @if($isSuggested)★ @endif{{ $entry->date?->format('d/m/Y') }} · ${{ number_format((float) $entry->amount, 2) }} · {{ \Illuminate\Support\Str::limit($entry->description ?: 'No description', 48) }}
-                                                </option>
-                                            @endforeach
-                                        </select>
-                                        @error('bank_statement_entry_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                                    </div>
-                                </div>
-                                <div>
-                                    <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Payment method</label>
-                                    <select name="payment_method" class="w-full rounded-lg border-gray-300 text-sm shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-white">
-                                        <option value="">Select method…</option>
-                                        @foreach (\App\Models\Transaction::$paymentMethods as $val => $lbl)
-                                            <option value="{{ $val }}" @selected(old('payment_method') === $val)>{{ $lbl }}</option>
-                                        @endforeach
-                                    </select>
-                                    @error('payment_method') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                                </div>
-                                <div>
-                                    <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Reference</label>
-                                    <input type="text" name="payment_reference" value="{{ old('payment_reference') }}" placeholder="Receipt / transaction ID" class="w-full rounded-lg border-gray-300 text-sm shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-white" />
-                                    @error('payment_reference') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                                 </div>
                                 <div>
                                     <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Payment receipt <span class="font-normal text-gray-400">(optional)</span></label>
@@ -472,12 +436,53 @@
                                     <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Receipt name</label>
                                     <input type="text" name="payment_document_name" value="{{ old('payment_document_name') }}" placeholder="e.g. Bank transfer confirmation" class="w-full rounded-lg border-gray-300 text-sm shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-white" />
                                 </div>
+                                <div>
+                                    <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Payment method</label>
+                                    <select name="payment_method" class="w-full rounded-lg border-gray-300 text-sm shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-white">
+                                        <option value="">Select method…</option>
+                                        @foreach (\App\Models\Transaction::$paymentMethods as $val => $lbl)
+                                            <option value="{{ $val }}" @selected(old('payment_method') === $val)>{{ $lbl }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('payment_method') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                                </div>
+                                <div>
+                                    <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Reference</label>
+                                    <input type="text" name="payment_reference" value="{{ old('payment_reference') }}" placeholder="Receipt / transaction ID" class="w-full rounded-lg border-gray-300 text-sm shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-white" />
+                                    @error('payment_reference') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                                </div>
+                                <div id="invoice_payment_statement_fields" @if(! $isBankChannel) style="display: none" @endif>
+                                    <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Match statement line <span class="font-normal text-gray-400">(optional)</span></label>
+                                    <select name="bank_statement_entry_id" id="invoice_payment_statement_entry_id"
+                                            class="w-full rounded-lg border-gray-300 text-sm shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-white"
+                                            @disabled(! $isBankChannel)>
+                                        <option value="">— Leave unmatched —</option>
+                                        @foreach (($unmatchedStatementEntries ?? collect()) as $entry)
+                                            @php
+                                                $isSuggested = (int) ($suggestedStatementEntryId ?? 0) === (int) $entry->id;
+                                                $selected = old('bank_statement_entry_id') !== null
+                                                    ? (string) old('bank_statement_entry_id') === (string) $entry->id
+                                                    : $isSuggested;
+                                            @endphp
+                                            <option
+                                                value="{{ $entry->id }}"
+                                                data-bank-account-id="{{ $entry->bank_account_id }}"
+                                                data-amount="{{ $entry->amount }}"
+                                                @selected($selected)
+                                            >
+                                                @if($isSuggested)★ @endif{{ $entry->date?->format('d/m/Y') }} · ${{ number_format((float) $entry->amount, 2) }} · {{ \Illuminate\Support\Str::limit($entry->description ?: 'No description', 48) }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @error('bank_statement_entry_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                                </div>
                                 <button type="submit" class="inline-flex w-full justify-center rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-500 sm:w-auto">Record payment</button>
                             </form>
                             <script>
                                 document.addEventListener('DOMContentLoaded', function () {
                                     const channelSelect = document.getElementById('invoice_payment_channel');
                                     const bankFields = document.getElementById('invoice_payment_bank_fields');
+                                    const statementFields = document.getElementById('invoice_payment_statement_fields');
                                     const accountSelect = document.getElementById('invoice_payment_bank_account_id');
                                     const entrySelect = document.getElementById('invoice_payment_statement_entry_id');
                                     const amountInput = document.getElementById('invoice_payment_amount');
@@ -489,6 +494,9 @@
                                     function syncChannelUi() {
                                         const isBank = channelSelect.value === bankChannel;
                                         bankFields.style.display = isBank ? '' : 'none';
+                                        if (statementFields) {
+                                            statementFields.style.display = isBank ? '' : 'none';
+                                        }
                                         if (accountSelect) {
                                             accountSelect.required = isBank;
                                             accountSelect.disabled = !isBank;
@@ -580,7 +588,12 @@
                                     </button>
                                 </form>
                             @else
-                                <p class="mt-3 text-sm text-gray-500 dark:text-gray-400">Add a tenant email on the lease to send reminders.</p>
+                                <p class="mt-3 text-sm text-gray-500 dark:text-gray-400">
+                                    Add a tenant email on the lease to send reminders.
+                                    @if ($leaseEditUrl)
+                                        <a href="{{ $leaseEditUrl }}" class="font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">Edit lease</a>
+                                    @endif
+                                </p>
                             @endif
                         </div>
                     </div>

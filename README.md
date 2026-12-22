@@ -31,7 +31,7 @@ Laravel-based **Australian business entity, asset, and accounting portal**. It h
 - Bank accounts, transactions, and statement import (Python helpers)
 - Invoices (including rent invoicing for leases)
 - Tracking categories / sub-categories
-- Vendors and commitments
+- Vendors
 
 ### Documents & communication
 - Document storage with categories/slots (local and optional AWS S3)
@@ -70,7 +70,7 @@ Laravel-based **Australian business entity, asset, and accounting portal**. It h
 - **BankAccount**, **Transaction**, **ChartOfAccount**, **JournalEntry** / **JournalLine**
 - **Invoice** / **InvoiceLine**
 - **Lease**, **Tenant**, **RealEstateCompany**
-- **Vendor**, **Commitment**
+- **Vendor**
 - **MailMessage**, **EmailTemplate**, **EmailDraft**
 - **TrackingCategory** / **TrackingSubCategory**
 
@@ -272,7 +272,7 @@ php artisan db:seed --class=ComplianceDocumentTypeSeeder
 ### Core
 - `business_entities`, `persons`, `entity_person`, `contact_lists`
 - `assets`, `leases`, `tenants`, `real_estate_companies`, `vendors`
-- `documents`, `notes`, `reminders`, `commitments`
+- `documents`, `notes`, `reminders`
 
 ### Accounting
 - `chart_of_accounts`, `transactions`, `journal_entries`, `journal_lines`
