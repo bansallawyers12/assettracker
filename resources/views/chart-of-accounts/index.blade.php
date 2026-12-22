@@ -231,7 +231,9 @@
                         </tr>
                         <template x-for="account in filteredAccounts" :key="account.id">
                             <tr class="transition-colors hover:bg-indigo-50/40 dark:hover:bg-indigo-950/20">
-                                <td class="px-4 py-3.5 whitespace-nowrap font-mono text-xs font-semibold text-gray-900 dark:text-gray-100" x-text="account.account_code"></td>
+                                <td class="px-4 py-3.5 whitespace-nowrap font-mono text-xs font-semibold tabular-nums text-gray-900 dark:text-gray-100">
+                                    <span class="inline-block min-w-[3.25rem]" x-text="account.account_code"></span>
+                                </td>
                                 <td class="px-4 py-3.5">
                                     <div class="font-medium text-gray-900 dark:text-white" x-text="account.account_name"></div>
                                     <div class="mt-0.5 line-clamp-1 text-xs text-gray-500 dark:text-gray-400" x-show="account.description" x-text="account.description"></div>
@@ -242,7 +244,23 @@
                                           x-text="accountTypes[account.account_type] || account.account_type"></span>
                                 </td>
                                 <td class="px-4 py-3.5 text-gray-600 dark:text-gray-300" x-text="accountCategories[account.account_category] || account.account_category"></td>
-                                <td class="px-4 py-3.5 text-right tabular-nums text-gray-900 dark:text-white" x-text="account.journal_lines_count"></td>
+                                <td class="px-4 py-3.5 text-gray-600 dark:text-gray-300">
+                                    <span x-show="account.parent_account_code" x-text="account.parent_account_code + ' — ' + (account.parent_account_name || '')"></span>
+                                    <span x-show="!account.parent_account_code" class="text-gray-400">—</span>
+                                </td>
+                                <td class="px-4 py-3.5 whitespace-nowrap">
+                                    <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset"
+                                          :class="account.scope === 'entity'
+                                            ? 'bg-violet-50 text-violet-800 ring-violet-200 dark:bg-violet-950/50 dark:text-violet-200 dark:ring-violet-900'
+                                            : 'bg-slate-50 text-slate-700 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700'"
+                                          x-text="account.scope === 'entity' ? 'Entity-only' : 'Firm'"></span>
+                                </td>
+                                <td class="px-4 py-3.5 text-right tabular-nums">
+                                    <a :href="ledgerUrl(account)"
+                                       class="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+                                       x-text="account.journal_lines_count"
+                                       :aria-label="'Open account transactions for ' + account.account_code"></a>
+                                </td>
                                 <td class="px-4 py-3.5">
                                     <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset"
                                           :class="account.is_active
@@ -275,15 +293,15 @@
 
         {{-- Create / Edit panel --}}
         <div x-show="panelOpen" x-cloak
-             class="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center sm:p-6"
+             class="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto p-3 sm:items-center sm:p-6"
              role="dialog" aria-modal="true" :aria-labelledby="'coa-panel-title'">
             <div class="absolute inset-0 bg-gray-900/60 dark:bg-gray-950/70" @click="closePanel()" aria-hidden="true"></div>
-            <div class="relative z-10 flex max-h-[min(90vh,48rem)] w-full max-w-2xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl ring-1 ring-black/5 dark:bg-gray-900 dark:ring-white/10"
+            <div class="relative z-10 flex max-h-[min(90dvh,48rem)] w-full max-w-[min(42rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-xl bg-white shadow-2xl ring-1 ring-black/5 dark:bg-gray-900 dark:ring-white/10"
                  @keydown.escape.window="closePanel()">
                 <div class="flex items-start justify-between gap-3 border-b border-gray-200 px-5 py-4 dark:border-gray-800">
-                    <div>
+                    <div class="min-w-0">
                         <h2 id="coa-panel-title" class="text-lg font-semibold text-gray-900 dark:text-white" x-text="panelMode === 'create' ? 'Add account' : 'Edit account'"></h2>
-                        <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Changes apply to the shared chart for all entities.</p>
+                        <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400" x-text="panelScopeCopy"></p>
                     </div>
                     <button type="button" @click="closePanel()" class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-200" aria-label="Close">
                         <x-lucide-x class="h-5 w-5" aria-hidden="true" />
@@ -310,6 +328,7 @@
                                 <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Account type</label>
                                 <select x-model="form.account_type" required
                                         :disabled="isSystemAccount"
+                                        @change="syncCategoryToType()"
                                         class="w-full rounded-lg border-gray-300 text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:opacity-70 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:disabled:bg-gray-800/60">
                                     <option value="">Select type</option>
                                     <template x-for="item in Object.entries(accountTypes)" :key="item[0]">
@@ -324,7 +343,7 @@
                                         :disabled="isSystemAccount"
                                         class="w-full rounded-lg border-gray-300 text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:opacity-70 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:disabled:bg-gray-800/60">
                                     <option value="">Select category</option>
-                                    <template x-for="item in Object.entries(accountCategories)" :key="item[0]">
+                                    <template x-for="item in categoryOptions" :key="item[0]">
                                         <option :value="item[0]" x-text="item[1]"></option>
                                     </template>
                                 </select>
@@ -344,7 +363,8 @@
                             <div x-show="panelMode === 'edit'">
                                 <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Status</label>
                                 <select x-model="form.is_active"
-                                        class="w-full rounded-lg border-gray-300 text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
+                                        :disabled="mustRemainActive"
+                                        class="w-full rounded-lg border-gray-300 text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:opacity-70 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:disabled:bg-gray-800/60">
                                     <option value="1">Active</option>
                                     <option value="0">Inactive</option>
                                 </select>
@@ -368,7 +388,15 @@
                            class="text-xs text-gray-500 dark:text-gray-400">
                             System account — code, type, and category are fixed for posting and reports.
                         </p>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">
+                        <p x-show="mustRemainActive" x-cloak
+                           class="text-xs text-gray-500 dark:text-gray-400">
+                            1150 Deposits Paid stays active for occasional manual journals.
+                        </p>
+                        <p x-show="panelMode === 'edit' && isSystemAccount && form.is_active === '0'" x-cloak
+                           class="rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                            Inactive accounts are hidden from pickers and from P&amp;L, balance sheet, and Account Transactions.
+                        </p>
+                        <p class="break-words text-xs text-gray-500 dark:text-gray-400">
                             Opening positions are posted via
                             <a href="{{ route('financial-reports.journal-entries.index') }}" class="font-medium text-indigo-600 hover:underline dark:text-indigo-400">Journal entries</a>
                             (offset 3190 Opening Balance Equity). Chart <code class="text-[11px]">opening_balance</code> /
@@ -405,6 +433,13 @@
                 canMutate: Boolean(config.canMutate),
                 preserveJournalCountsOnSave: Boolean(config.preserveJournalCountsOnSave),
                 businessEntityId: config.businessEntityId ? Number(config.businessEntityId) : null,
+                businessEntityName: config.businessEntityName || '',
+                parentAccounts: config.parentAccounts || [],
+                categoryKeysByType: config.categoryKeysByType || {},
+                ledgerBaseUrl: config.ledgerBaseUrl,
+                ledgerStartDate: config.ledgerStartDate,
+                ledgerEndDate: config.ledgerEndDate,
+                ledgerScopeAll: Boolean(config.ledgerScopeAll),
                 search: '',
                 typeFilter: '',
                 statusFilter: 'all',
@@ -436,11 +471,7 @@
                     if (config.flashError) {
                         this.showToast(config.flashError, 'error');
                     }
-                    this.$watch('filtersOpen', (open) => {
-                        if (open) {
-                            this.$nextTick(() => this.$refs.filterSearch?.focus());
-                        }
-                    });
+                    this.$watch('form.account_type', () => this.syncCategoryToType());
                     if (this.canMutate && config.openPanel === 'create') {
                         this.openCreate();
                     } else if (this.canMutate && config.openPanel === 'edit' && config.openAccountId) {
@@ -502,10 +533,37 @@
                     }));
                 },
                 get parentOptions() {
-                    return this.accounts
-                        .filter((account) => account.is_active && Number(account.id) !== Number(this.editingId || 0))
+                    const source = this.parentAccounts.length ? this.parentAccounts : this.accounts;
+                    return source
+                        .filter((account) => account.is_active !== false && Number(account.id) !== Number(this.editingId || 0))
                         .slice()
                         .sort((a, b) => String(a.account_code).localeCompare(String(b.account_code), undefined, { numeric: true }));
+                },
+                get categoryOptions() {
+                    const keys = this.categoryKeysByType[this.form.account_type] || [];
+                    return keys
+                        .filter((key) => this.accountCategories[key])
+                        .map((key) => [key, this.accountCategories[key]]);
+                },
+                get mustRemainActive() {
+                    if (this.panelMode !== 'edit' || !this.editingId) {
+                        return false;
+                    }
+                    const current = this.accounts.find((item) => Number(item.id) === Number(this.editingId));
+                    return Boolean(current?.must_remain_active);
+                },
+                get panelScopeCopy() {
+                    if (!this.businessEntityId) {
+                        return 'Changes apply to the shared chart for all entities.';
+                    }
+                    if (this.panelMode === 'create') {
+                        return 'This account is entity-only for ' + this.businessEntityName + '. It will not appear on the firm Chart of Accounts.';
+                    }
+                    const current = this.accounts.find((item) => Number(item.id) === Number(this.editingId));
+                    if (current && current.scope === 'firm') {
+                        return 'This is a firm account. Saving changes it for every company.';
+                    }
+                    return 'This account belongs only to ' + this.businessEntityName + '.';
                 },
                 get isSystemAccount() {
                     if (this.panelMode !== 'edit' || !this.editingId) {
@@ -536,7 +594,7 @@
                         if (!q) {
                             return true;
                         }
-                        return [account.account_code, account.account_name, account.description || '']
+                        return [account.account_code, account.account_name, account.description || '', account.parent_account_code || '', account.parent_account_name || '']
                             .join(' ')
                             .toLowerCase()
                             .includes(q);
@@ -570,6 +628,22 @@
                         return '';
                     }
                     return this.sortDir === 'asc' ? '↑' : '↓';
+                },
+                syncCategoryToType() {
+                    const allowed = this.categoryKeysByType[this.form.account_type] || [];
+                    if (this.form.account_category && !allowed.includes(this.form.account_category)) {
+                        this.form.account_category = '';
+                    }
+                },
+                ledgerUrl(account) {
+                    const url = new URL(this.ledgerBaseUrl, window.location.origin);
+                    if (this.ledgerScopeAll) {
+                        url.searchParams.set('scope', 'all');
+                    }
+                    url.searchParams.append('account_ids[]', String(account.id));
+                    url.searchParams.set('start_date', this.ledgerStartDate);
+                    url.searchParams.set('end_date', this.ledgerEndDate);
+                    return url.toString();
                 },
                 typeBadgeClass(type) {
                     return {
@@ -719,6 +793,7 @@
                                 }
                                 this.accounts.push(data.account);
                             }
+                            this.upsertParentAccount(data.account);
                         }
 
                         this.showToast(data.message || 'Saved.');
@@ -729,11 +804,39 @@
                         this.saving = false;
                     }
                 },
+                upsertParentAccount(account) {
+                    if (!account || account.is_active === false) {
+                        this.parentAccounts = this.parentAccounts.filter((item) => Number(item.id) !== Number(account?.id));
+                        return;
+                    }
+                    const option = {
+                        id: account.id,
+                        account_code: account.account_code,
+                        account_name: account.account_name,
+                        business_entity_id: account.business_entity_id,
+                        is_active: true,
+                    };
+                    const index = this.parentAccounts.findIndex((item) => Number(item.id) === Number(account.id));
+                    if (index >= 0) {
+                        this.parentAccounts.splice(index, 1, option);
+                    } else {
+                        this.parentAccounts.push(option);
+                    }
+                },
                 async confirmDelete(account) {
                     if (!account.can_delete) {
                         return;
                     }
-                    if (!window.confirm('Delete this account? This cannot be undone.')) {
+                    const confirmed = typeof window.showWorkspaceConfirm === 'function'
+                        ? await window.showWorkspaceConfirm({
+                            title: 'Delete account',
+                            message: 'Delete ' + account.account_code + ' ' + account.account_name + '? This cannot be undone.',
+                            confirmText: 'Delete',
+                            cancelText: 'Cancel',
+                            variant: 'danger',
+                        })
+                        : window.confirm('Delete this account? This cannot be undone.');
+                    if (!confirmed) {
                         return;
                     }
 
@@ -753,6 +856,7 @@
                             return;
                         }
                         this.accounts = this.accounts.filter((item) => Number(item.id) !== Number(account.id));
+                        this.parentAccounts = this.parentAccounts.filter((item) => Number(item.id) !== Number(account.id));
                         this.showToast(data.message || 'Deleted.');
                     } catch (e) {
                         this.showToast('Network error while deleting.', 'error');

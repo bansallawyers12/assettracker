@@ -86,12 +86,16 @@ it('treats report_accounts codes as system accounts', function () {
     expect(ChartOfAccount::systemAccountCodes())
         ->toContain('1100')
         ->toContain('1130')
+        ->toContain('1150')
         ->toContain('2500')
         ->toContain('4000');
 
     $account = new ChartOfAccount(['account_code' => '1100']);
+    $deposits = new ChartOfAccount(['account_code' => '1150']);
 
-    expect($account->isSystemAccount())->toBeTrue();
+    expect($account->isSystemAccount())->toBeTrue()
+        ->and($deposits->isSystemAccount())->toBeTrue()
+        ->and($deposits->mustRemainActive())->toBeTrue();
 });
 
 it('exposes report placement hints and system flags on the chart of accounts page', function () {

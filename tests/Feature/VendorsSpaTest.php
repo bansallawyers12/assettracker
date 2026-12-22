@@ -20,6 +20,8 @@ it('renders the vendors index as a workspace spa', function () {
         ->and($index)->toContain('data-vendor-action="create"')
         ->and($index)->toContain('data-vendors-list')
         ->and($index)->toContain('data-vendors-unlinked')
+        ->and($index)->toContain('data-vendors-search')
+        ->and($index)->toContain('data-merge-url-template')
         ->and($index)->not->toContain('@if(session(\'error\'))')
         ->and($list)->toContain('vendors.partials.row-actions')
         ->and($actions)->toContain('data-vendor-action="edit"')
@@ -50,5 +52,6 @@ it('keeps vendor named routes while funneling create and edit into the spa', fun
         ->and(route('vendors.form.create'))->toContain('/vendors/form/create')
         ->and(route('vendors.form.edit', 1))->toContain('/vendors/1/form/edit')
         ->and(route('vendors.store'))->toContain('/vendors')
-        ->and(route('vendors.destroy', 1))->toContain('/vendors/1');
+        ->and(route('vendors.destroy', 1))->toContain('/vendors/1')
+        ->and(route('vendors.merge', 1))->toContain('/vendors/1/merge');
 });

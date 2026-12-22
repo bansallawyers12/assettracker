@@ -27,6 +27,11 @@ it('renders the chart of accounts page as an alpine spa', function () {
         ->and($index)->toContain('current_balance')
         ->and($index)->toContain('Firm-wide')
         ->and($index)->toContain('1150 Deposits Paid')
+        ->and($index)->toContain('Search code or name')
+        ->and($index)->toContain('ledgerUrl(account)')
+        ->and($index)->toContain('showWorkspaceConfirm')
+        ->and($index)->toContain('categoryKeysByType')
+        ->and($index)->toContain('Entity-only')
         ->and($index)->toContain('canMutate')
         ->and($controller)->toContain('expectsJson()')
         ->and($controller)->toContain('accountPayload')
@@ -50,10 +55,11 @@ it('does not expose stored balances in the SPA account payload keys', function (
     $model = file_get_contents(app_path('Models/ChartOfAccount.php'));
     $payloadStart = strpos($model, 'public function toSpaPayload');
     expect($payloadStart)->not->toBeFalse();
-    $payload = substr($model, $payloadStart, 1200);
+    $payload = substr($model, $payloadStart);
 
     expect($payload)->toContain("'journal_lines_count' => \$displayJournalLines")
-        ->and($payload)->toContain("'can_delete' => \$deleteJournalLines === 0")
+        ->and($payload)->toContain("'can_delete' => ! \$this->isProtectedFromDeletion()")
+        ->and($payload)->toContain('&& $deleteJournalLines === 0')
         ->and($payload)->not->toContain('current_balance')
         ->and($payload)->not->toContain('opening_balance');
 });
@@ -69,7 +75,8 @@ it('supports entity context while keeping firm mutation endpoints', function () 
         ->and($reportController)->toContain("route('chart-of-accounts.store')")
         ->and($reportController)->toContain('firm_journal_lines_count')
         ->and($reportController)->toContain("where('business_entity_id', \$entityId)")
-        ->and($reportController)->toContain('toSpaPayload');
+        ->and($reportController)->toContain('toSpaPayload')
+        ->and($reportController)->toContain('parentOptionsForEntity');
 
     $coaController = file_get_contents(app_path('Http/Controllers/ChartOfAccountController.php'));
     expect($coaController)->toContain('->firmWide()')

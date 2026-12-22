@@ -20,6 +20,7 @@ it('returns empty filters by default', function () {
         'match_status' => null,
         'subject_to_bas' => null,
         'is_flagged' => null,
+        'vendor_id' => null,
     ]);
 });
 
@@ -148,6 +149,29 @@ it('limits a gst activity list to sales and purchases', function () {
         ->and($query->getBindings())->toContain('payg_payment')
         ->and($query->getBindings())->toContain('bas_payments')
         ->and($query->getBindings())->toContain('loan_repayments');
+});
+
+it('filters transactions by vendor id on the header or a line', function () {
+    $query = Transaction::query();
+
+    TransactionListFilters::apply($query, [
+        'q' => null,
+        'date_from' => null,
+        'date_to' => null,
+        'entity_id' => null,
+        'vendor_id' => 9,
+        'type' => null,
+        'direction' => null,
+        'payment_status' => null,
+        'match_status' => null,
+        'subject_to_bas' => null,
+        'is_flagged' => null,
+    ]);
+
+    $sql = strtolower($query->toSql());
+
+    expect($sql)->toContain('vendor_id')
+        ->and($query->getBindings())->toContain(9);
 });
 
 it('builds query params without empty values', function () {
