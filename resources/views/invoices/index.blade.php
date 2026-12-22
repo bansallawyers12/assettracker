@@ -58,7 +58,7 @@
                     @if (! empty($overdueOnly))
                         · overdue
                     @elseif (! empty($receivableOnly))
-                        · unpaid AR
+                        · unpaid invoices
                     @elseif (! empty($statusFilter))
                         · {{ \App\Models\Invoice::$statuses[$statusFilter] ?? $statusFilter }}
                     @endif
@@ -75,7 +75,7 @@
                 <a href="{{ $unpaidArUrl }}"
                    class="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors {{ ! empty($receivableOnly) && empty($overdueOnly) ? 'bg-amber-600 text-white shadow-xs hover:bg-amber-500' : 'border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-900/40' }}">
                     <x-lucide-circle-dollar-sign class="h-4 w-4" aria-hidden="true" />
-                    Unpaid AR
+                    Unpaid invoices
                 </a>
                 @isset($businessEntity)
                     <a href="{{ route('business-entities.rent-invoices.index', $businessEntity) }}"
@@ -155,7 +155,7 @@
                             @endif
                             @if (! empty($receivableOnly))
                                 <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-900 ring-1 ring-inset ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-800">
-                                    Unpaid AR
+                                    Unpaid invoices
                                 </span>
                             @endif
                             @if (! empty($overdueOnly))
@@ -273,7 +273,7 @@
                         @endisset
                         <label class="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
                             <input type="checkbox" name="receivable" value="1" @checked(! empty($receivableOnly)) class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
-                            Unpaid AR only
+                            Unpaid invoices only
                         </label>
                         <label class="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
                             <input type="checkbox" name="overdue" value="1" @checked(! empty($overdueOnly)) class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />

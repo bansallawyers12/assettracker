@@ -43,7 +43,7 @@ function invoiceListInvoice(BusinessEntity $entity, array $overrides = []): Invo
     ], $overrides));
 }
 
-it('includes partial invoices in unpaid AR and excludes paid and draft invoices', function () {
+it('includes partial invoices in unpaid invoices and excludes paid and draft invoices', function () {
     $user = User::factory()->create();
     $entity = invoiceListEntity();
 
@@ -97,7 +97,7 @@ it('filters overdue unpaid invoices and shows header counts', function () {
     $this->actingAs($user)
         ->get(route('invoices.index'))
         ->assertSuccessful()
-        ->assertSee('Unpaid AR', false)
+        ->assertSee('Unpaid invoices', false)
         ->assertSee('2 unpaid', false)
         ->assertSee('1 overdue', false);
 

@@ -20,7 +20,7 @@ it('includes download actions on the invoice index and show views', function () 
 
     expect($index)->toContain('business-entities.invoices.show')
         ->and($index)->toContain('statusBadge')
-        ->and($index)->toContain('Unpaid AR')
+        ->and($index)->toContain('Unpaid invoices')
         ->and($index)->toContain('invoice_filter_q')
         ->and($index)->toContain('Overdue')
         ->and($index)->toContain('Filters')

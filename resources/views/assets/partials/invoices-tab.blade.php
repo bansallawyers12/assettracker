@@ -58,7 +58,7 @@
                 @isset($businessEntity)
                     <a href="{{ route('business-entities.invoices.index', [$businessEntity, 'asset_id' => $asset->id, 'receivable' => 1]) }}"
                        class="text-xs font-medium text-amber-700 dark:text-amber-400 hover:underline">
-                        View unpaid AR for this asset
+                        View unpaid invoices for this asset
                     </a>
                 @endisset
             </div>
