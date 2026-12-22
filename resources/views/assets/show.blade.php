@@ -300,9 +300,9 @@
                                         <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
                                             <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Tenants</h3>
                                             <div class="flex flex-wrap gap-2">
-                                                <form method="POST" action="{{ route('business-entities.assets.leases.sync-from-tenants', [$businessEntity->id, $asset->id]) }}" class="inline" onsubmit="return confirm('Create lease rows from tenant lease/rent data for any tenant that does not have one yet?');">
+                                                <form method="POST" action="{{ route('business-entities.assets.leases.sync-from-tenants', [$businessEntity->id, $asset->id]) }}" class="inline" onsubmit="return confirm('Copy rent amount, frequency, move-in date, and expiry from each tenant onto that tenant\'s lease?');">
                                                     @csrf
-                                                    <button type="submit" class="inline-flex items-center px-3 py-1 bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-sm shadow-md transition-all duration-200" title="Copies lease start, end, duration, rent, and notes into the Leases tab">
+                                                    <button type="submit" class="inline-flex items-center px-3 py-1 bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-sm shadow-md transition-all duration-200" title="Copies rent amount, frequency, move-in date, and expiry onto the lease">
                                                         <x-lucide-arrow-left-right class="h-4 w-4 mr-1" />
                                                         Sync to Leases tab
                                                     </button>

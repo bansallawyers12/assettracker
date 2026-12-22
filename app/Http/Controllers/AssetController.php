@@ -14,6 +14,7 @@ use App\Models\RealEstateCompany;
 use App\Models\RealEstateCompanyContact;
 use App\Models\Tenant;
 use App\Services\AssetMoveToTrustService;
+use App\Services\TenantLeaseSync;
 use App\Support\RentInvoiceWorkflowInput;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -475,7 +476,7 @@ class AssetController extends Controller
             return $this->persistTenantFromRequest($request, $asset, $businessEntity);
         });
 
-        $this->createLeaseFromTenantIfMissing($asset, $tenant);
+        app(TenantLeaseSync::class)->sync($asset, $tenant);
 
         if ($tenant->lease_expiry_date && $tenant->lease_expiry_reminder_days !== null) {
             $reminderDate = $tenant->lease_expiry_date->copy()->subDays($tenant->lease_expiry_reminder_days);
@@ -523,9 +524,11 @@ class AssetController extends Controller
         $this->ensureAssetBelongsToBusinessEntity($businessEntity, $asset);
         $this->ensureTenantBelongsToAsset($asset, $tenant);
 
-        DB::transaction(function () use ($request, $asset, $businessEntity, $tenant) {
-            $this->persistTenantFromRequest($request, $asset, $businessEntity, $tenant);
+        $tenant = DB::transaction(function () use ($request, $asset, $businessEntity, $tenant) {
+            return $this->persistTenantFromRequest($request, $asset, $businessEntity, $tenant);
         });
+
+        app(TenantLeaseSync::class)->sync($asset, $tenant);
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -541,22 +544,20 @@ class AssetController extends Controller
     }
 
     /**
-     * Create a lease row from tenant lease/rent fields (Leases tab) if none exists yet for this tenant.
+     * Create or update leases from tenant rent, frequency, move-in, and expiry.
      */
     public function syncLeasesFromTenants(BusinessEntity $businessEntity, Asset $asset)
     {
         $this->ensureAssetBelongsToBusinessEntity($businessEntity, $asset);
 
-        $created = 0;
-        foreach ($asset->tenants as $tenant) {
-            if ($this->createLeaseFromTenantIfMissing($asset, $tenant)) {
-                $created++;
-            }
-        }
+        $asset->load('tenants');
+        $result = app(TenantLeaseSync::class)->syncAsset($asset);
 
-        $message = $created > 0
-            ? "{$created} lease(s) created from tenant records (Leases tab)."
-            : 'No new leases needed: each tenant with a lease start date already has a lease, or no lease start date is set on your tenants.';
+        if ($result['created'] === 0 && $result['updated'] === 0) {
+            $message = 'No leases were synced. A tenant needs a rent amount and a move-in date.';
+        } else {
+            $message = "Synced leases from tenant records: {$result['created']} created, {$result['updated']} updated.";
+        }
 
         return redirect()
             ->to(route('business-entities.assets.show', [$businessEntity->id, $asset->id]).'#tab_leases')
@@ -933,68 +934,6 @@ class AssetController extends Controller
         }
 
         return $asset->tenants()->create($attributes);
-    }
-
-    /**
-     * Copy lease start, duration/expiry, rent, and notes from a tenant into the leases table (one row per tenant if missing).
-     */
-    private function createLeaseFromTenantIfMissing(Asset $asset, Tenant $tenant): bool
-    {
-        if (! $tenant->move_in_date) {
-            return false;
-        }
-
-        if (Lease::query()->where('asset_id', $asset->id)->where('tenant_id', $tenant->id)->exists()) {
-            return false;
-        }
-
-        $rentAmount = $tenant->rent_amount !== null && (float) $tenant->rent_amount > 0
-            ? $tenant->rent_amount
-            : ($asset->rental_income ?: 0);
-
-        $paymentFrequency = match ($tenant->rent_frequency ?? '') {
-            'Weekly' => 'Weekly',
-            'Monthly' => 'Monthly',
-            default => 'Monthly',
-        };
-
-        $leaseTermsParts = [];
-        if ($tenant->lease_duration_value && $tenant->lease_duration_unit) {
-            $leaseTermsParts[] = "Duration: {$tenant->lease_duration_value} {$tenant->lease_duration_unit}";
-        }
-        if ($tenant->lease_expiry_date) {
-            $leaseTermsParts[] = 'Lease end: '.$tenant->lease_expiry_date->format('d/m/Y');
-        }
-        if ($tenant->lease_expiry_reminder_days !== null) {
-            $leaseTermsParts[] = "Expiry reminder: {$tenant->lease_expiry_reminder_days} days before end";
-        }
-        if ($tenant->notes) {
-            $leaseTermsParts[] = 'Notes: '.$tenant->notes;
-        }
-        if ($tenant->is_real_estate_managed) {
-            $tenant->loadMissing('realEstateCompany');
-            if ($tenant->realEstateCompany) {
-                $leaseTermsParts[] = 'Managed by: '.$tenant->realEstateCompany->name;
-            }
-        }
-
-        $leaseTerms = count($leaseTermsParts) ? implode('. ', $leaseTermsParts) : 'Synced from tenant record.';
-
-        $endDate = $tenant->lease_expiry_date
-            ? $tenant->lease_expiry_date->format('Y-m-d')
-            : null;
-
-        Lease::create([
-            'asset_id' => $asset->id,
-            'tenant_id' => $tenant->id,
-            'rental_amount' => $rentAmount,
-            'payment_frequency' => $paymentFrequency,
-            'start_date' => $tenant->move_in_date->format('Y-m-d'),
-            'end_date' => $endDate,
-            'terms' => $leaseTerms,
-        ]);
-
-        return true;
     }
 
     /**
