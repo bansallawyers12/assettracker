@@ -105,11 +105,9 @@
                     </x-slot>
                 </x-dropdown>
 
-                @if (Route::has('dev.bank-accounts-overview-sample.show'))
-                    <x-nav-link :href="route('dev.bank-accounts-overview-sample.show')" :active="request()->routeIs('dev.bank-accounts-overview-sample.*')">
-                        {{ __('Bank overview') }}
-                    </x-nav-link>
-                @endif
+                <x-nav-link :href="route('bank-accounts.overview')" :active="request()->routeIs('bank-accounts.overview')">
+                    {{ __('Bank overview') }}
+                </x-nav-link>
 
                 <x-nav-link :href="route('bills-tasks.index')" :active="request()->routeIs('bills-tasks.*')">
                     {{ __('Bills & tasks') }}
@@ -216,11 +214,9 @@
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
-            @if (Route::has('dev.bank-accounts-overview-sample.show'))
-                <x-responsive-nav-link :href="route('dev.bank-accounts-overview-sample.show')" :active="request()->routeIs('dev.bank-accounts-overview-sample.*')">
-                    {{ __('Bank overview') }}
-                </x-responsive-nav-link>
-            @endif
+            <x-responsive-nav-link :href="route('bank-accounts.overview')" :active="request()->routeIs('bank-accounts.overview')">
+                {{ __('Bank overview') }}
+            </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('bills-tasks.index')" :active="request()->routeIs('bills-tasks.*')">
                 {{ __('Bills & tasks') }}
             </x-responsive-nav-link>

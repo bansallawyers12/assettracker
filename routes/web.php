@@ -10,6 +10,7 @@ use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\BalanceSheetEntryController;
 use App\Http\Controllers\BankAccountImportController;
 use App\Http\Controllers\BankAccountPanelController;
+use App\Http\Controllers\BankAccountsOverviewController;
 use App\Http\Controllers\BankAccountStatementController;
 use App\Http\Controllers\BankAccountsWorkspaceController;
 use App\Http\Controllers\BankAccountTransactionClearController;
@@ -477,6 +478,7 @@ Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
     Route::post('vendors/resolve-unlinked', [VendorController::class, 'resolveUnlinked'])->name('vendors.resolve-unlinked');
     Route::post('vendors/{vendor}/link-transactions', [VendorController::class, 'linkTransactions'])->name('vendors.link-transactions');
     Route::get('/bank-accounts', [BusinessEntityController::class, 'bankAccountsIndex'])->name('bank-accounts.index');
+    Route::get('/bank-accounts/overview', [BankAccountsOverviewController::class, 'show'])->name('bank-accounts.overview');
     Route::get('/bank-accounts/workspace', [BankAccountPanelController::class, 'portfolioWorkspace'])->name('bank-accounts.workspace');
     Route::get('/bank-accounts/form/create', [BankAccountPanelController::class, 'portfolioCreateForm'])->name('bank-accounts.form.create');
     Route::get('/bank-accounts/{bankAccount}/form/edit', [BankAccountPanelController::class, 'portfolioEditForm'])->name('bank-accounts.form.edit');

@@ -29,9 +29,7 @@ it('includes all primary modules in desktop top navigation', function () {
         ->and($nav)->toContain("route('chart-of-accounts.index')")
         ->and($nav)->toContain("route('vendors.index')")
         ->and($nav)->toContain("route('commitments.index')")
-        // Local Xero-style bank overview
-        ->and($nav)->toContain("Route::has('dev.bank-accounts-overview-sample.show')")
-        ->and($nav)->toContain("route('dev.bank-accounts-overview-sample.show')")
+        ->and($nav)->toContain("route('bank-accounts.overview')")
         ->and($nav)->toContain("{{ __('Bank overview') }}")
         // Admin link for primary administrators
         ->and($nav)->toContain("route('admin.users.index')");
@@ -46,7 +44,7 @@ it('includes categorized module sections in mobile primary navigation drawer', f
     $mobileNav = substr($nav, $start);
 
     expect($mobileNav)->toContain("{{ __('Bank overview') }}")
-        ->and($mobileNav)->toContain("route('dev.bank-accounts-overview-sample.show')")
+        ->and($mobileNav)->toContain("route('bank-accounts.overview')")
         ->and($mobileNav)->toContain("{{ __('Entities & Portfolio') }}")
         ->and($mobileNav)->toContain("route('business-entities.index')")
         ->and($mobileNav)->toContain("route('assets.index')")

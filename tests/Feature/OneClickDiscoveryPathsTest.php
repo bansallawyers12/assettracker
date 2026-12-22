@@ -13,7 +13,7 @@ it('includes all 1-click destinations in top navigation', function () {
         ->and($nav)->toContain("route('emails.index')")
         ->and($nav)->toContain("route('financial-reports.index')")
         ->and($nav)->toContain("route('portfolio.index')")
-        ->and($nav)->toContain("route('dev.bank-accounts-overview-sample.show')");
+        ->and($nav)->toContain("route('bank-accounts.overview')");
 });
 
 it('includes all 1-click index quick links on the dashboard', function () {
