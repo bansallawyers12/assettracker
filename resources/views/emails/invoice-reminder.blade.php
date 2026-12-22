@@ -18,6 +18,23 @@
     @if($invoice->reference)
         <p>Reference: {{ $invoice->reference }}</p>
     @endif
+    @php
+        $paymentDetails = $invoice->businessEntity
+            ? \App\Support\InvoicePaymentDetails::forInvoice($invoice, $invoice->businessEntity)
+            : null;
+    @endphp
+    @if ($paymentDetails)
+        <p>
+            Please pay to:<br>
+            {{ $paymentDetails['account_name'] }}<br>
+            @if ($paymentDetails['bank_name'] !== '')
+                {{ $paymentDetails['bank_name'] }}<br>
+            @endif
+            BSB {{ $paymentDetails['bsb'] }}<br>
+            Account {{ $paymentDetails['account_number'] }}<br>
+            Reference {{ $paymentDetails['reference'] }}
+        </p>
+    @endif
     @if($invoice->lines->isNotEmpty())
         <p style="margin-top: 1.25rem; margin-bottom: 0.5rem;"><strong>Line items</strong></p>
         <ul style="padding-left: 1.25rem; margin-top: 0;">

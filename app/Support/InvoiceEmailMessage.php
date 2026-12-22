@@ -25,6 +25,20 @@ class InvoiceEmailMessage
             $lines[] = 'Due: '.$invoice->due_date->format('d/m/Y');
         }
 
+        $paymentDetails = InvoicePaymentDetails::forInvoice($invoice, $businessEntity);
+
+        if ($paymentDetails !== null) {
+            $lines[] = '';
+            $lines[] = 'Pay to:';
+            $lines[] = $paymentDetails['account_name'];
+            if ($paymentDetails['bank_name'] !== '') {
+                $lines[] = $paymentDetails['bank_name'];
+            }
+            $lines[] = 'BSB: '.$paymentDetails['bsb'];
+            $lines[] = 'Account: '.$paymentDetails['account_number'];
+            $lines[] = 'Reference: '.$paymentDetails['reference'];
+        }
+
         $lines[] = '';
         $lines[] = 'Kind regards,';
         $lines[] = $businessEntity->legal_name;

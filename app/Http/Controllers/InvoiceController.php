@@ -24,6 +24,7 @@ use App\Services\InvoicePostingService;
 use App\Services\SentMailRecorder;
 use App\Support\DocumentUploadValidation;
 use App\Support\InvoiceEmailMessage;
+use App\Support\InvoicePaymentDetails;
 use App\Support\TableSort;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -335,6 +336,7 @@ class InvoiceController extends Controller
         $invoiceReturnQuery = $this->invoiceReturnQuery($request);
         $allInvoicesUrl = $this->invoiceAllInvoicesUrl($request, $businessEntity);
         $leaseEditUrl = $this->invoiceLeaseEditUrl($businessEntity, $invoice);
+        $paymentDetails = InvoicePaymentDetails::forInvoice($invoice, $businessEntity);
 
         return view('invoices.show', compact(
             'businessEntity',
@@ -347,7 +349,8 @@ class InvoiceController extends Controller
             'canRecordPayment',
             'invoiceReturnQuery',
             'allInvoicesUrl',
-            'leaseEditUrl'
+            'leaseEditUrl',
+            'paymentDetails'
         ));
     }
 
@@ -358,7 +361,8 @@ class InvoiceController extends Controller
     {
         $this->authorize('view', $businessEntity);
         $this->authorizeInvoice($businessEntity, $invoice);
-        $invoice->load(['lines.chartOfAccount', 'lease.tenant', 'asset', 'businessEntity']);
+        $invoice->load(['lines.chartOfAccount', 'lease.tenant', 'asset.bankAccounts', 'businessEntity']);
+        $paymentDetails = InvoicePaymentDetails::forInvoice($invoice, $businessEntity);
 
         $filename = Str::of($invoice->invoice_number)
             ->replaceMatches('/[^\w.\-]+/', '-')
@@ -367,7 +371,7 @@ class InvoiceController extends Controller
             ->toString();
 
         return response()
-            ->view('invoices.print', compact('businessEntity', 'invoice'))
+            ->view('invoices.print', compact('businessEntity', 'invoice', 'paymentDetails'))
             ->header('Content-Disposition', 'inline; filename="'.$filename.'"');
     }
 
@@ -573,7 +577,7 @@ class InvoiceController extends Controller
             return back()->with('error', 'Reminders can only be sent for approved or partially paid invoices.');
         }
 
-        $invoice->loadMissing(['lease.tenant', 'lines']);
+        $invoice->loadMissing(['lease.tenant', 'lines', 'asset.bankAccounts', 'businessEntity']);
         $tenant = $invoice->lease?->tenant;
         $email = $tenant?->email;
         if (! $email) {

@@ -201,6 +201,16 @@
             font-size: 15px;
             font-weight: 700;
         }
+        .pay-to {
+            clear: both;
+            margin-top: 1.75rem;
+            padding-top: 1rem;
+            border-top: 1px solid #ddd;
+            font-size: 13px;
+        }
+        .pay-to .name {
+            font-size: 14px;
+        }
         .notes {
             margin-top: 1.5rem;
             padding-top: 1rem;
@@ -354,6 +364,13 @@
                 <td class="num">{{ number_format((float) $invoice->total_amount, 2) }}</td>
             </tr>
         </table>
+
+        @include('invoices.partials.pay-to', [
+            'invoice' => $invoice,
+            'businessEntity' => $businessEntity,
+            'paymentDetails' => $paymentDetails ?? null,
+            'variant' => 'print',
+        ])
 
         @if ($invoice->notes)
             <div class="notes">

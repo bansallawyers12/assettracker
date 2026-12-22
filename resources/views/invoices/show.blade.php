@@ -156,6 +156,12 @@
                                 <p class="mt-1 text-sm text-gray-900 dark:text-white">{{ $invoice->reference }}</p>
                             </div>
                         @endif
+                        @include('invoices.partials.pay-to', [
+                            'invoice' => $invoice,
+                            'businessEntity' => $businessEntity,
+                            'paymentDetails' => $paymentDetails ?? null,
+                            'variant' => 'show',
+                        ])
                     </div>
 
                     <div class="lg:col-span-4 grid grid-cols-2 gap-4 sm:grid-cols-2">
