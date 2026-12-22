@@ -283,4 +283,60 @@ final class TransactionListFilters
             fn ($value) => $value !== null && $value !== ''
         );
     }
+
+    /**
+     * Rebuild a safe All Transactions query from a return_query string.
+     *
+     * @return array<string, mixed>
+     */
+    public static function returnParamsFromQuery(mixed $query): array
+    {
+        if (! is_string($query) || $query === '') {
+            return [];
+        }
+
+        parse_str($query, $parsed);
+
+        if (! is_array($parsed)) {
+            return [];
+        }
+
+        $allowed = [
+            'q',
+            'date_from',
+            'date_to',
+            'entity_id',
+            'type',
+            'direction',
+            'payment_status',
+            'match_status',
+            'subject_to_bas',
+            'is_flagged',
+            'cash_dated',
+            'gst_activity',
+            'gst_component',
+            'sort',
+            'order',
+            'page',
+            'all_dates',
+        ];
+
+        $params = [];
+
+        foreach ($allowed as $key) {
+            if (! array_key_exists($key, $parsed)) {
+                continue;
+            }
+
+            $value = $parsed[$key];
+
+            if (! is_scalar($value) || $value === '') {
+                continue;
+            }
+
+            $params[$key] = $value;
+        }
+
+        return $params;
+    }
 }

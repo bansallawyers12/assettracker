@@ -171,3 +171,16 @@ it('builds query params without empty values', function () {
         'direction' => 'income',
     ]);
 });
+
+it('rebuilds a safe portfolio list query from a return string', function () {
+    $params = TransactionListFilters::returnParamsFromQuery(
+        'date_from=2026-07-01&date_to=2027-06-30&entity_id=9&page=2&evil=https://example.test'
+    );
+
+    expect($params)->toBe([
+        'date_from' => '2026-07-01',
+        'date_to' => '2027-06-30',
+        'entity_id' => '9',
+        'page' => '2',
+    ]);
+});

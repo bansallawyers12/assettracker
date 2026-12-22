@@ -35,6 +35,7 @@ use App\Services\LoanOffsetTransactionGuard;
 use App\Services\TransactionPostingService;
 use App\Support\ChartAccountTransactionTypeMapper;
 use App\Support\DashboardTransactionFormLines;
+use App\Support\FinancialYear;
 use App\Support\OutgoingMailRecipients;
 use App\Support\SecurityAuditLogger;
 use App\Support\TableSort;
@@ -46,6 +47,7 @@ use Carbon\Carbon;
 // Add this at the top with other use statements
 
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -1891,6 +1893,13 @@ class BusinessEntityController extends Controller
         }
 
         $returnTo = $request->input('return_to');
+
+        if ($returnTo === 'transactions-list') {
+            return redirect()
+                ->route('transactions.index', TransactionListFilters::returnParamsFromQuery($request->input('return_query')))
+                ->with('success', 'Transaction updated successfully!');
+        }
+
         $openBank = $returnTo === 'bank-account'
             ? ($bankAccountId ?: $transaction->bank_account_id)
             : null;
@@ -3119,7 +3128,49 @@ class BusinessEntityController extends Controller
 
         $transaction->load(['asset', 'bankAccount', 'counterpartBankAccount', 'lines.vendor', 'lines.relatedEntity', 'receiptDocument', 'paymentDocument', 'receiptDocuments', 'paymentDocuments']);
 
-        return view('business-entities.bank-accounts.transactions.show', compact('businessEntity', 'bankAccount', 'transaction'));
+        return view('business-entities.bank-accounts.transactions.show', [
+            'businessEntity' => $businessEntity,
+            'bankAccount' => $bankAccount,
+            'transaction' => $transaction,
+            'backUrl' => route('business-entities.show', $businessEntity),
+            'backLabel' => 'Back to Entity',
+            'returnTo' => null,
+            'returnQuery' => null,
+        ]);
+    }
+
+    /**
+     * Display a transaction from the portfolio list, including unpaid bills with no bank account.
+     *
+     * @return View
+     */
+    public function showPortfolioTransaction(Request $request, Transaction $transaction)
+    {
+        $businessEntity = $transaction->businessEntity;
+
+        if ($businessEntity === null) {
+            abort(404);
+        }
+
+        $this->authorize('view', $businessEntity);
+
+        $transaction->load(['asset', 'bankAccount', 'counterpartBankAccount', 'lines.vendor', 'lines.relatedEntity', 'receiptDocument', 'paymentDocument', 'receiptDocuments', 'paymentDocuments', 'businessEntity']);
+
+        $returnTo = $request->query('return_to') === 'transactions-list' ? 'transactions-list' : null;
+        $returnQuery = $returnTo === 'transactions-list' ? (string) $request->query('return_query', '') : null;
+        $backUrl = $returnTo === 'transactions-list'
+            ? route('transactions.index', TransactionListFilters::returnParamsFromQuery($returnQuery))
+            : route('business-entities.show', $businessEntity);
+
+        return view('business-entities.bank-accounts.transactions.show', [
+            'businessEntity' => $businessEntity,
+            'bankAccount' => $transaction->bankAccount,
+            'transaction' => $transaction,
+            'backUrl' => $backUrl,
+            'backLabel' => $returnTo === 'transactions-list' ? 'Back to Transactions' : 'Back to Entity',
+            'returnTo' => $returnTo,
+            'returnQuery' => $returnQuery,
+        ]);
     }
 
     /**
@@ -3840,7 +3891,30 @@ class BusinessEntityController extends Controller
         );
 
         $filters = TransactionListFilters::fromRequest($request);
-        $filtersActive = TransactionListFilters::isActive($filters);
+        $allDates = $request->boolean('all_dates');
+        $defaultedFinancialYear = false;
+
+        if (
+            ! $allDates
+            && $filters['date_from'] === null
+            && $filters['date_to'] === null
+            && empty($filters['gst_activity'])
+            && empty($filters['q'])
+            && ! $request->exists('date_from')
+            && ! $request->exists('date_to')
+        ) {
+            $filters['date_from'] = FinancialYear::currentStart()->toDateString();
+            $filters['date_to'] = FinancialYear::currentEnd()->toDateString();
+            $defaultedFinancialYear = true;
+        }
+
+        $listIsFiltered = TransactionListFilters::isActive($filters);
+        $filtersActive = $defaultedFinancialYear
+            ? TransactionListFilters::isActive(array_merge($filters, [
+                'date_from' => null,
+                'date_to' => null,
+            ]))
+            : $listIsFiltered;
 
         $businessEntities = BusinessEntity::operationalEntities()->orderBy('legal_name')->get();
 
@@ -3915,7 +3989,16 @@ class BusinessEntityController extends Controller
             ]);
         }
 
+        [$filteredIncomeSum, $filteredExpenseSum] = $this->transactionListCashTotals(clone $query);
+
         $transactions = $query->paginate(50)->withQueryString();
+
+        if ($defaultedFinancialYear) {
+            $transactions->appends([
+                'date_from' => $filters['date_from'],
+                'date_to' => $filters['date_to'],
+            ]);
+        }
 
         if (! empty($filters['gst_activity'])) {
             $gstActivity = app(FinancialReportService::class);
@@ -3966,7 +4049,18 @@ class BusinessEntityController extends Controller
         }
 
         // Preserve filters only — sort/order are set by the header component.
-        $sortQuery = TransactionListFilters::queryParams($filters);
+        $sortQuery = TransactionListFilters::queryParams($filters, array_filter([
+            'all_dates' => $allDates ? 1 : null,
+        ]));
+
+        $listReturnQuery = http_build_query(array_filter(array_merge(
+            $sortQuery,
+            [
+                'sort' => $tableSort->column,
+                'order' => $tableSort->order,
+                'page' => $request->integer('page') > 1 ? $request->integer('page') : null,
+            ]
+        ), fn ($value) => $value !== null && $value !== ''));
 
         return view('transactions.index', [
             'transactions' => $transactions,
@@ -3975,7 +4069,33 @@ class BusinessEntityController extends Controller
             'sortQuery' => $sortQuery,
             'filters' => $filters,
             'filtersActive' => $filtersActive,
+            'listIsFiltered' => $listIsFiltered,
+            'filteredIncomeSum' => $filteredIncomeSum,
+            'filteredExpenseSum' => $filteredExpenseSum,
+            'defaultedFinancialYear' => $defaultedFinancialYear,
+            'allDates' => $allDates,
+            'listReturnQuery' => $listReturnQuery,
         ]);
+    }
+
+    /**
+     * @param  Builder<Transaction>  $query
+     * @return array{0: float, 1: float}
+     */
+    private function transactionListCashTotals(Builder $query): array
+    {
+        $income = 0.0;
+        $expense = 0.0;
+
+        foreach ($query->reorder()->with('lines')->get() as $transaction) {
+            if ($transaction->direction === 'income') {
+                $income += (float) $transaction->amount;
+            } else {
+                $expense += (float) $transaction->amount;
+            }
+        }
+
+        return [$income, $expense];
     }
 
     /**

@@ -18,6 +18,9 @@ it('uses shared collapsible filters on the global transactions page', function (
         ->and($html)->toContain('No transactions match these filters.')
         ->and($html)->toContain('$transactions->links()')
         ->and($html)->toContain('data-global-transactions-scope-hint')
+        ->and($html)->toContain('data-global-transactions-search')
+        ->and($html)->toContain('data-global-transactions-add')
+        ->and($html)->toContain('Filtered total — Income')
         ->and($entitySummary)->toContain('data-entity-transactions-global-link')
         ->and($entitySummary)->toContain("route('transactions.index'");
 });

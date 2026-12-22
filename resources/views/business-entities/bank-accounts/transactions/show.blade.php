@@ -5,13 +5,18 @@
                 Transaction Details
             </h2>
             <div class="flex gap-2">
-                <a href="{{ route('business-entities.transactions.edit', [$businessEntity, $transaction]) }}"
+                <a href="{{ route('business-entities.transactions.edit', array_filter([
+                        $businessEntity,
+                        $transaction,
+                        'return_to' => $returnTo ?? null,
+                        'return_query' => $returnQuery ?? null,
+                    ], fn ($value) => $value !== null && $value !== '')) }}"
                    class="inline-flex items-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium shadow-xs transition-colors">
                     Edit
                 </a>
-                <a href="{{ route('business-entities.show', $businessEntity) }}"
+                <a href="{{ $backUrl ?? route('business-entities.show', $businessEntity) }}"
                    class="inline-flex items-center px-4 py-2 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-100 rounded-lg text-sm font-medium shadow-xs transition-colors">
-                    Back to Entity
+                    {{ $backLabel ?? 'Back to Entity' }}
                 </a>
             </div>
         </div>
@@ -29,7 +34,11 @@
                 <div class="text-right">
                     <p class="text-xs text-gray-500 dark:text-gray-400">Bank Account</p>
                     <p class="text-sm font-semibold text-gray-900 dark:text-white">
-                        {{ $bankAccount->bank_name }}{{ $bankAccount->account_name ? ' ('.$bankAccount->account_name.')' : '' }}
+                        @if ($bankAccount)
+                            {{ $bankAccount->bank_name }}{{ $bankAccount->account_name ? ' ('.$bankAccount->account_name.')' : '' }}
+                        @else
+                            —
+                        @endif
                     </p>
                 </div>
             </div>

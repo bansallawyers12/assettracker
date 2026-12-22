@@ -24,6 +24,7 @@ use App\Http\Controllers\ComplianceReportController;
 use App\Http\Controllers\ComplianceWorkspaceController;
 use App\Http\Controllers\ContactListController;
 use App\Http\Controllers\ContactListsWorkspaceController;
+use App\Http\Controllers\Dev\BankAccountsOverviewSampleController;
 use App\Http\Controllers\Dev\BankStatementPdfTestController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentWorkspaceController;
@@ -121,6 +122,8 @@ if (app()->environment('local')) {
             ->name('dev.bank-statement-pdf-test.show');
         Route::post('/dev/bank-statement-pdf-test', [BankStatementPdfTestController::class, 'parse'])
             ->name('dev.bank-statement-pdf-test.parse');
+        Route::get('/dev/bank-accounts-overview-sample', [BankAccountsOverviewSampleController::class, 'show'])
+            ->name('dev.bank-accounts-overview-sample.show');
     });
 }
 
@@ -498,6 +501,7 @@ Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
     Route::post('/bank-accounts/{bankAccount}/import/remove-and-redo', [BankAccountImportController::class, 'removeAndRedo'])->name('bank-accounts.import.remove-and-redo');
     Route::post('/bank-accounts/{bankAccount}/import/clear-entries', [BankAccountImportController::class, 'destroyEntries'])->name('bank-accounts.import.clear-entries');
     Route::get('/transactions', [BusinessEntityController::class, 'transactionsIndex'])->name('transactions.index');
+    Route::get('/transactions/{transaction}', [BusinessEntityController::class, 'showPortfolioTransaction'])->whereNumber('transaction')->name('transactions.show');
     Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
     Route::get('/financial-reports', [FinancialReportController::class, 'index'])->name('financial-reports.index');
     Route::get('/financial-reports/entity-summary', [FinancialReportController::class, 'entitySummaryHub'])->name('financial-reports.entity-summary');

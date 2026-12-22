@@ -16,6 +16,7 @@
     $formAction = $formAction ?? url()->current();
     $clearUrl = $clearUrl ?? $formAction;
     $transactionTypeGroups = $transactionTypeGroups ?? Transaction::typeSelectGroups();
+    $hideSearchField = (bool) ($hideSearchField ?? false);
     $filterControlClass = $filterControlClass
         ?? 'mt-1 block w-full rounded-md border-gray-300 text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100';
     $bodyId = $bodyId ?? ($idPrefix.'-filters-body');
@@ -102,20 +103,22 @@
             'grid grid-cols-1 gap-3 sm:grid-cols-2',
             'lg:grid-cols-4' => $wideGrid,
         ])>
-            <div @class([
-                'sm:col-span-2' => ! $wideGrid,
-                'lg:col-span-2' => $wideGrid,
-            ])>
-                <label for="{{ $idPrefix }}_filter_q" class="block text-xs font-medium text-gray-700 dark:text-gray-300">Search</label>
-                <input
-                    id="{{ $idPrefix }}_filter_q"
-                    type="search"
-                    name="q"
-                    value="{{ $filters['q'] ?? '' }}"
-                    placeholder="Description, vendor, invoice #"
-                    class="{{ $filterControlClass }}"
-                >
-            </div>
+            @unless($hideSearchField)
+                <div @class([
+                    'sm:col-span-2' => ! $wideGrid,
+                    'lg:col-span-2' => $wideGrid,
+                ])>
+                    <label for="{{ $idPrefix }}_filter_q" class="block text-xs font-medium text-gray-700 dark:text-gray-300">Search</label>
+                    <input
+                        id="{{ $idPrefix }}_filter_q"
+                        type="search"
+                        name="q"
+                        value="{{ $filters['q'] ?? '' }}"
+                        placeholder="Description, vendor, invoice #"
+                        class="{{ $filterControlClass }}"
+                    >
+                </div>
+            @endunless
 
             <div>
                 <label for="{{ $idPrefix }}_filter_date_from" class="block text-xs font-medium text-gray-700 dark:text-gray-300">From</label>

@@ -93,6 +93,9 @@
                         @if (request()->filled('return_to'))
                             <input type="hidden" name="return_to" value="{{ request('return_to') }}">
                         @endif
+                        @if (request()->filled('return_query'))
+                            <input type="hidden" name="return_query" value="{{ request('return_query') }}">
+                        @endif
 
                         {{-- Where --}}
                         <section class="{{ $txnSection }}">
@@ -335,9 +338,11 @@
                         </section>
 
                         <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-2 border-t border-gray-100 dark:border-gray-700">
-                            <a href="{{ request('return_to') === 'bank-account' && $transaction->bank_account_id
-                                ? route('business-entities.show', ['business_entity' => $businessEntity->id, 'open_bank_transactions' => $transaction->bank_account_id]).'#tab_bank_accounts'
-                                : route('business-entities.show', $businessEntity->id).'#tab_transactions' }}"
+                            <a href="{{ request('return_to') === 'transactions-list'
+                                ? route('transactions.index', \App\Support\TransactionListFilters::returnParamsFromQuery(request('return_query')))
+                                : (request('return_to') === 'bank-account' && $transaction->bank_account_id
+                                    ? route('business-entities.show', ['business_entity' => $businessEntity->id, 'open_bank_transactions' => $transaction->bank_account_id]).'#tab_bank_accounts'
+                                    : route('business-entities.show', $businessEntity->id).'#tab_transactions') }}"
                                class="inline-flex items-center justify-center rounded-xl border border-gray-200 dark:border-gray-600 px-5 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700">
                                 Cancel
                             </a>
