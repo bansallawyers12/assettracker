@@ -262,8 +262,10 @@ it('shows the gst worksheet with quarter links, em dashes, and the reports index
     $default->assertDontSee('PAYG paid');
     $default->assertDontSee('Sales (ex GST)');
     $default->assertDontSee('Purchases (ex GST)');
+    $default->assertDontSee('Expenses (ex GST)');
     $default->assertSee('>Sales</td>', false);
-    $default->assertSee('>Purchase</td>', false);
+    $default->assertSee('>Expenses</td>', false);
+    $default->assertSee('gst_component=expenses', false);
     $default->assertSee('1,100.00');
     $default->assertSee('220.00');
     $default->assertSee('100.00');
@@ -311,9 +313,10 @@ it('shows the gst worksheet with quarter links, em dashes, and the reports index
         ->and($csvBody)->toContain('SECTION,Worksheet')
         ->and($csvBody)->toContain('Q1 Jul–Sep')
         ->and($csvBody)->toContain('Sales')
-        ->and($csvBody)->toContain('Purchases')
+        ->and($csvBody)->toContain('Expenses')
         ->and($csvBody)->not->toContain('Sales (ex GST)')
         ->and($csvBody)->not->toContain('Purchases (ex GST)')
+        ->and($csvBody)->not->toContain('Expenses (ex GST)')
         ->and($csvBody)->toContain('GST recorded on transactions')
         ->and($csvBody)->toContain('Not GST registered')
         ->and($csvBody)->toContain('—')
@@ -823,11 +826,12 @@ it('splits paid invoice gst into collected and credits for new and existing line
     expect($periods['q1']['gst_collected'])->toBe(150.0)
         ->and($periods['q1']['gst_credits'])->toBe(15.0)
         ->and($periods['q1']['sales_ex_gst'])->toBe(1650.0)
-        ->and($periods['q1']['purchases_ex_gst'])->toBe(0.0)
+        ->and($periods['q1']['purchases_ex_gst'])->toBe(150.0)
+        ->and($periods['q1']['purchase_gst_credits'])->toBe(15.0)
         ->and($periods['q1']['net_gst'])->toBe(135.0);
 });
 
-it('keeps invoice expense gst in credits and off the purchase total', function () {
+it('adds paid invoice expense lines to expenses and keeps their gst in credits', function () {
     $user = User::factory()->create();
     $entity = gstWorksheetEntity('Purchase Match Pty Ltd');
 
@@ -892,9 +896,9 @@ it('keeps invoice expense gst in credits and off the purchase total', function (
 
     $periods = gstWorksheetReport([$entity->id])['entities'][0]['periods'];
 
-    expect($periods['q1']['purchases_ex_gst'])->toBe(200.0)
+    expect($periods['q1']['purchases_ex_gst'])->toBe(300.0)
         ->and($periods['q1']['gst_credits'])->toBe(30.0)
-        ->and($periods['q1']['purchase_gst_credits'])->toBe(20.0)
+        ->and($periods['q1']['purchase_gst_credits'])->toBe(30.0)
         ->and($periods['q1']['gst_collected'])->toBe(100.0)
         ->and($periods['q1']['sales_ex_gst'])->toBe(1100.0);
 
@@ -906,8 +910,8 @@ it('keeps invoice expense gst in credits and off the purchase total', function (
     ]));
     $page->assertOk();
     $page->assertSee('data-gst-cell="purchases_ex_gst" data-period="q1" data-entity="'.$entity->id.'"', false);
-    $page->assertSee('>220.00</a>', false);
-    $page->assertDontSee('>230.00<', false);
+    $page->assertSee('>Expenses</td>', false);
+    $page->assertSee('>330.00</a>', false);
     $page->assertSee('>30.00</a>', false);
 
     $params = [
@@ -920,11 +924,13 @@ it('keeps invoice expense gst in credits and off the purchase total', function (
     ];
 
     $purchases = $this->actingAs($user)->get(route('transactions.index', array_merge($params, [
-        'direction' => 'expense',
+        'gst_component' => 'expenses',
     ])));
     $purchases->assertOk();
     $purchases->assertSee('September repair');
+    $purchases->assertSee('Management Fee');
     $purchases->assertSee('data-tx-gst-gross="220.00"', false);
+    $purchases->assertSee('data-tx-gst-gross="110.00"', false);
     $purchases->assertDontSee('Invoice with fee gst');
 
     $credits = $this->actingAs($user)->get(route('transactions.index', array_merge($params, [
@@ -943,14 +949,128 @@ it('keeps invoice expense gst in credits and off the purchase total', function (
     ]));
     $csv->assertOk();
     $rows = array_map('str_getcsv', preg_split('/\r\n|\n|\r/', trim($csv->streamedContent())) ?: []);
-    $purchaseSummary = collect($rows)->first(fn (array $row) => ($row[3] ?? '') === 'Purchases');
+    $purchaseSummary = collect($rows)->first(fn (array $row) => ($row[3] ?? '') === 'Expenses');
     $repair = collect($rows)->first(fn (array $row) => ($row[5] ?? '') === 'September repair');
     $invoiceRow = collect($rows)->first(fn (array $row) => ($row[5] ?? '') === 'Invoice with fee gst');
+    $feeRow = collect($rows)->first(fn (array $row) => ($row[5] ?? '') === 'Management Fee');
 
-    expect($purchaseSummary[4])->toBe('220.00')
+    expect($purchaseSummary[4])->toBe('330.00')
         ->and($repair[12])->toBe('220.00')
         ->and($invoiceRow[12])->toBe('')
-        ->and($invoiceRow[14])->toBe('10.00');
+        ->and($invoiceRow[14])->toBe('10.00')
+        ->and($feeRow[12])->toBe('110.00')
+        ->and($feeRow[14])->toBe('');
+});
+
+it('adds gst-free water and management fees deducted on a paid rent invoice to expenses', function () {
+    $user = User::factory()->create();
+    $entity = gstWorksheetEntity('Invoice Deduction Pty Ltd');
+
+    ChartOfAccount::create([
+        'account_code' => '4100',
+        'account_name' => 'Rental Income',
+        'account_type' => 'income',
+        'account_category' => 'operating_income',
+        'is_active' => true,
+    ]);
+    ChartOfAccount::create([
+        'account_code' => '5100',
+        'account_name' => 'Water Service Expenses',
+        'account_type' => 'expense',
+        'account_category' => 'operating_expense',
+        'is_active' => true,
+    ]);
+    ChartOfAccount::create([
+        'account_code' => '5110',
+        'account_name' => 'Management Fees',
+        'account_type' => 'expense',
+        'account_category' => 'operating_expense',
+        'is_active' => true,
+    ]);
+
+    $invoice = Invoice::create([
+        'business_entity_id' => $entity->id,
+        'invoice_number' => 'INV-DEDUCT',
+        'issue_date' => '2025-08-01',
+        'customer_name' => 'Tenant',
+        'currency' => 'AUD',
+        'status' => 'paid',
+        'is_posted' => true,
+        'gst_basis' => 'inclusive',
+        'subtotal' => 812,
+        'gst_amount' => 90,
+        'total_amount' => 902,
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $invoice->id,
+        'description' => 'Rent',
+        'quantity' => 1,
+        'unit_price' => 1100,
+        'line_total' => 1100,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'income',
+        'account_code' => '4100',
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $invoice->id,
+        'description' => 'Management Fee',
+        'quantity' => 1,
+        'unit_price' => -110,
+        'line_total' => -110,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'expense',
+        'account_code' => '5110',
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $invoice->id,
+        'description' => 'Water usage paid',
+        'quantity' => 1,
+        'unit_price' => -88,
+        'line_total' => -88,
+        'gst_rate' => 0,
+        'account_code' => '5100',
+    ]);
+    $payment = gstWorksheetPaid($entity, 'invoice_payment', 902, 0, '2025-08-16', '2025-08-16');
+    $payment->update(['description' => 'Rent receipt with deductions', 'invoice_number' => 'INV-DEDUCT']);
+    InvoicePaymentAllocation::create([
+        'transaction_id' => $payment->id,
+        'invoice_id' => $invoice->id,
+        'amount' => 902,
+    ]);
+
+    $periods = gstWorksheetReport([$entity->id])['entities'][0]['periods'];
+
+    expect($periods['q1']['sales_ex_gst'])->toBe(812.0)
+        ->and($periods['q1']['gst_collected'])->toBe(100.0)
+        ->and($periods['q1']['gst_credits'])->toBe(10.0)
+        ->and($periods['q1']['purchases_ex_gst'])->toBe(188.0)
+        ->and($periods['q1']['purchase_gst_credits'])->toBe(10.0);
+
+    $page = $this->actingAs($user)->get(route('financial-reports.gst', [
+        'fy' => '2025-07-01',
+        'scope' => 'selected',
+        'entity_ids' => [$entity->id],
+        'layout' => 'quarterly',
+    ]));
+    $page->assertOk();
+    $page->assertSee('>198.00</a>', false);
+    $page->assertSee('>10.00</a>', false);
+
+    $expenses = $this->actingAs($user)->get(route('transactions.index', [
+        'entity_id' => $entity->id,
+        'date_from' => '2025-07-01',
+        'date_to' => '2025-09-30',
+        'payment_status' => 'paid',
+        'cash_dated' => 1,
+        'gst_activity' => 1,
+        'gst_component' => 'expenses',
+    ]));
+    $expenses->assertOk();
+    $expenses->assertSee('Management Fee');
+    $expenses->assertSee('Water usage paid');
+    $expenses->assertSee('data-tx-gst-gross="110.00"', false);
+    $expenses->assertSee('data-tx-gst-gross="88.00"', false);
+    $expenses->assertDontSee('Rent receipt with deductions');
 });
 
 it('puts negative invoice gst in credits and keeps the positive gst in collected', function () {
@@ -1114,7 +1234,8 @@ it('keeps positive expense gst in credits when a negative line is also present',
     expect($periods['q1']['gst_collected'])->toBe(100.0)
         ->and($periods['q1']['gst_credits'])->toBe(12.0)
         ->and($periods['q1']['sales_ex_gst'])->toBe(1080.0)
-        ->and($periods['q1']['purchases_ex_gst'])->toBe(0.0)
+        ->and($periods['q1']['purchases_ex_gst'])->toBe(100.0)
+        ->and($periods['q1']['purchase_gst_credits'])->toBe(10.0)
         ->and($periods['q1']['net_gst'])->toBe(88.0);
 });
 
@@ -1194,7 +1315,7 @@ it('opens gst credits on invoice receipts and purchases that hold a credit', fun
     $credits->assertDontSee('Fee with no gst');
 
     $purchases = $this->actingAs($user)->get(route('transactions.index', array_merge($params, [
-        'direction' => 'expense',
+        'gst_component' => 'expenses',
     ])));
 
     $purchases->assertOk();

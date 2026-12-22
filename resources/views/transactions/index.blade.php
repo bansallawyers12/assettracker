@@ -44,9 +44,10 @@
         @php
             $gstActivityList = ! empty($filters['gst_activity']);
             $gstCreditList = ($filters['gst_component'] ?? null) === 'credits';
-            $gstDirection = $filters['direction'] ?? null;
-            $pageIncomeSum = $transactions->filter(fn ($t) => $t->direction === 'income')->sum(fn ($t) => (float) $t->amount);
-            $pageExpenseSum = $transactions->filter(fn ($t) => $t->direction === 'expense')->sum(fn ($t) => (float) $t->amount);
+            $gstExpenseList = ($filters['gst_component'] ?? null) === 'expenses';
+            $gstDirection = $gstExpenseList ? 'expense' : ($filters['direction'] ?? null);
+            $pageIncomeSum = $transactions->filter(fn ($t) => ($t->gst_list_direction ?? $t->direction) === 'income')->sum(fn ($t) => (float) $t->amount);
+            $pageExpenseSum = $transactions->filter(fn ($t) => ($t->gst_list_direction ?? $t->direction) === 'expense')->sum(fn ($t) => (float) $t->amount);
             $pageSalesExGst = $gstActivityList
                 ? $transactions->sum(fn ($t) => (float) ($t->gst_worksheet_figures['sales_ex_gst'] ?? 0))
                 : 0.0;
@@ -93,14 +94,15 @@
                     <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                         @forelse ($transactions as $tx)
                             @php
-                                $txDirection = $tx->direction;
+                                $txDirection = $tx->gst_list_direction ?? $tx->direction;
                                 $txCounterparty = $tx->paid_by ? $tx->paid_by_display : '—';
                                 $txVendor = $tx->vendor_display ?: '—';
                                 $txPaidBy = $txDirection === 'income' ? $txVendor : $txCounterparty;
                                 $txReceivedBy = $txDirection === 'income' ? $txCounterparty : $txVendor;
-                                $txTypeLabel = $tx->transaction_type === \App\Models\Transaction::TYPE_SPLIT
-                                    ? 'Split remittance'
-                                    : (\App\Models\Transaction::allTypes()[$tx->transaction_type] ?? '—');
+                                $txTypeLabel = $tx->gst_expense_type_label
+                                    ?? ($tx->transaction_type === \App\Models\Transaction::TYPE_SPLIT
+                                        ? 'Split remittance'
+                                        : (\App\Models\Transaction::allTypes()[$tx->transaction_type] ?? '—'));
                             @endphp
                             <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/40">
                                 <td class="px-4 py-3">
@@ -248,14 +250,14 @@
                             @if($gstCreditList)
                                 This page — GST credits: <span class="font-medium text-gray-800 dark:text-gray-200">${{ number_format($pageGstCredits, 2) }}</span>
                             @elseif($gstDirection === 'expense')
-                                This page — Purchases (ex GST): <span class="font-medium text-gray-800 dark:text-gray-200">${{ number_format($pagePurchasesExGst, 2) }}</span>
+                                This page — Expenses (ex GST): <span class="font-medium text-gray-800 dark:text-gray-200">${{ number_format($pagePurchasesExGst, 2) }}</span>
                                 · GST credits: <span class="font-medium text-gray-800 dark:text-gray-200">${{ number_format($pageGstCredits, 2) }}</span>
                             @elseif($gstDirection === 'income')
                                 This page — Sales (ex GST): <span class="font-medium text-gray-800 dark:text-gray-200">${{ number_format($pageSalesExGst, 2) }}</span>
                                 · GST collected: <span class="font-medium text-gray-800 dark:text-gray-200">${{ number_format($pageGstCollected, 2) }}</span>
                             @else
                                 This page — Sales (ex GST): <span class="font-medium text-gray-800 dark:text-gray-200">${{ number_format($pageSalesExGst, 2) }}</span>
-                                · Purchases (ex GST): <span class="font-medium text-gray-800 dark:text-gray-200">${{ number_format($pagePurchasesExGst, 2) }}</span>
+                                · Expenses (ex GST): <span class="font-medium text-gray-800 dark:text-gray-200">${{ number_format($pagePurchasesExGst, 2) }}</span>
                                 · Net GST: <span class="font-medium text-gray-800 dark:text-gray-200">${{ number_format($pageGstCollected - $pageGstCredits, 2) }}</span>
                             @endif
                         </div>

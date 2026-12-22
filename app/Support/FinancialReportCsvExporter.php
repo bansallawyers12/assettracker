@@ -463,7 +463,7 @@ class FinancialReportCsvExporter
             'Amount',
             'GST',
             'Sales',
-            'Purchases',
+            'Expenses',
             'GST collected',
             'GST credits',
         ];
@@ -585,9 +585,9 @@ class FinancialReportCsvExporter
     }
 
     /**
-     * Sales and Purchases on the CSV include GST, matching the worksheet page.
-     * Purchase GST is the credit on expense rows only. Invoice-receipt credits
-     * stay in GST credits and are not added to Purchases.
+     * Sales and Expenses on the CSV include GST, matching the worksheet page.
+     * Expense GST is the credit on expense rows and on invoice expense lines.
+     * Invoice-receipt credits stay in GST credits.
      * An entity that is not GST registered keeps the ex-GST amount, because that
      * sheet does not treat its GST as collected or credited.
      */
@@ -657,7 +657,7 @@ class FinancialReportCsvExporter
         foreach ($rows as $row) {
             $label = match ($row['key']) {
                 'sales_ex_gst' => 'Sales',
-                'purchases_ex_gst' => 'Purchases',
+                'purchases_ex_gst' => 'Expenses',
                 default => $row['label'],
             };
             $cells = [$name, $lodgement, $registered, $label];

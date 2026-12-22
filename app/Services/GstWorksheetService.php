@@ -226,7 +226,7 @@ class GstWorksheetService
     {
         $rows = [
             ['key' => 'sales_ex_gst', 'label' => 'Sales (ex GST)'],
-            ['key' => 'purchases_ex_gst', 'label' => 'Purchases (ex GST)'],
+            ['key' => 'purchases_ex_gst', 'label' => 'Expenses (ex GST)'],
             ['key' => 'gst_collected', 'label' => 'GST collected (1A)'],
             ['key' => 'gst_credits', 'label' => 'GST credits (1B)'],
             ['key' => 'net_gst', 'label' => 'Net GST payable or refundable'],

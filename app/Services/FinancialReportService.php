@@ -1935,6 +1935,10 @@ class FinancialReportService
      * is added to GST credits. The ex-GST sales figure is still that cash
      * minus the net invoice GST share.
      *
+     * Purchases include paid expense rows and the expense lines deducted on a
+     * paid invoice. Those invoice lines add to the Expenses row only; their GST
+     * stays in GST credits on the invoice receipt.
+     *
      * @return array{collected: float, credits: float, purchase_credits: float, sales_ex_gst: float, purchases_ex_gst: float}
      */
     public function paidTransactionGstActivity(int $entityId, string $start, string $end): array
@@ -1996,6 +2000,123 @@ class FinancialReportService
         }
 
         $query->whereIn('transactions.id', $ids);
+    }
+
+    /**
+     * Keep paid expense rows, and invoice receipts that deducted an expense line.
+     *
+     * @param  Builder<Transaction>  $query
+     */
+    public function restrictQueryToGstExpenses(Builder $query): void
+    {
+        $ids = [];
+
+        (clone $query)
+            ->reorder()
+            ->with([
+                'lines',
+                'invoicePaymentAllocations.invoice.lines.chartOfAccount',
+                'invoicePaymentAllocations.invoice.paymentAllocations.transaction',
+            ])
+            ->chunkById(200, function ($transactions) use (&$ids): void {
+                foreach ($transactions as $transaction) {
+                    if ($this->invoiceReceiptExpenseLines($transaction) !== []) {
+                        $ids[] = (int) $transaction->id;
+
+                        continue;
+                    }
+
+                    if ($transaction->transaction_type === Transaction::TYPE_INVOICE_PAYMENT) {
+                        continue;
+                    }
+
+                    $figures = $this->gstActivityForTransaction($transaction);
+                    if (abs($figures['purchases_ex_gst']) >= 0.005 || abs($figures['credits']) >= 0.005) {
+                        $ids[] = (int) $transaction->id;
+                    }
+                }
+            });
+
+        if ($ids === []) {
+            $query->whereRaw('0 = 1');
+
+            return;
+        }
+
+        $query->whereIn('transactions.id', $ids);
+    }
+
+    /**
+     * Expense lines deducted on a paid invoice receipt, shared by this payment.
+     * A receipt that already stores its own GST is left unchanged.
+     *
+     * @return list<array{description: string, type: string, gross: float, ex_gst: float, gst: float}>
+     */
+    public function invoiceReceiptExpenseLines(Transaction $transaction): array
+    {
+        if ($transaction->transaction_type !== Transaction::TYPE_INVOICE_PAYMENT) {
+            return [];
+        }
+
+        if ((float) ($transaction->gst_amount ?? 0) > 0) {
+            return [];
+        }
+
+        $allocations = $transaction->relationLoaded('invoicePaymentAllocations')
+            ? $transaction->invoicePaymentAllocations
+            : $transaction->invoicePaymentAllocations()->with([
+                'invoice.lines.chartOfAccount',
+                'invoice.paymentAllocations.transaction',
+            ])->get();
+
+        $rows = [];
+
+        foreach ($allocations as $allocation) {
+            $invoice = $allocation->invoice;
+            if (! $invoice instanceof Invoice) {
+                continue;
+            }
+
+            $lines = $invoice->relationLoaded('lines') ? $invoice->lines : $invoice->lines()->with('chartOfAccount')->get();
+            if ($lines->isNotEmpty() && ! $lines->first()->relationLoaded('chartOfAccount')) {
+                $lines->load('chartOfAccount');
+            }
+
+            foreach ($lines as $line) {
+                if ($line->gstBucket() !== 'expense') {
+                    continue;
+                }
+
+                $gross = round(abs((float) $line->line_total), 2);
+                if ($gross < 0.005) {
+                    continue;
+                }
+
+                $gst = round(abs($this->invoiceLineGstAmount($line)), 2);
+                $shareGross = $this->invoiceAllocationBasisShare($allocation, $invoice, $gross);
+                $shareGst = $gst >= 0.005
+                    ? $this->invoiceAllocationBasisShare($allocation, $invoice, $gst)
+                    : 0.0;
+                $shareGross = round($shareGross, 2);
+                $shareGst = round($shareGst, 2);
+
+                if ($shareGross < 0.005 && $shareGst < 0.005) {
+                    continue;
+                }
+
+                $accountName = trim((string) ($line->chartOfAccount?->account_name ?? ''));
+
+                $rows[] = [
+                    'description' => trim((string) $line->description),
+                    'type' => $accountName !== '' ? $accountName : 'Invoice expense',
+                    'gross' => $shareGross,
+                    'ex_gst' => round($shareGross - $shareGst, 2),
+                    'gst' => $shareGst,
+                ];
+            }
+        }
+
+        return $rows;
     }
 
     /**
@@ -2261,14 +2382,39 @@ class FinancialReportService
                 'purchase_gst_credits' => $this->purchaseGstCreditsForSource($source['type'], $classified),
                 'gross' => $this->gstSupportingLineGross($source, $classified),
             ];
+
+            $transaction = $source['transaction'] ?? null;
+            if (! $transaction instanceof Transaction || $transaction->isSplit()) {
+                continue;
+            }
+
+            foreach ($this->invoiceReceiptExpenseLines($transaction) as $expenseLine) {
+                $rows[] = [
+                    'payment_date' => $source['payment_date'],
+                    'transaction_date' => $source['transaction_date'],
+                    'reference' => $source['reference'] !== '' ? $source['reference'] : trim((string) ($transaction->invoice_number ?? '')),
+                    'description' => $expenseLine['description'],
+                    'bank_account' => $source['bank_account'],
+                    'type' => $expenseLine['type'],
+                    'amount' => $expenseLine['gross'],
+                    'gst' => $expenseLine['gst'],
+                    'sales_ex_gst' => 0.0,
+                    'purchases_ex_gst' => $expenseLine['ex_gst'],
+                    'gst_collected' => 0.0,
+                    'gst_credits' => 0.0,
+                    'purchase_gst_credits' => $expenseLine['gst'],
+                    'gross' => $expenseLine['gross'],
+                ];
+            }
         }
 
         return $rows;
     }
 
     /**
-     * GST credits that belong on the Purchase row.
-     * Invoice-receipt credits stay in GST credits (1B) only.
+     * GST credits that belong on the Expenses row.
+     * Invoice-receipt credits stay in GST credits (1B). Invoice expense lines
+     * add their own GST on the supporting expense rows.
      *
      * @param  array{sales_ex_gst: float, purchases_ex_gst: float, gst_collected: float, gst_credits: float}  $classified
      */

@@ -3853,6 +3853,10 @@ class BusinessEntityController extends Controller
             app(FinancialReportService::class)->restrictQueryToGstCredits($query);
         }
 
+        if (($filters['gst_component'] ?? null) === 'expenses') {
+            app(FinancialReportService::class)->restrictQueryToGstExpenses($query);
+        }
+
         // Prefer correlated subqueries over joins so filters never collide with related
         // table columns (assets.description, assets.business_entity_id, etc.).
         match ($tableSort->column) {
@@ -3917,6 +3921,7 @@ class BusinessEntityController extends Controller
             $gstActivity = app(FinancialReportService::class);
             $incomeList = ($filters['direction'] ?? null) === 'income'
                 && ($filters['gst_component'] ?? null) !== 'credits';
+            $expenseList = ($filters['gst_component'] ?? null) === 'expenses';
             $transactions->getCollection()->each(function (Transaction $transaction) use ($gstActivity, $incomeList): void {
                 $transaction->setAttribute(
                     'gst_worksheet_figures',
@@ -3927,6 +3932,37 @@ class BusinessEntityController extends Controller
                     $incomeList ? $gstActivity->gstActivityIncomeGross($transaction) : null
                 );
             });
+
+            if ($expenseList) {
+                $expanded = collect();
+
+                foreach ($transactions->getCollection() as $transaction) {
+                    $expenseLines = $gstActivity->invoiceReceiptExpenseLines($transaction);
+                    if ($expenseLines === []) {
+                        $expanded->push($transaction);
+
+                        continue;
+                    }
+
+                    foreach ($expenseLines as $expenseLine) {
+                        $row = clone $transaction;
+                        $row->setAttribute('description', $expenseLine['description']);
+                        $row->setAttribute('amount', $expenseLine['gross']);
+                        $row->setAttribute('gst_list_direction', 'expense');
+                        $row->setAttribute('gst_expense_type_label', $expenseLine['type']);
+                        $row->setAttribute('gst_worksheet_figures', [
+                            'sales_ex_gst' => 0.0,
+                            'purchases_ex_gst' => $expenseLine['ex_gst'],
+                            'collected' => 0.0,
+                            'credits' => $expenseLine['gst'],
+                        ]);
+                        $row->setAttribute('gst_income_line_gross', null);
+                        $expanded->push($row);
+                    }
+                }
+
+                $transactions->setCollection($expanded);
+            }
         }
 
         // Preserve filters only — sort/order are set by the header component.

@@ -56,9 +56,11 @@
         if ($rowKey === 'gst_credits') {
             $params['gst_component'] = 'credits';
         }
+        if ($rowKey === 'purchases_ex_gst') {
+            $params['gst_component'] = 'expenses';
+        }
         $direction = match ($rowKey) {
             'sales_ex_gst', 'gst_collected' => 'income',
-            'purchases_ex_gst' => 'expense',
             default => null,
         };
         if ($direction !== null) {

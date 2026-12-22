@@ -26,7 +26,7 @@
                     // Labels and gross amounts are for this table only. Stored figures stay ex GST.
                     $label = match ($row['key']) {
                         'sales_ex_gst' => 'Sales',
-                        'purchases_ex_gst' => 'Purchase',
+                        'purchases_ex_gst' => 'Expenses',
                         default => $row['label'],
                     };
                 @endphp

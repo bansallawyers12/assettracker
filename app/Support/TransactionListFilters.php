@@ -74,7 +74,7 @@ final class TransactionListFilters
             'is_flagged' => ['nullable', Rule::in(['yes', 'no'])],
             'cash_dated' => ['nullable', 'boolean'],
             'gst_activity' => ['nullable', 'boolean'],
-            'gst_component' => ['nullable', Rule::in(['credits'])],
+            'gst_component' => ['nullable', Rule::in(['credits', 'expenses'])],
         ]);
 
         $q = isset($validated['q']) ? trim((string) $validated['q']) : '';
