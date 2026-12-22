@@ -22,6 +22,12 @@ Schedule::command('depreciation:post-monthly')
     ->withoutOverlapping()
     ->onOneServer();
 
+Schedule::command('invoices:run-rent-workflows')
+    ->dailyAt('07:00')
+    ->timezone('Australia/Melbourne')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 Schedule::command('invoices:email-upcoming-rent')
     ->dailyAt('08:00')
     ->timezone('Australia/Melbourne')

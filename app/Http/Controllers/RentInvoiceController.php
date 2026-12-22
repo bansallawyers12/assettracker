@@ -3,10 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\EnsuresOperationalBusinessEntity;
+use App\Http\Requests\UpdateRentInvoiceWorkflowRequest;
 use App\Models\Asset;
 use App\Models\BusinessEntity;
 use App\Models\Lease;
+use App\Models\RentInvoiceWorkflow;
 use App\Services\RentInvoiceService;
+use App\Services\RentInvoiceWorkflowRunner;
+use App\Support\RentInvoiceWorkflowDates;
+use App\Support\RentInvoiceWorkflowInput;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -41,15 +46,61 @@ class RentInvoiceController extends Controller
         $leaseableAssets = Asset::where('business_entity_id', $businessEntity->id)
             ->whereIn('asset_type', Asset::LEASABLE_ASSET_TYPES)
             ->where('status', 'Active')
-            ->with(['leases.tenant'])
+            ->with(['leases.tenant', 'leases.rentInvoiceWorkflow'])
             ->get();
+
+        $today = Carbon::now('Australia/Melbourne')->startOfDay();
+        $runner = app(RentInvoiceWorkflowRunner::class);
+        $workflowCards = [];
+
+        foreach ($leaseableAssets as $asset) {
+            foreach ($asset->leases as $lease) {
+                $workflow = $lease->rentInvoiceWorkflow;
+                $defaults = RentInvoiceWorkflow::defaults();
+                $issueDay = (int) ($workflow?->issue_day ?? $defaults['issue_day']);
+                $dueDay = (int) ($workflow?->due_day ?? $defaults['due_day']);
+                $sendDay = (int) ($workflow?->send_day ?? $defaults['send_day']);
+                $cycle = RentInvoiceWorkflowDates::upcomingCycle($lease, $issueDay, $dueDay, $sendDay, $today);
+                $invoice = $this->rentInvoiceService->getExistingInvoice($lease, $cycle['month']);
+
+                $workflowCards[$lease->id] = [
+                    'workflow' => $workflow,
+                    'issue_day' => $issueDay,
+                    'due_day' => $dueDay,
+                    'send_day' => $sendDay,
+                    'amount' => $workflow?->amount,
+                    'is_active' => (bool) ($workflow?->is_active ?? false),
+                    'auto_post' => (bool) ($workflow?->auto_post ?? true),
+                    'commission_percent' => $workflow?->commission_percent,
+                    'agent_name' => $workflow?->agent_name,
+                    'next_issue' => $cycle['issue_date'],
+                    'next_due' => $cycle['due_date'],
+                    'next_send' => $cycle['email_on'],
+                    'skip_reason' => $runner->skipReason($lease, $workflow, $invoice),
+                ];
+            }
+        }
 
         return view('rent-invoices.index', compact(
             'businessEntity',
             'upcomingInvoices',
             'existingInvoices',
-            'leaseableAssets'
+            'leaseableAssets',
+            'workflowCards'
         ));
+    }
+
+    public function updateWorkflow(UpdateRentInvoiceWorkflowRequest $request, BusinessEntity $businessEntity, Lease $lease)
+    {
+        $this->authorize('update', $businessEntity);
+        $this->ensureOperationalForAccounting($businessEntity);
+
+        abort_unless((int) $lease->asset->business_entity_id === (int) $businessEntity->id, 404);
+
+        RentInvoiceWorkflowInput::save($lease, $request->workflowAttributes($lease));
+
+        return redirect()->route('business-entities.rent-invoices.index', $businessEntity)
+            ->with('success', 'Rent workflow saved.');
     }
 
     /**

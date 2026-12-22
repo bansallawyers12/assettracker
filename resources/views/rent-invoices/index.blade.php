@@ -64,6 +64,23 @@
                                                         {{ \Carbon\Carbon::parse($lease->start_date)->format('M j, Y') }} -
                                                         {{ $lease->end_date ? \Carbon\Carbon::parse($lease->end_date)->format('M j, Y') : 'Ongoing' }}
                                                     </p>
+                                                    @php $card = $workflowCards[$lease->id] ?? null; @endphp
+                                                    @if ($card)
+                                                        <p class="mt-2 text-xs text-gray-600 dark:text-gray-300">
+                                                            {{ $card['is_active'] ? 'Workflow on' : 'Workflow paused' }}
+                                                            · issue {{ $card['issue_day'] }}
+                                                            · due {{ $card['due_day'] }}
+                                                            · send {{ $card['send_day'] }}
+                                                        </p>
+                                                        <p class="text-xs text-gray-500 dark:text-gray-400">
+                                                            Next issue {{ $card['next_issue']->format('j M Y') }}
+                                                            · next due {{ $card['next_due']->format('j M Y') }}
+                                                            · next send {{ $card['next_send']->format('j M Y') }}
+                                                        </p>
+                                                        @if ($card['skip_reason'])
+                                                            <p class="mt-1 text-xs text-amber-700 dark:text-amber-300">{{ $card['skip_reason'] }}</p>
+                                                        @endif
+                                                    @endif
                                                 </div>
                                                 <div class="flex flex-wrap gap-2">
                                                     <a href="{{ route('business-entities.rent-invoices.preview', [$businessEntity, $lease]) }}"
@@ -74,9 +91,45 @@
                                                        class="text-sm font-medium text-emerald-700 hover:text-emerald-600 dark:text-emerald-400">
                                                         Generate
                                                     </a>
+                                                    @unless ($businessEntity->isClosed())
+                                                        <button type="button"
+                                                                class="text-sm font-medium text-gray-700 hover:text-gray-900 dark:text-gray-200"
+                                                                onclick="document.getElementById('workflow-modal-{{ $lease->id }}').classList.remove('hidden')">
+                                                            Edit
+                                                        </button>
+                                                    @endunless
                                                 </div>
                                             </div>
                                         </div>
+                                        @php $card = $workflowCards[$lease->id] ?? null; @endphp
+                                        @if ($card)
+                                            @php
+                                                $openWorkflow = (string) old('workflow_lease_id') === (string) $lease->id
+                                                    && $errors->hasAny(['workflow_is_active', 'workflow_auto_post', 'workflow_amount', 'workflow_issue_day', 'workflow_due_day', 'workflow_send_day', 'workflow_commission_percent', 'workflow_agent_name']);
+                                            @endphp
+                                            <div id="workflow-modal-{{ $lease->id }}" class="fixed inset-0 z-50 h-full w-full overflow-y-auto bg-gray-600/50 {{ $openWorkflow ? '' : 'hidden' }}">
+                                                <div class="relative top-16 mx-auto w-full max-w-lg rounded-md border border-gray-200 bg-white p-5 shadow-lg dark:border-gray-700 dark:bg-gray-900">
+                                                    <h3 class="mb-1 text-lg font-medium text-gray-900 dark:text-white">Rent workflow</h3>
+                                                    <p class="mb-4 text-sm text-gray-500 dark:text-gray-400">{{ $asset->name }} · {{ $lease->tenant?->name ?? 'No Tenant' }}</p>
+                                                    <form method="POST" action="{{ route('business-entities.rent-invoices.workflow.update', [$businessEntity, $lease]) }}">
+                                                        @csrf
+                                                        @method('PUT')
+                                                        <input type="hidden" name="workflow_lease_id" value="{{ $lease->id }}">
+                                                        @include('assets.partials.leases.workflow-fields', ['lease' => $lease])
+                                                        <div class="mt-4 flex justify-end gap-3">
+                                                            <button type="button"
+                                                                    onclick="document.getElementById('workflow-modal-{{ $lease->id }}').classList.add('hidden')"
+                                                                    class="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
+                                                                Cancel
+                                                            </button>
+                                                            <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
+                                                                Save
+                                                            </button>
+                                                        </div>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        @endif
                                     @endforeach
                                 @else
                                     <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">No Active Leases</p>

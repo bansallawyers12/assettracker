@@ -61,6 +61,8 @@
                             <textarea name="terms" class="mt-1 block w-full rounded-lg border-gray-300 shadow-xs focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white" rows="4">{{ old('terms') }}</textarea>
                             @error('terms') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
                         </div>
+                        @php $lease = $lease ?? new \App\Models\Lease(); @endphp
+                        @include('assets.partials.leases.workflow-fields')
                         <div class="flex justify-end space-x-2">
                             <a href="{{ route('business-entities.assets.show', [$businessEntity->id, $asset->id]) }}" class="inline-flex items-center px-4 py-2 bg-gray-300 hover:bg-gray-400 text-gray-700 rounded-lg transition-all duration-200">
                                 Cancel

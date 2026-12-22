@@ -14,6 +14,7 @@ use App\Models\RealEstateCompany;
 use App\Models\RealEstateCompanyContact;
 use App\Models\Tenant;
 use App\Services\AssetMoveToTrustService;
+use App\Support\RentInvoiceWorkflowInput;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -576,8 +577,12 @@ class AssetController extends Controller
         $this->ensureAssetBelongsToBusinessEntity($businessEntity, $asset);
 
         $validated = $this->validatedLeaseRequest($request, $asset);
+        $workflow = $this->validatedLeaseWorkflow($request, new Lease($validated));
 
-        $asset->leases()->create($validated);
+        $lease = $asset->leases()->create($validated);
+        if ($workflow !== null) {
+            RentInvoiceWorkflowInput::save($lease, $workflow);
+        }
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -598,6 +603,7 @@ class AssetController extends Controller
         $this->ensureLeaseBelongsToAsset($asset, $lease);
 
         $tenants = $asset->tenants;
+        $lease->load('rentInvoiceWorkflow');
 
         return view('assets.leases.edit', compact('businessEntity', 'asset', 'lease', 'tenants'));
     }
@@ -608,8 +614,13 @@ class AssetController extends Controller
         $this->ensureLeaseBelongsToAsset($asset, $lease);
 
         $validated = $this->validatedLeaseRequest($request, $asset);
+        $lease->fill($validated);
+        $workflow = $this->validatedLeaseWorkflow($request, $lease);
 
         $lease->update($validated);
+        if ($workflow !== null) {
+            RentInvoiceWorkflowInput::save($lease, $workflow);
+        }
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -776,6 +787,18 @@ class AssetController extends Controller
         $validated['gst_applicable'] = $request->boolean('gst_applicable');
 
         return $validated;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function validatedLeaseWorkflow(Request $request, Lease $lease): ?array
+    {
+        if (! $request->exists('workflow_issue_day') && ! $request->exists('workflow_is_active')) {
+            return null;
+        }
+
+        return RentInvoiceWorkflowInput::validated($request, $lease);
     }
 
     private function persistTenantFromRequest(

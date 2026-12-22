@@ -91,6 +91,7 @@ class AssetShowWorkspaceController extends Controller
         $this->ensureLeaseBelongs($asset, $lease);
 
         $tenants = $asset->tenants()->orderBy('name')->get();
+        $lease->load('rentInvoiceWorkflow');
 
         return response()->json([
             'status' => true,

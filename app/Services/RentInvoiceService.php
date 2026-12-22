@@ -275,10 +275,18 @@ class RentInvoiceService
     }
 
     /**
-     * Create a rent invoice for a lease
+     * Create a rent invoice for a lease.
+     *
+     * Manual generation keeps due date at issue plus 7 days. Workflow runs pass
+     * the lease amount override, due date, and send date.
      */
-    protected function createRentInvoice(Lease $lease, Carbon $date)
-    {
+    public function createRentInvoice(
+        Lease $lease,
+        Carbon $date,
+        ?float $amount = null,
+        ?Carbon $dueDate = null,
+        ?Carbon $emailOn = null,
+    ): ?Invoice {
         $asset = $lease->asset;
         $tenant = $lease->tenant;
         $businessEntity = $asset->businessEntity;
@@ -287,7 +295,7 @@ class RentInvoiceService
         $invoiceNumber = $this->generateInvoiceNumber($businessEntity, $date);
 
         // Calculate rent amount based on frequency
-        $rentAmount = $this->calculateRentAmount($lease, $date);
+        $rentAmount = $amount !== null ? round($amount, 2) : $this->calculateRentAmount($lease, $date);
 
         if ($rentAmount <= 0) {
             return null;
@@ -297,6 +305,7 @@ class RentInvoiceService
         $gstApplicable = (bool) ($lease->gst_applicable ?? true);
         $gstRate = $gstApplicable ? 0.10 : 0.0;
         $gstBasis = $gstApplicable ? 'inclusive' : 'none';
+        $due = $dueDate ?? $date->copy()->addDays(Invoice::PAYMENT_TERMS_DAYS);
 
         $invoice = Invoice::create([
             'business_entity_id' => $businessEntity->id,
@@ -304,7 +313,8 @@ class RentInvoiceService
             'asset_id' => $asset->id,
             'invoice_number' => $invoiceNumber,
             'issue_date' => $date->format('Y-m-d'),
-            'due_date' => $date->copy()->addDays(Invoice::PAYMENT_TERMS_DAYS)->format('Y-m-d'),
+            'due_date' => $due->format('Y-m-d'),
+            'email_on' => $emailOn?->format('Y-m-d'),
             'customer_name' => $tenant ? $tenant->name : 'Unknown Tenant',
             'reference' => "Rent for {$asset->name} - {$date->format('F Y')}",
             'currency' => 'AUD',
@@ -585,7 +595,7 @@ class RentInvoiceService
         return "Management fee for {$lease->asset->name} - {$tenant} (lease {$lease->id}) - {$date->format('F Y')}";
     }
 
-    protected function existingManagementFee(Lease $lease, Carbon $date): ?Transaction
+    public function existingManagementFee(Lease $lease, Carbon $date): ?Transaction
     {
         $startOfMonth = $date->copy()->startOfMonth()->toDateString();
         $endOfMonth = $date->copy()->endOfMonth()->toDateString();
@@ -603,7 +613,7 @@ class RentInvoiceService
     /**
      * Unpaid management-fee bill. GST on the fee is 10% inclusive and does not change the rent invoice.
      */
-    protected function createManagementFee(Lease $lease, Carbon $date, float $amount, ?string $agentName): ?Transaction
+    public function createManagementFee(Lease $lease, Carbon $date, float $amount, ?string $agentName): ?Transaction
     {
         if ($amount <= 0) {
             return null;

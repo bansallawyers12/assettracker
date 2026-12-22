@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Lease extends Model
 {
@@ -31,5 +32,15 @@ class Lease extends Model
     public function invoices()
     {
         return $this->hasMany(Invoice::class);
+    }
+
+    public function rentInvoiceWorkflow(): HasOne
+    {
+        return $this->hasOne(RentInvoiceWorkflow::class);
+    }
+
+    public function isMonthly(): bool
+    {
+        return strtolower(trim((string) $this->payment_frequency)) === 'monthly';
     }
 }

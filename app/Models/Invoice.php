@@ -25,6 +25,7 @@ class Invoice extends Model
         'invoice_number',
         'issue_date',
         'due_date',
+        'email_on',
         'customer_name',
         'reference',
         'subtotal',
@@ -48,6 +49,7 @@ class Invoice extends Model
     protected $casts = [
         'issue_date' => 'date',
         'due_date' => 'date',
+        'email_on' => 'date',
         'subtotal' => 'decimal:2',
         'gst_amount' => 'decimal:2',
         'total_amount' => 'decimal:2',

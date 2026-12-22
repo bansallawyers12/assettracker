@@ -30,6 +30,7 @@ class UpcomingRentInvoiceMailer
 
         $invoices = Invoice::query()
             ->whereNotNull('lease_id')
+            ->whereNull('email_on')
             ->whereIn('status', ['approved', 'partial'])
             ->whereNull('last_invoice_emailed_at')
             ->whereDate('due_date', '>=', $today->toDateString())
@@ -39,63 +40,77 @@ class UpcomingRentInvoiceMailer
 
         $sent = 0;
         $skipped = 0;
-        $mailboxUsers = $this->mailboxUsers();
 
         foreach ($invoices as $invoice) {
-            $entity = $invoice->businessEntity;
-            $email = trim((string) ($invoice->lease?->tenant?->email ?? ''));
-
-            if ($entity === null || $email === '' || $invoice->amountDue() <= 0) {
+            if ($this->sendInvoice($invoice)) {
+                $sent++;
+            } else {
                 $skipped++;
-
-                continue;
             }
-
-            $subject = 'Invoice '.$invoice->invoice_number;
-            $message = InvoiceEmailMessage::body($invoice, $entity);
-            $replyTo = $entity->registeredEmailIsPlaceholder()
-                ? null
-                : trim((string) $entity->registered_email);
-
-            try {
-                Mail::to($email)->send(new InvoiceMail(
-                    invoice: $invoice,
-                    messageBody: $message,
-                    pdfFilename: $this->pdf->filename($invoice),
-                    pdfContents: $this->pdf->binary($entity, $invoice),
-                    replyToAddress: $replyTo !== '' ? $replyTo : null,
-                    subjectLine: $subject,
-                ));
-            } catch (\Throwable $e) {
-                report($e);
-                $skipped++;
-
-                continue;
-            }
-
-            $invoice->update([
-                'last_invoice_emailed_at' => now(),
-            ]);
-
-            foreach ($mailboxUsers as $mailboxUser) {
-                $this->recorder->record(
-                    userId: (int) $mailboxUser->id,
-                    senderName: $entity->legal_name,
-                    subject: $subject,
-                    recipients: $email,
-                    message: $message,
-                    entity: $entity,
-                    assetId: $invoice->asset_id ? (int) $invoice->asset_id : null,
-                );
-            }
-
-            $sent++;
         }
 
         return [
             'sent' => $sent,
             'skipped' => $skipped,
         ];
+    }
+
+    /**
+     * Email one approved rent invoice. Returns false when it is skipped or the send fails.
+     */
+    public function sendInvoice(Invoice $invoice): bool
+    {
+        $invoice->loadMissing(['lease.tenant', 'businessEntity', 'lines.chartOfAccount', 'asset']);
+
+        $entity = $invoice->businessEntity;
+        $email = trim((string) ($invoice->lease?->tenant?->email ?? ''));
+
+        if ($entity === null || $email === '' || $invoice->amountDue() <= 0) {
+            return false;
+        }
+
+        if (! in_array($invoice->status, ['approved', 'partial'], true) || $invoice->last_invoice_emailed_at !== null) {
+            return false;
+        }
+
+        $subject = 'Invoice '.$invoice->invoice_number;
+        $message = InvoiceEmailMessage::body($invoice, $entity);
+        $replyTo = $entity->registeredEmailIsPlaceholder()
+            ? null
+            : trim((string) $entity->registered_email);
+
+        try {
+            Mail::to($email)->send(new InvoiceMail(
+                invoice: $invoice,
+                messageBody: $message,
+                pdfFilename: $this->pdf->filename($invoice),
+                pdfContents: $this->pdf->binary($entity, $invoice),
+                replyToAddress: $replyTo !== '' ? $replyTo : null,
+                subjectLine: $subject,
+            ));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return false;
+        }
+
+        $invoice->update([
+            'last_invoice_emailed_at' => now(),
+        ]);
+
+        foreach ($this->mailboxUsers() as $mailboxUser) {
+            $this->recorder->record(
+                userId: (int) $mailboxUser->id,
+                senderName: $entity->legal_name,
+                subject: $subject,
+                recipients: $email,
+                message: $message,
+                entity: $entity,
+                assetId: $invoice->asset_id ? (int) $invoice->asset_id : null,
+            );
+        }
+
+        return true;
     }
 
     /**
