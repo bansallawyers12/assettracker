@@ -78,3 +78,60 @@ it('rejects mcp requests from deactivated accounts', function () {
         ])
         ->assertUnauthorized();
 });
+
+it('allows sanctum authenticated mcp discover requests', function () {
+    $user = User::factory()->create();
+    $token = $user->createToken('mcp')->plainTextToken;
+
+    $this->withToken($token)
+        ->postJson('/mcp/crm', crmMcpModernRequest('server/discover'), crmMcpModernHeaders('server/discover'))
+        ->assertSuccessful()
+        ->assertJsonPath('result.supportedVersions.0', '2026-07-28');
+});
+
+it('lists crm tools for modern mcp clients', function () {
+    $user = User::factory()->create();
+    $token = $user->createToken('mcp')->plainTextToken;
+
+    $response = $this->withToken($token)
+        ->postJson('/mcp/crm', crmMcpModernRequest('tools/list'), crmMcpModernHeaders('tools/list'))
+        ->assertSuccessful();
+
+    expect(collect($response->json('result.tools'))->pluck('name')->all())
+        ->toContain('search-contacts-tool')
+        ->toContain('get-contact-tool')
+        ->toContain('list-overdue-follow-ups-tool')
+        ->toContain('log-note-tool')
+        ->toContain('log-follow-up-tool');
+});
+
+/**
+ * @param  array<string, mixed>  $params
+ * @return array<string, mixed>
+ */
+function crmMcpModernRequest(string $method, array $params = [], int $id = 1): array
+{
+    return [
+        'jsonrpc' => '2.0',
+        'id' => $id,
+        'method' => $method,
+        'params' => [
+            ...$params,
+            '_meta' => [
+                'io.modelcontextprotocol/protocolVersion' => '2026-07-28',
+                'io.modelcontextprotocol/clientCapabilities' => (object) [],
+            ],
+        ],
+    ];
+}
+
+/**
+ * @return array<string, string>
+ */
+function crmMcpModernHeaders(string $method): array
+{
+    return [
+        'MCP-Protocol-Version' => '2026-07-28',
+        'Mcp-Method' => $method,
+    ];
+}
