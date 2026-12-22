@@ -328,7 +328,7 @@ it('shows director funds payment option on the invoice page', function () {
         ->assertSee('Director funds (loan 2500, no bank)', false)
         ->assertSee('name="payment_channel"', false)
         ->assertSee(Transaction::PAYMENT_CHANNEL_DIRECTOR_FUNDS, false)
-        ->assertSee('Follow up', false)
+        ->assertSee('Follow Up', false)
         ->getContent();
 
     expect(substr_count($html, 'rounded-xl border border-gray-200 bg-white p-5 shadow-xs'))

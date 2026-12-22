@@ -5,7 +5,7 @@
                 <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                     {{ $businessEntity->legal_name }}
                 </p>
-                <h2 class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Rent invoices</h2>
+                <h2 class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Rent Invoices</h2>
                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                     Taxable leases: GST-inclusive at 10%. GST-not-applicable leases: no GST on the rent amount. One invoice per lease per calendar month. Management commission is a separate unpaid bill, not a deduction from the tenant invoice.
                 </p>
@@ -13,15 +13,15 @@
             <div class="flex flex-wrap items-center gap-2">
                 <button type="button" onclick="document.getElementById('generate-all-modal').classList.remove('hidden')"
                         class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-indigo-500">
-                    Generate all invoices
+                    Generate All Invoices
                 </button>
                 <a href="{{ route('business-entities.invoices.index', $businessEntity) }}"
                    class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 shadow-xs hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
-                    All invoices
+                    All Invoices
                 </a>
                 <a href="{{ route('business-entities.show', $businessEntity) }}"
                    class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 shadow-xs hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
-                    Back to entity
+                    Back to Entity
                 </a>
             </div>
         </div>
@@ -38,7 +38,7 @@
 
         <div class="mb-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900">
             <div class="border-b border-gray-200 px-4 py-3 dark:border-gray-800">
-                <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Properties & leases</h3>
+                <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Properties & Leases</h3>
             </div>
             <div class="px-4 py-5">
                 @if ($leaseableAssets->count() > 0)
@@ -79,7 +79,7 @@
                                         </div>
                                     @endforeach
                                 @else
-                                    <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">No active leases</p>
+                                    <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">No Active Leases</p>
                                 @endif
                             </div>
                         @endforeach
@@ -89,7 +89,7 @@
                         <div class="mx-auto h-12 w-12 text-gray-400">
                             <x-lucide-building-2 />
                         </div>
-                        <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-white">No leasable properties</h3>
+                        <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-white">No Leasable Properties</h3>
                         <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Add a house, office, suite, or other leased asset with an active lease to generate rent invoices.</p>
                     </div>
                 @endif
@@ -100,7 +100,7 @@
             <div class="mb-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900">
                 <div class="border-b border-gray-200 px-4 py-3 dark:border-gray-800">
                     <h3 class="text-sm font-semibold text-gray-900 dark:text-white">
-                        Current month invoices ({{ \Carbon\Carbon::now()->format('F Y') }})
+                        Current Month Invoices ({{ \Carbon\Carbon::now()->format('F Y') }})
                     </h3>
                 </div>
                 <div class="overflow-x-auto">
@@ -148,7 +148,7 @@
         @if (count($upcomingInvoices) > 0)
             <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900">
                 <div class="border-b border-gray-200 px-4 py-3 dark:border-gray-800">
-                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Upcoming rent invoices (next 6 months)</h3>
+                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Upcoming Rent Invoices (Next 6 Months)</h3>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="min-w-full text-sm">
@@ -156,7 +156,7 @@
                             <tr class="border-b border-gray-200 dark:border-gray-800">
                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Property</th>
                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Tenant</th>
-                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Invoice date</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Invoice Date</th>
                                 <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Amount</th>
                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Status</th>
                             </tr>
@@ -188,13 +188,13 @@
     <div id="generate-all-modal" class="fixed inset-0 z-50 h-full w-full overflow-y-auto bg-gray-600/50 {{ $openGenerate ? '' : 'hidden' }}">
         <div class="relative top-16 mx-auto w-full max-w-lg rounded-md border border-gray-200 bg-white p-5 shadow-lg dark:border-gray-700 dark:bg-gray-900">
             <div class="mt-3">
-                <h3 class="mb-1 text-lg font-medium text-gray-900 dark:text-white">Generate rent invoices</h3>
+                <h3 class="mb-1 text-lg font-medium text-gray-900 dark:text-white">Generate Rent Invoices</h3>
                 <p class="mb-4 text-sm text-gray-500 dark:text-gray-400">One draft per lease for each month in the range. Months that already have an invoice are skipped. Commission, if entered, is a separate unpaid management-fee bill (account 5110, GST inclusive) and does not reduce the rent.</p>
                 <form action="{{ route('business-entities.rent-invoices.preview-bulk', $businessEntity) }}" method="POST">
                     @csrf
                     <div class="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                            <label for="from_month" class="block text-sm font-medium text-gray-700 dark:text-gray-300">From month</label>
+                            <label for="from_month" class="block text-sm font-medium text-gray-700 dark:text-gray-300">From Month</label>
                             <input type="month" name="from_month" id="from_month" required
                                    value="{{ old('from_month', now()->format('Y-m')) }}"
                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-xs focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white" />
@@ -203,7 +203,7 @@
                             @enderror
                         </div>
                         <div>
-                            <label for="to_month" class="block text-sm font-medium text-gray-700 dark:text-gray-300">To month</label>
+                            <label for="to_month" class="block text-sm font-medium text-gray-700 dark:text-gray-300">To Month</label>
                             <input type="month" name="to_month" id="to_month" required
                                    value="{{ old('to_month', now()->format('Y-m')) }}"
                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-xs focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white" />
@@ -216,7 +216,7 @@
                         <label for="asset_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Property</label>
                         <select name="asset_id" id="asset_id"
                                 class="mt-1 block w-full rounded-md border-gray-300 shadow-xs focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-white">
-                            <option value="">All leased properties</option>
+                            <option value="">All Leased Properties</option>
                             @foreach ($leaseableAssets as $asset)
                                 <option value="{{ $asset->id }}" @selected((string) old('asset_id') === (string) $asset->id)>{{ $asset->name }}</option>
                             @endforeach
@@ -227,7 +227,7 @@
                     </div>
                     <div class="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                            <label for="commission_percent" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Management commission %</label>
+                            <label for="commission_percent" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Management Commission %</label>
                             <input type="number" name="commission_percent" id="commission_percent" min="0" max="100" step="0.01"
                                    value="{{ old('commission_percent') }}"
                                    placeholder="Leave blank for rent only"
@@ -237,7 +237,7 @@
                             @enderror
                         </div>
                         <div>
-                            <label for="agent_name" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Agent name</label>
+                            <label for="agent_name" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Agent Name</label>
                             <input type="text" name="agent_name" id="agent_name" maxlength="255"
                                    value="{{ old('agent_name') }}"
                                    placeholder="Optional"

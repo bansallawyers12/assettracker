@@ -75,26 +75,26 @@
                 <a href="{{ $unpaidArUrl }}"
                    class="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors {{ ! empty($receivableOnly) && empty($overdueOnly) ? 'bg-amber-600 text-white shadow-xs hover:bg-amber-500' : 'border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-900/40' }}">
                     <x-lucide-circle-dollar-sign class="h-4 w-4" aria-hidden="true" />
-                    Unpaid invoices
+                    Unpaid Invoices
                 </a>
                 @isset($businessEntity)
                     <a href="{{ route('business-entities.rent-invoices.index', $businessEntity) }}"
                        class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 shadow-xs hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
                         <x-lucide-calendar-clock class="h-4 w-4" aria-hidden="true" />
-                        Rent invoices
+                        Rent Invoices
                     </a>
                     @unless ($businessEntity->isClosed() || $businessEntity->isInactive() || $businessEntity->isTenancyContactOnly())
                         <a href="{{ route('business-entities.invoices.create', $businessEntity) }}"
                            class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-indigo-500">
                             <x-lucide-plus class="h-4 w-4" aria-hidden="true" />
-                            New invoice
+                            New Invoice
                         </a>
                     @endunless
                 @else
                     <a href="{{ route('invoices.create') }}"
                        class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-indigo-500">
                         <x-lucide-plus class="h-4 w-4" aria-hidden="true" />
-                        New invoice
+                        New Invoice
                     </a>
                 @endisset
             </div>
@@ -128,7 +128,7 @@
         <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-900">
             <div class="flex flex-col gap-3 border-b border-gray-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-gray-800">
                 <div class="min-w-0">
-                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Invoice list</h3>
+                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Invoice List</h3>
                     <p class="text-xs text-gray-500 dark:text-gray-400">
                         @if ($invoices->total() === 0)
                             No matching invoices
@@ -155,7 +155,7 @@
                             @endif
                             @if (! empty($receivableOnly))
                                 <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-900 ring-1 ring-inset ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-800">
-                                    Unpaid invoices
+                                    Unpaid Invoices
                                 </span>
                             @endif
                             @if (! empty($overdueOnly))
@@ -235,7 +235,7 @@
                                 class="w-full min-w-0 rounded-lg border-gray-300 text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
                                 @disabled($statusLocked)
                             >
-                                <option value="">All statuses</option>
+                                <option value="">All Statuses</option>
                                 @foreach (\App\Models\Invoice::$statuses as $code => $label)
                                     <option value="{{ $code }}" @selected(($statusFilter ?? '') === $code)>{{ $label }}</option>
                                 @endforeach
@@ -249,7 +249,7 @@
                                     name="entity_id"
                                     class="w-full min-w-0 rounded-lg border-gray-300 text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
                                 >
-                                    <option value="">All entities</option>
+                                    <option value="">All Entities</option>
                                     @foreach ($filterEntities ?? [] as $entity)
                                         <option value="{{ $entity->id }}" @selected((int) ($entityIdFilter ?? 0) === (int) $entity->id)>{{ $entity->legal_name }}</option>
                                     @endforeach
@@ -264,7 +264,7 @@
                                     name="asset_id"
                                     class="w-full min-w-0 rounded-lg border-gray-300 text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
                                 >
-                                    <option value="">All assets</option>
+                                    <option value="">All Assets</option>
                                     @foreach ($filterAssets ?? [] as $asset)
                                         <option value="{{ $asset->id }}" @selected((int) ($assetIdFilter ?? 0) === (int) $asset->id)>{{ $asset->name }}</option>
                                     @endforeach
@@ -273,7 +273,7 @@
                         @endisset
                         <label class="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
                             <input type="checkbox" name="receivable" value="1" @checked(! empty($receivableOnly)) class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
-                            Unpaid invoices only
+                            Unpaid Invoices Only
                         </label>
                         <label class="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
                             <input type="checkbox" name="overdue" value="1" @checked(! empty($overdueOnly)) class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
@@ -373,13 +373,13 @@
                                         <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800">
                                             <x-lucide-file-text class="h-6 w-6 text-gray-400" aria-hidden="true" />
                                         </div>
-                                        <p class="text-sm font-semibold text-gray-900 dark:text-white">No invoices found</p>
+                                        <p class="text-sm font-semibold text-gray-900 dark:text-white">No Invoices Found</p>
                                         <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Try clearing filters{{ isset($businessEntity) ? ' or create a new invoice' : '' }}.</p>
                                         @isset($businessEntity)
                                             @unless ($businessEntity->isClosed() || $businessEntity->isInactive() || $businessEntity->isTenancyContactOnly())
                                                 <a href="{{ route('business-entities.invoices.create', $businessEntity) }}" class="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-500">
                                                     <x-lucide-plus class="h-3.5 w-3.5" aria-hidden="true" />
-                                                    New invoice
+                                                    New Invoice
                                                 </a>
                                             @endunless
                                         @endisset

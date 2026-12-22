@@ -99,10 +99,10 @@ it('renders the edit form for a draft invoice', function () {
         ->assertSee('Yes — 10% inclusive', false)
         ->assertSee('>Account</div>', false)
         ->assertDontSee('Income account', false)
-        ->assertSee('Save &amp; post', false)
+        ->assertSee('Save &amp; Post', false)
         ->assertDontSee('GST basis', false)
         ->assertDontSee('Include ended leases', false)
-        ->assertSee('Attach file', false);
+        ->assertSee('Attach Files', false);
 });
 
 it('updates a draft invoice with exclusive gst, asset, lease, and notes', function () {

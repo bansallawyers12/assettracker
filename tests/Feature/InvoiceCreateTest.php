@@ -84,7 +84,7 @@ it('pre-fills create form with suggested number, line accounts, and due date', f
         ->assertDontSee('GST basis', false)
         ->assertDontSee('Pick from tenants', false)
         ->assertDontSee('Line total', false)
-        ->assertSee('Attach file', false)
+        ->assertSee('Attach Files', false)
         ->assertSee('enctype="multipart/form-data"', false)
         ->assertSee(now()->addDays(Invoice::PAYMENT_TERMS_DAYS)->toDateString(), false)
         ->assertSee('\u0022paymentTermsDays\u0022:'.Invoice::PAYMENT_TERMS_DAYS, false);

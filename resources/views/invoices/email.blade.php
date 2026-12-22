@@ -4,7 +4,7 @@
             <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                 {{ $businessEntity->legal_name }}
             </p>
-            <h2 class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Email invoice {{ $invoice->invoice_number }}</h2>
+            <h2 class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Email Invoice {{ $invoice->invoice_number }}</h2>
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">The invoice PDF is always attached.</p>
         </div>
     </x-slot>
@@ -48,7 +48,7 @@
                 </div>
 
                 <fieldset>
-                    <legend class="text-sm font-medium text-gray-700 dark:text-gray-300">Files on this invoice</legend>
+                    <legend class="text-sm font-medium text-gray-700 dark:text-gray-300">Files on This Invoice</legend>
                     <input type="hidden" name="files_reviewed" value="1">
                     @if ($files->isEmpty())
                         <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">No extra files are stored on this invoice.</p>
@@ -76,7 +76,7 @@
                     <a href="{{ route('business-entities.invoices.show', array_merge([$businessEntity, $invoice], $invoiceReturnQuery ?? [])) }}" class="text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white">Cancel</a>
                     <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
                         <x-lucide-mail class="h-4 w-4" aria-hidden="true" />
-                        Send invoice
+                        Send Invoice
                     </button>
                 </div>
             </form>

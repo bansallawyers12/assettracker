@@ -28,13 +28,13 @@ it('shows a tax rate on each line when mixed GST is selected', function () {
         ->get(route('business-entities.invoices.create', $entity))
         ->assertSuccessful()
         ->assertSee('Mixed rates — tax per line', false)
-        ->assertSee('Tax rate', false)
+        ->assertSee('Tax Rate', false)
         ->assertSee('GST 10% On Income', false)
         ->assertSee('GST 10% On Expense', false)
         ->assertSee('GST on Income', false)
         ->assertSee('GST on Expenses', false)
         ->assertSee('GST Free', false)
-        ->assertSee('Tax amount', false)
+        ->assertSee('Tax Amount', false)
         ->assertDontSee('Invoice TOTAL GST', false);
 });
 

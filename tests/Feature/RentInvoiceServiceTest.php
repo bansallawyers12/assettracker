@@ -251,7 +251,7 @@ it('previews a rent invoice batch then creates the drafts', function () {
         ->assertSee('August 2025')
         ->assertSee('$1,100.00')
         ->assertSee('$55.00')
-        ->assertSee('Create drafts');
+        ->assertSee('Create Drafts');
 
     $this->actingAs($user)
         ->post(route('business-entities.rent-invoices.generate-all', $entity), [

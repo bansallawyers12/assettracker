@@ -97,7 +97,7 @@ it('filters overdue unpaid invoices and shows header counts', function () {
     $this->actingAs($user)
         ->get(route('invoices.index'))
         ->assertSuccessful()
-        ->assertSee('Unpaid invoices', false)
+        ->assertSee('Unpaid Invoices', false)
         ->assertSee('2 unpaid', false)
         ->assertSee('1 overdue', false);
 
@@ -256,7 +256,7 @@ it('links to the lease when the tenant has no email', function () {
     $this->actingAs($user)
         ->get(route('business-entities.invoices.show', [$entity, $invoice]))
         ->assertSuccessful()
-        ->assertSee('Edit lease', false)
+        ->assertSee('Edit Lease', false)
         ->assertSee($leaseEditUrl, false);
 });
 

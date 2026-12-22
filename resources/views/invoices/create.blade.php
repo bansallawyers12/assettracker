@@ -18,19 +18,19 @@
                     </span>
                 </div>
                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                    One-off invoice. For recurring rent, use Rent invoices.
+                    One-off invoice. For recurring rent, use Rent Invoices.
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 <a href="{{ route('business-entities.invoices.index', $businessEntity) }}"
                    class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 shadow-2xs hover:bg-gray-50 hover:text-gray-900 transition-colors dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
                     <x-lucide-list class="h-4 w-4" aria-hidden="true" />
-                    All invoices
+                    All Invoices
                 </a>
                 <a href="{{ route('business-entities.rent-invoices.index', $businessEntity) }}"
                    class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-3.5 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-100 transition-colors dark:bg-indigo-950/40 dark:text-indigo-200 dark:hover:bg-indigo-900/50">
                     <x-lucide-calendar-clock class="h-4 w-4" aria-hidden="true" />
-                    Rent invoices
+                    Rent Invoices
                 </a>
             </div>
         </div>

@@ -3,7 +3,7 @@
     <div class="w-full">
         <div class="flex justify-between items-center mb-6">
             <div>
-                <h1 class="text-3xl font-bold text-gray-900">Preview rent invoices</h1>
+                <h1 class="text-3xl font-bold text-gray-900">Preview Rent Invoices</h1>
                 <p class="text-gray-600 mt-2">{{ $businessEntity->legal_name }}</p>
                 <p class="text-sm text-gray-500 mt-1">
                     {{ $batch['from']->format('F Y') }} – {{ $batch['to']->format('F Y') }}
@@ -50,7 +50,7 @@
                                     <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Invoice</th>
                                     @if ($batch['commission_percent'])
                                         <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Commission</th>
-                                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fee bill</th>
+                                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fee Bill</th>
                                     @endif
                                 </tr>
                             </thead>
@@ -101,7 +101,7 @@
                     <button type="submit"
                             class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-sm"
                             @if ($createInvoices === 0 && $createFees === 0) disabled @endif>
-                        Create drafts
+                        Create Drafts
                     </button>
                 </form>
             </div>

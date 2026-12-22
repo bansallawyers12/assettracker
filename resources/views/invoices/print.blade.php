@@ -239,7 +239,7 @@
         <p>Print this page and choose <strong>Save as PDF</strong> to download a PDF copy.</p>
         <div class="toolbar-actions">
             <button type="button" class="btn" onclick="window.print()">Print / Save as PDF</button>
-            <a class="btn btn-secondary" href="{{ route('business-entities.invoices.show', [$businessEntity, $invoice]) }}">Back to invoice</a>
+            <a class="btn btn-secondary" href="{{ route('business-entities.invoices.show', [$businessEntity, $invoice]) }}">Back to Invoice</a>
         </div>
     </div>
     @endunless
@@ -275,7 +275,7 @@
         <table class="layout parties">
             <tr>
                 <td class="bill-to">
-                    <span class="label">Bill to</span>
+                    <span class="label">Bill To</span>
                     <div class="name">{{ $invoice->customer_name ?: '—' }}</div>
                     @include('invoices.partials.customer-abn', ['invoice' => $invoice, 'variant' => 'print'])
                     @if ($invoice->lease?->tenant?->email)

@@ -25,11 +25,11 @@
 
         @if ($asset->leases->count() > 0)
             <div class="bg-white dark:bg-gray-900 rounded-lg p-4 shadow-xs border border-gray-100 dark:border-gray-700">
-                <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">Create rent invoice</h4>
+                <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">Create Rent Invoice</h4>
                 <form method="POST" action="{{ route('assets.invoices.store-for-lease', [$businessEntity, $asset]) }}" class="flex flex-col lg:flex-row lg:flex-wrap lg:items-end gap-3">
                     @csrf
                     <div class="flex-1 min-w-[200px]">
-                        <label for="invoice_lease_id" class="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">Lease / tenant</label>
+                        <label for="invoice_lease_id" class="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">Lease / Tenant</label>
                         <select name="lease_id" id="invoice_lease_id" required class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white text-sm shadow-xs focus:ring-indigo-500 focus:border-indigo-500">
                             @foreach ($asset->leases as $lease)
                                 <option value="{{ $lease->id }}">{{ $lease->tenant?->name ?? 'Lease #'.$lease->id }} — ${{ number_format($lease->rental_amount, 2) }} {{ $lease->payment_frequency }}</option>
@@ -37,11 +37,11 @@
                         </select>
                     </div>
                     <div class="w-full sm:w-auto">
-                        <label for="invoice_date" class="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">Billing date</label>
+                        <label for="invoice_date" class="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">Billing Date</label>
                         <x-date-input  name="invoice_date" id="invoice_date" value="{{ now()->format('Y-m-d') }}" class="rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white text-sm shadow-xs focus:ring-indigo-500 focus:border-indigo-500" />
                     </div>
                     <button type="submit" class="inline-flex items-center justify-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg shadow-xs transition-colors">
-                        Generate invoice
+                        Generate Invoice
                     </button>
                 </form>
                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Uses the same rules as entity rent invoices. One invoice per lease per calendar month.</p>
@@ -54,11 +54,11 @@
 
         <div class="bg-white dark:bg-gray-900 rounded-lg shadow-xs border border-gray-100 dark:border-gray-700 overflow-hidden">
             <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-700 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">Invoice history</h4>
+                <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">Invoice History</h4>
                 @isset($businessEntity)
                     <a href="{{ route('business-entities.invoices.index', [$businessEntity, 'asset_id' => $asset->id, 'receivable' => 1]) }}"
                        class="text-xs font-medium text-amber-700 dark:text-amber-400 hover:underline">
-                        View unpaid invoices for this asset
+                        View Unpaid Invoices for This Asset
                     </a>
                 @endisset
             </div>
@@ -103,10 +103,10 @@
                                         <div class="flex flex-col gap-2">
                                             <a href="{{ route('business-entities.invoices.show', [$businessEntity, $inv]) }}" class="text-indigo-600 dark:text-indigo-400 hover:underline text-xs font-medium">View</a>
                                             @unless ($businessEntity->isTenancyContactOnly())
-                                                <a href="{{ route('business-entities.invoices.email', [$businessEntity, $inv]) }}" class="text-xs text-indigo-700 dark:text-indigo-300 hover:underline font-medium">Email invoice</a>
+                                                <a href="{{ route('business-entities.invoices.email', [$businessEntity, $inv]) }}" class="text-xs text-indigo-700 dark:text-indigo-300 hover:underline font-medium">Email Invoice</a>
                                             @endunless
                                             @if (in_array($inv->status, ['approved', 'partial'], true))
-                                                <a href="{{ route('business-entities.invoices.show', [$businessEntity, $inv]) }}" class="text-xs text-emerald-700 dark:text-emerald-400 hover:underline font-medium">Record payment</a>
+                                                <a href="{{ route('business-entities.invoices.show', [$businessEntity, $inv]) }}" class="text-xs text-emerald-700 dark:text-emerald-400 hover:underline font-medium">Record Payment</a>
                                                 @if ($inv->lease?->tenant?->email)
                                                     <form method="POST" action="{{ route('business-entities.invoices.remind', [$businessEntity, $inv]) }}"
                                                           data-confirm
@@ -114,7 +114,7 @@
                                                           data-confirm-message="Send payment reminder email to {{ $inv->lease->tenant->email }}?"
                                                           data-confirm-button="Send reminder">
                                                         @csrf
-                                                        <button type="submit" class="text-xs text-amber-700 dark:text-amber-400 hover:underline font-medium">Send reminder</button>
+                                                        <button type="submit" class="text-xs text-amber-700 dark:text-amber-400 hover:underline font-medium">Send Reminder</button>
                                                     </form>
                                                 @endif
                                             @endif

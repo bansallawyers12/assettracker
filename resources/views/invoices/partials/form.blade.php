@@ -135,9 +135,9 @@
             <x-lucide-info class="h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400 mt-0.5" />
             <div class="text-xs leading-relaxed">
                 For recurring monthly rent, prefer
-                <a href="{{ route('business-entities.rent-invoices.index', $businessEntity) }}" class="font-semibold underline hover:no-underline">Rent invoices</a>
+                <a href="{{ route('business-entities.rent-invoices.index', $businessEntity) }}" class="font-semibold underline hover:no-underline">Rent Invoices</a>
                 so amounts and lease links are generated automatically. Use this form for one-off invoices.
-                Rent invoices follow the lease GST setting (10% inclusive when GST applies, or GST not applicable).
+                Rent Invoices follow the lease GST setting (10% inclusive when GST applies, or GST not applicable).
             </div>
         </div>
     @endunless
@@ -193,7 +193,7 @@
 
                         <div>
                             <label class="mb-1.5 flex items-center justify-between text-xs font-medium text-gray-700 dark:text-gray-300">
-                                <span>Lease / tenant</span>
+                                <span>Lease / Tenant</span>
                                 <span class="text-[11px] text-gray-400 font-normal">Optional</span>
                             </label>
                             <select x-model="leaseId" @change="onLeaseChange()" class="{{ $fieldClass }}">
@@ -234,14 +234,14 @@
                         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div>
                                 <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
-                                    Issue date <span class="text-rose-500">*</span>
+                                    Issue Date <span class="text-rose-500">*</span>
                                 </label>
                                 <x-date-input name="issue_date" value="{{ $issueDate }}" data-invoice-issue-date
                                               class="{{ $fieldClass }}" required />
                             </div>
                             <div>
                                 <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
-                                    Due date
+                                    Due Date
                                 </label>
                                 <x-date-input name="due_date" value="{{ $defaultDueDate }}" data-invoice-due-date
                                               class="{{ $fieldClass }}" />
@@ -250,7 +250,7 @@
 
                         <div class="pt-1">
                             <label class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">
-                                GST treatment
+                                GST Treatment
                             </label>
                             <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                 <label class="relative flex cursor-pointer items-start gap-2.5 rounded-xl border p-2.5 transition-all duration-150"
@@ -308,7 +308,7 @@
                 <div class="flex items-center justify-between gap-3 mb-4">
                     <div class="flex items-center gap-2">
                         <x-lucide-list class="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                        <h3 class="text-sm font-bold text-gray-900 dark:text-white">Line items</h3>
+                        <h3 class="text-sm font-bold text-gray-900 dark:text-white">Line Items</h3>
                         <span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
                             <span x-text="lines.length"></span> <span x-text="lines.length === 1 ? 'item' : 'items'"></span>
                         </span>
@@ -316,7 +316,7 @@
                     <button type="button" @click="addLine()"
                             class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-2xs hover:bg-gray-50 hover:text-indigo-600 hover:border-indigo-300 transition-colors dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
                         <x-lucide-plus class="h-3.5 w-3.5" aria-hidden="true" />
-                        Add line
+                        Add Line
                     </button>
                 </div>
 
@@ -324,8 +324,8 @@
                 <div class="hidden md:grid md:grid-cols-12 gap-3 mb-2 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-gray-500 bg-gray-50/80 rounded-lg dark:bg-gray-800/50 dark:text-gray-400 border border-gray-100 dark:border-gray-800">
                     <div :class="gstMode === 'manual' ? 'md:col-span-3' : 'md:col-span-5'">Description</div>
                     <div class="md:col-span-2" x-text="unitPriceLabel"></div>
-                    <div class="md:col-span-2" x-show="gstMode === 'manual'" x-cloak>Tax rate</div>
-                    <div class="md:col-span-1 text-right" x-show="gstMode === 'manual'" x-cloak>Tax amount</div>
+                    <div class="md:col-span-2" x-show="gstMode === 'manual'" x-cloak>Tax Rate</div>
+                    <div class="md:col-span-1 text-right" x-show="gstMode === 'manual'" x-cloak>Tax Amount</div>
                     <div :class="gstMode === 'manual' ? 'md:col-span-3' : 'md:col-span-4'">Account</div>
                     <div class="md:col-span-1"></div>
                 </div>
@@ -354,12 +354,12 @@
 
                             {{-- Tax Rate (manual only) --}}
                             <div class="md:col-span-2" x-show="gstMode === 'manual'" x-cloak>
-                                <label class="mb-1 block text-xs font-medium text-gray-500 md:hidden">Tax rate</label>
+                                <label class="mb-1 block text-xs font-medium text-gray-500 md:hidden">Tax Rate</label>
                                 <select :name="'lines[' + index + '][tax_code]'" x-model="line.tax_code"
                                         @change="line.tax_manual = true"
                                         :disabled="gstMode !== 'manual'" :required="gstMode === 'manual'"
                                         class="{{ $fieldClass }}">
-                                    <option value="">Select tax</option>
+                                    <option value="">Select Tax</option>
                                     <option value="gst_income">GST 10% On Income</option>
                                     <option value="gst_expense">GST 10% On Expense</option>
                                     <option value="free">GST Free</option>
@@ -368,7 +368,7 @@
 
                             {{-- Tax Amount (manual only) --}}
                             <div class="md:col-span-1" x-show="gstMode === 'manual'" x-cloak>
-                                <label class="mb-1 block text-xs font-medium text-gray-500 md:hidden">Tax amount</label>
+                                <label class="mb-1 block text-xs font-medium text-gray-500 md:hidden">Tax Amount</label>
                                 <div class="flex items-center md:justify-end py-2 px-1">
                                     <span class="font-mono text-sm font-semibold tabular-nums text-gray-900 dark:text-white" x-text="formatMoney(lineAmounts(line).gst)"></span>
                                 </div>
@@ -421,7 +421,7 @@
                             @endif
                             <div class="mt-3">
                                 <p class="mb-2 text-xs font-medium text-gray-600 dark:text-gray-400">
-                                    {{ $isEdit ? 'Attach files or add more' : 'Attach files' }}
+                                    {{ $isEdit ? 'Attach Files or Add More' : 'Attach Files' }}
                                 </p>
                                 @include('invoices.partials.attachment-dropzone')
                                 @error('attachments')
@@ -486,12 +486,12 @@
                     <button type="submit" name="save_and_post" value="0"
                             class="inline-flex items-center gap-1.5 rounded-lg border border-indigo-600 bg-white px-4 py-2 text-sm font-semibold text-indigo-600 shadow-2xs hover:bg-indigo-50 hover:border-indigo-700 transition-colors dark:border-indigo-500 dark:bg-gray-800 dark:text-indigo-400 dark:hover:bg-indigo-950/40">
                         <x-lucide-save class="h-4 w-4" aria-hidden="true" />
-                        Save draft
+                        Save Draft
                     </button>
                     <button type="submit" name="save_and_post" value="1"
                             class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-emerald-500 transition-colors focus:ring-2 focus:ring-emerald-500/20">
                         <x-lucide-book-check class="h-4 w-4" aria-hidden="true" />
-                        Save &amp; post
+                        Save &amp; Post
                     </button>
                 </div>
             </div>

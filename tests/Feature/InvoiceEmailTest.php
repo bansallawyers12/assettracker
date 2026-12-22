@@ -354,7 +354,7 @@ it('stores a sent mail row and shows when the invoice was emailed', function () 
         ->get(route('business-entities.invoices.show', [$entity, $invoice]))
         ->assertSuccessful()
         ->assertSee('Invoice emailed', false)
-        ->assertSee('Email invoice', false);
+        ->assertSee('Email Invoice', false);
 
     $this->actingAs($user)
         ->get(route('business-entities.invoices.index', $entity))
@@ -364,7 +364,7 @@ it('stores a sent mail row and shows when the invoice was emailed', function () 
     $this->actingAs($user)
         ->get(route('business-entities.assets.show', [$entity, $asset]))
         ->assertSuccessful()
-        ->assertSee('Email invoice', false);
+        ->assertSee('Email Invoice', false);
 });
 
 it('leaves the reminder route as a chase note', function () {

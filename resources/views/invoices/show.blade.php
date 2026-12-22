@@ -49,7 +49,7 @@
                         </span>
                     @else
                         <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-900">
-                            Not posted
+                            Not Posted
                         </span>
                     @endif
                 </div>
@@ -71,12 +71,12 @@
                     <a href="{{ route('business-entities.assets.show', [$businessEntity->id, $invoice->asset_id]) }}#tab_invoices"
                        class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 shadow-xs hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
                         <x-lucide-arrow-left class="h-4 w-4" aria-hidden="true" />
-                        Back to asset
+                        Back to Asset
                     </a>
                 @endif
                 <a href="{{ $allInvoicesUrl }}"
                    class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 shadow-xs hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
-                    All invoices
+                    All Invoices
                 </a>
                 <a href="{{ route('business-entities.invoices.download', [$businessEntity, $invoice]) }}"
                    target="_blank"
@@ -89,7 +89,7 @@
                     <a href="{{ route('business-entities.invoices.email', $invoiceShowParams) }}"
                        class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 shadow-xs hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
                         <x-lucide-mail class="h-4 w-4" aria-hidden="true" />
-                        Email invoice
+                        Email Invoice
                     </a>
                 @endunless
                 @if (!$invoice->is_posted)
@@ -97,7 +97,7 @@
                         @csrf
                         <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-emerald-500">
                             <x-lucide-book-check class="h-4 w-4" aria-hidden="true" />
-                            Post to ledger
+                            Post to Ledger
                         </button>
                     </form>
                 @elseif (! $invoice->hasPaymentAllocations() && ! $invoice->payment_transaction_id)
@@ -134,7 +134,7 @@
                 <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
                     <div class="lg:col-span-4 space-y-4">
                         <div>
-                            <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Bill to</p>
+                            <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Bill To</p>
                             <p class="mt-1 text-lg font-semibold text-gray-900 dark:text-white">{{ $invoice->customer_name ?: '—' }}</p>
                             @include('invoices.partials.customer-abn', ['invoice' => $invoice, 'variant' => 'show'])
                             @if ($invoice->lease?->tenant?->email)
@@ -160,17 +160,17 @@
 
                     <div class="lg:col-span-4 grid grid-cols-2 gap-4 sm:grid-cols-2">
                         <div class="rounded-lg border border-gray-200/80 bg-white/80 px-3.5 py-3 dark:border-gray-700 dark:bg-gray-800/60">
-                            <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Issue date</p>
+                            <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Issue Date</p>
                             <p class="mt-1 text-sm font-semibold text-gray-900 dark:text-white">{{ $invoice->issue_date->format('d/m/Y') }}</p>
                         </div>
                         <div class="rounded-lg border border-gray-200/80 bg-white/80 px-3.5 py-3 dark:border-gray-700 dark:bg-gray-800/60">
-                            <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Due date</p>
+                            <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Due Date</p>
                             <p class="mt-1 text-sm font-semibold {{ $isOverdue ? 'text-rose-600 dark:text-rose-400' : 'text-gray-900 dark:text-white' }}">
                                 {{ $invoice->due_date ? $invoice->due_date->format('d/m/Y') : '—' }}
                             </p>
                         </div>
                         <div class="col-span-2 rounded-lg border border-gray-200/80 bg-white/80 px-3.5 py-3 dark:border-gray-700 dark:bg-gray-800/60">
-                            <p class="text-xs font-medium text-gray-500 dark:text-gray-400">GST basis</p>
+                            <p class="text-xs font-medium text-gray-500 dark:text-gray-400">GST Basis</p>
                             <p class="mt-1 text-sm font-medium text-gray-900 dark:text-white">{{ $gstBasisLabel }}</p>
                         </div>
                     </div>
@@ -178,7 +178,7 @@
                     <div class="lg:col-span-4">
                         <div class="rounded-xl border border-indigo-200 bg-white p-5 shadow-xs dark:border-indigo-900/60 dark:bg-gray-800/80">
                             <p class="text-xs font-semibold uppercase tracking-wide text-indigo-600 dark:text-indigo-300">
-                                {{ $invoice->status === 'paid' ? 'Amount paid' : 'Amount due' }}
+                                {{ $invoice->status === 'paid' ? 'Amount Paid' : 'Amount Due' }}
                             </p>
                             <p class="mt-2 text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
                                 ${{ number_format($invoice->status === 'paid' ? (float) $invoice->total_amount : $amountDue, 2) }}
@@ -186,12 +186,12 @@
                             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $invoice->currency }}</p>
                             <dl class="mt-4 space-y-1.5 border-t border-gray-100 pt-3 text-sm dark:border-gray-700">
                                 <div class="flex justify-between gap-3">
-                                    <dt class="text-gray-500 dark:text-gray-400">Invoice total</dt>
+                                    <dt class="text-gray-500 dark:text-gray-400">Invoice Total</dt>
                                     <dd class="font-medium text-gray-900 dark:text-white">${{ number_format($invoice->total_amount, 2) }}</dd>
                                 </div>
                                 @if ($amountPaid > 0)
                                     <div class="flex justify-between gap-3">
-                                        <dt class="text-gray-500 dark:text-gray-400">Paid to date</dt>
+                                        <dt class="text-gray-500 dark:text-gray-400">Paid to Date</dt>
                                         <dd class="font-medium text-emerald-700 dark:text-emerald-300">${{ number_format($amountPaid, 2) }}</dd>
                                     </div>
                                 @endif
@@ -218,7 +218,7 @@
                     <div class="flex flex-col gap-3">
                         <div>
                             <h3 class="text-sm font-semibold text-emerald-900 dark:text-emerald-200">
-                                {{ $invoice->status === 'paid' ? 'Payment recorded' : 'Payments received' }}
+                                {{ $invoice->status === 'paid' ? 'Payment Recorded' : 'Payments Received' }}
                             </h3>
                             @if ($invoice->status === 'paid' && $invoice->paid_at)
                                 <p class="mt-1 text-sm text-emerald-800 dark:text-emerald-300">
@@ -277,7 +277,7 @@
 
             <div class="px-6 py-5">
                 <div class="mb-3 flex items-center justify-between gap-3">
-                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Line items</h3>
+                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Line Items</h3>
                     <p class="text-xs text-gray-500 dark:text-gray-400">{{ $invoice->lines->count() }} {{ \Illuminate\Support\Str::plural('line', $invoice->lines->count()) }}</p>
                 </div>
                 <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
@@ -343,7 +343,7 @@
                 <div class="border-t border-gray-200 bg-gray-50 px-6 py-6 dark:border-gray-800 dark:bg-gray-800/40">
                     <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
                         <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-700 dark:bg-gray-900">
-                            <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Record payment</h3>
+                            <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Record Payment</h3>
                             <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
                                 Clears Accounts Receivable for the amount paid (does not re-book revenue). Partial payments leave the invoice open until the balance is zero. Use <span class="font-medium">Director funds (loan 2500)</span> when the customer paid the director (or the director settled it) and money did not enter the entity bank — that clears AR against Director / Entity Loan, not Bank/Cash.
                             </p>
@@ -379,15 +379,15 @@
                                     @error('amount') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                                 </div>
                                 <div>
-                                    <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Paid date <span class="text-red-500">*</span></label>
+                                    <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Paid Date <span class="text-red-500">*</span></label>
                                     <x-date-input name="paid_at" value="{{ old('paid_at', now()->format('Y-m-d')) }}" required class="w-full rounded-lg border-gray-300 text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white" />
                                     @error('paid_at') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                                 </div>
                                 <div>
-                                    <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Paid via <span class="text-red-500">*</span></label>
+                                    <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Paid Via <span class="text-red-500">*</span></label>
                                     <select name="payment_channel" id="invoice_payment_channel" required class="w-full rounded-lg border-gray-300 text-sm shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-white">
                                         <option value="{{ \App\Models\Transaction::PAYMENT_CHANNEL_BANK_ACCOUNT }}" @selected($isBankChannel) @disabled(! $hasPaymentBanks)>
-                                            Bank account
+                                            Bank Account
                                         </option>
                                         <option value="{{ \App\Models\Transaction::PAYMENT_CHANNEL_DIRECTOR_FUNDS }}" @selected(! $isBankChannel)>
                                             Director funds (loan 2500, no bank)
@@ -400,7 +400,7 @@
                                 </div>
                                 <div id="invoice_payment_bank_fields" class="space-y-3" @if(! $isBankChannel) style="display: none" @endif>
                                     <div>
-                                        <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Bank account <span class="text-red-500">*</span></label>
+                                        <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Bank Account <span class="text-red-500">*</span></label>
                                         <select name="bank_account_id" id="invoice_payment_bank_account_id"
                                                 class="w-full rounded-lg border-gray-300 text-sm shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-white"
                                                 @disabled(! $isBankChannel)
@@ -421,7 +421,7 @@
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Payment receipt <span class="font-normal text-gray-400">(optional)</span></label>
+                                    <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Payment Receipt <span class="font-normal text-gray-400">(optional)</span></label>
                                     @include('partials.attachment-dropzone', [
                                         'inputName' => 'payment_document',
                                         'inputId' => 'invoice-payment-document',
@@ -433,11 +433,11 @@
                                     @error('payment_document') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                                 </div>
                                 <div>
-                                    <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Receipt name</label>
+                                    <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Receipt Name</label>
                                     <input type="text" name="payment_document_name" value="{{ old('payment_document_name') }}" placeholder="e.g. Bank transfer confirmation" class="w-full rounded-lg border-gray-300 text-sm shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-white" />
                                 </div>
                                 <div>
-                                    <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Payment method</label>
+                                    <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Payment Method</label>
                                     <select name="payment_method" class="w-full rounded-lg border-gray-300 text-sm shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-white">
                                         <option value="">Select method…</option>
                                         @foreach (\App\Models\Transaction::$paymentMethods as $val => $lbl)
@@ -452,7 +452,7 @@
                                     @error('payment_reference') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                                 </div>
                                 <div id="invoice_payment_statement_fields" @if(! $isBankChannel) style="display: none" @endif>
-                                    <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Match statement line <span class="font-normal text-gray-400">(optional)</span></label>
+                                    <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">Match Statement Line <span class="font-normal text-gray-400">(optional)</span></label>
                                     <select name="bank_statement_entry_id" id="invoice_payment_statement_entry_id"
                                             class="w-full rounded-lg border-gray-300 text-sm shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-white"
                                             @disabled(! $isBankChannel)>
@@ -476,7 +476,7 @@
                                     </select>
                                     @error('bank_statement_entry_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                                 </div>
-                                <button type="submit" class="inline-flex w-full justify-center rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-500 sm:w-auto">Record payment</button>
+                                <button type="submit" class="inline-flex w-full justify-center rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-500 sm:w-auto">Record Payment</button>
                             </form>
                             <script>
                                 document.addEventListener('DOMContentLoaded', function () {
@@ -570,7 +570,7 @@
                             </script>
                         </div>
                         <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-700 dark:bg-gray-900">
-                            <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Follow up</h3>
+                            <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Follow Up</h3>
                             @if ($invoice->lease?->tenant?->email)
                                 <form method="POST" action="{{ route('business-entities.invoices.remind', [$businessEntity, $invoice]) }}" class="mt-3"
                                       data-confirm
@@ -584,14 +584,14 @@
                                     @endif
                                     <button type="submit" class="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-600">
                                         <x-lucide-mail class="h-4 w-4" aria-hidden="true" />
-                                        Send reminder email
+                                        Send Reminder Email
                                     </button>
                                 </form>
                             @else
                                 <p class="mt-3 text-sm text-gray-500 dark:text-gray-400">
                                     Add a tenant email on the lease to send reminders.
                                     @if ($leaseEditUrl)
-                                        <a href="{{ $leaseEditUrl }}" class="font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">Edit lease</a>
+                                        <a href="{{ $leaseEditUrl }}" class="font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">Edit Lease</a>
                                     @endif
                                 </p>
                             @endif

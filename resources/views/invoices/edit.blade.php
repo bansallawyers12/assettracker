@@ -25,12 +25,12 @@
                 <a href="{{ route('business-entities.invoices.show', [$businessEntity, $invoice]) }}"
                    class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 shadow-2xs hover:bg-gray-50 hover:text-gray-900 transition-colors dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
                     <x-lucide-arrow-left class="h-4 w-4" aria-hidden="true" />
-                    Back to invoice
+                    Back to Invoice
                 </a>
                 <a href="{{ route('business-entities.invoices.index', $businessEntity) }}"
                    class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 shadow-2xs hover:bg-gray-50 hover:text-gray-900 transition-colors dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
                     <x-lucide-list class="h-4 w-4" aria-hidden="true" />
-                    All invoices
+                    All Invoices
                 </a>
             </div>
         </div>
