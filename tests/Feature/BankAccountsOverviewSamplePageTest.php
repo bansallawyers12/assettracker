@@ -129,5 +129,6 @@ it('renders the sample overview for an authenticated user when local', function 
         ->assertSee('Westpac Business One')
         ->assertSee('Bank entries are more than 3 months old')
         ->assertSee('View holder')
-        ->assertSee('All holders');
+        ->assertSee('All holders')
+        ->assertSee('Bank overview');
 });
