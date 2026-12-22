@@ -2,7 +2,6 @@
 
 namespace App\Support;
 
-use App\Models\BusinessEntity;
 use App\Models\Invoice;
 use App\Models\Lease;
 use Carbon\CarbonInterface;
@@ -40,17 +39,6 @@ class InvoiceDocument
         $formatted = number_format(abs($value), 2);
 
         return ($value < 0 ? '-$' : '$').$formatted;
-    }
-
-    public static function contactPhone(BusinessEntity $businessEntity): ?string
-    {
-        if ($businessEntity->phoneNumberIsPlaceholder()) {
-            return null;
-        }
-
-        $phone = trim((string) $businessEntity->phone_number);
-
-        return $phone !== '' ? $phone : null;
     }
 
     public static function propertyLabel(Invoice $invoice): ?string

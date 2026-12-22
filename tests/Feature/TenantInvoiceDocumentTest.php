@@ -28,7 +28,7 @@ function tenantInvoiceDocumentFixture(array $entityOverrides = [], array $invoic
         'status' => 'Active',
         'registered_address' => '1 Test Street, Pakenham VIC 3810',
         'registered_email' => 'owner@example.test',
-        'phone_number' => '0000000000',
+        'phone_number' => '0400111222',
         'abn' => '51824753556',
         'gst_registered' => true,
     ], $entityOverrides));
@@ -96,8 +96,10 @@ it('prints a residential rent invoice without tax-invoice internals', function (
         ->assertSee('$2,740.00', false)
         ->assertSee('01/11/2026 to 30/11/2026', false)
         ->assertSee('40 Stockmans Cct, Pakenham, VIC 3810', false)
-        ->assertSee('Printed', false)
-        ->assertDontSee('0000000000', false)
+        ->assertDontSee('0400111222', false)
+        ->assertDontSee('Printed', false)
+        ->assertDontSee('Asset Tracker', false)
+        ->assertDontSee('Assettracker', false)
         ->assertDontSee('4100', false)
         ->assertDontSee('Approved', false)
         ->assertDontSee('GST on Income', false)

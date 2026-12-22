@@ -222,11 +222,6 @@
             margin: 0;
             white-space: pre-wrap;
         }
-        .footer {
-            margin-top: 2rem;
-            font-size: 11px;
-            color: #666;
-        }
         @media print {
             body { background: #fff; }
             .toolbar { display: none !important; }
@@ -266,13 +261,8 @@
                     @if ($businessEntity->abn)
                         <p>ABN {{ \App\Models\BusinessEntity::formatAbn($businessEntity->abn) }}</p>
                     @endif
-                    @php($contactPhone = \App\Support\InvoiceDocument::contactPhone($businessEntity))
-                    @if ($businessEntity->registered_email || $contactPhone)
-                        <p>
-                            @if ($businessEntity->registered_email){{ $businessEntity->registered_email }}@endif
-                            @if ($businessEntity->registered_email && $contactPhone) · @endif
-                            @if ($contactPhone){{ $contactPhone }}@endif
-                        </p>
+                    @if ($businessEntity->registered_email)
+                        <p>{{ $businessEntity->registered_email }}</p>
                     @endif
                 </td>
                 <td class="meta" width="42%" align="right">
@@ -386,10 +376,6 @@
                 <p>{{ $invoice->notes }}</p>
             </div>
         @endif
-
-        <footer class="footer">
-            Printed {{ now()->format('d/m/Y') }}
-        </footer>
         </article>
     </div>
 </body>
