@@ -37,6 +37,18 @@ class Asset extends Model
         'Suite',
     ];
 
+    /**
+     * Commercial premises where rent is typically a taxable GST supply.
+     *
+     * @var list<string>
+     */
+    public const COMMERCIAL_RENT_GST_ASSET_TYPES = [
+        'Warehouse',
+        'Office',
+        'Shop',
+        'Suite',
+    ];
+
     public const DUE_DATE_REMINDERS = [
         ['label' => 'Registration', 'field' => 'registration_due_date', 'color' => 'red', 'finalize_type' => 'registration'],
         ['label' => 'Insurance', 'field' => 'insurance_due_date', 'color' => 'orange', 'finalize_type' => 'insurance'],
@@ -135,6 +147,11 @@ class Asset extends Model
     public function isPropertyType(): bool
     {
         return in_array($this->asset_type, self::PROPERTY_ASSET_TYPES, true);
+    }
+
+    public function defaultLeaseGstApplicable(): bool
+    {
+        return in_array($this->asset_type, self::COMMERCIAL_RENT_GST_ASSET_TYPES, true);
     }
 
     public function businessEntity()

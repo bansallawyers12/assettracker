@@ -170,7 +170,8 @@ it('lays the emailed invoice out in columns', function () {
     expect($html)->toContain('class="layout header"')
         ->and($html)->toContain('class="layout parties"')
         ->and($html)->toContain('<table class="totals"')
-        ->and($html)->toContain('>Subtotal</td>')
+        ->and($html)->toContain('>Total (AUD)</td>')
+        ->and($html)->toContain('Rental invoice')
         ->and($html)->toContain('class="for-pdf"')
         ->and($html)->not->toContain('totals-row');
 });
@@ -221,6 +222,20 @@ it('skips rent invoices that are not approved or not due in two days', function 
     $invoice->update([
         'status' => 'approved',
         'due_date' => '2026-10-03',
+    ]);
+
+    expect(app(UpcomingRentInvoiceMailer::class)->sendDueSoon()['sent'])->toBe(0);
+    Mail::assertNothingSent();
+});
+
+it('does not email a workflow invoice that has a stored send date', function () {
+    Mail::fake();
+    $this->travelTo(Carbon::parse('2026-10-04 08:00:00', 'Australia/Melbourne'));
+    ['invoice' => $invoice] = invoiceEmailFixture();
+    $invoice->update([
+        'status' => 'approved',
+        'due_date' => '2026-10-06',
+        'email_on' => '2026-10-05',
     ]);
 
     expect(app(UpcomingRentInvoiceMailer::class)->sendDueSoon()['sent'])->toBe(0);

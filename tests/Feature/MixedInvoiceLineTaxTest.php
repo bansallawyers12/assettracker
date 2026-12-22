@@ -337,10 +337,11 @@ it('shows income and expense GST separately and still posts one GST total', func
         'forPdf' => true,
     ])->render();
 
-    expect($print)->toContain('GST on Income')
-        ->and($print)->toContain('GST on Expenses')
-        ->and($print)->toContain('100.00')
-        ->and($print)->toContain('10.00');
+    expect($print)->toContain('Tax invoice')
+        ->and($print)->toContain('GST')
+        ->and($print)->toContain('$110.00')
+        ->and($print)->not->toContain('GST on Income')
+        ->and($print)->not->toContain('GST on Expenses');
 
     $journalLines = JournalLine::query()
         ->whereHas('journalEntry', fn ($query) => $query

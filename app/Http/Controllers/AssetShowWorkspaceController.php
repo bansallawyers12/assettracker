@@ -40,14 +40,15 @@ class AssetShowWorkspaceController extends Controller
 
     public function createLeaseForm(BusinessEntity $businessEntity, Asset $asset): JsonResponse
     {
-        $this->authorize('view', $businessEntity);
+        $this->authorize('update', $businessEntity);
+        $this->ensureNotClosed($businessEntity);
         $this->ensureAssetBelongs($businessEntity, $asset);
 
         $tenants = $asset->tenants()->orderBy('name')->get();
         $lease = new Lease([
             'rental_amount' => 0,
             'payment_frequency' => 'Monthly',
-            'gst_applicable' => true,
+            'gst_applicable' => $asset->defaultLeaseGstApplicable(),
             'start_date' => now()->format('Y-m-d'),
         ]);
 
@@ -86,7 +87,8 @@ class AssetShowWorkspaceController extends Controller
 
     public function editLeaseForm(BusinessEntity $businessEntity, Asset $asset, Lease $lease): JsonResponse
     {
-        $this->authorize('view', $businessEntity);
+        $this->authorize('update', $businessEntity);
+        $this->ensureNotClosed($businessEntity);
         $this->ensureAssetBelongs($businessEntity, $asset);
         $this->ensureLeaseBelongs($asset, $lease);
 

@@ -253,7 +253,7 @@ class RentInvoiceController extends Controller
 
         $currentMonth = Carbon::now();
         $rentAmount = $this->rentInvoiceService->calculateRentAmount($lease, $currentMonth);
-        $gstApplicable = (bool) ($lease->gst_applicable ?? true);
+        $gstApplicable = (bool) ($lease->gst_applicable ?? $lease->asset->defaultLeaseGstApplicable());
         if ($gstApplicable) {
             $rentSubtotal = round($rentAmount / 1.10, 2);
             $rentGst = round($rentAmount - $rentSubtotal, 2);

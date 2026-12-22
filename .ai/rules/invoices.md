@@ -6,7 +6,7 @@ paths:
 # Invoices
 
 ## Invoice create/edit UI is simplified
-Manual invoice form shows: issue/due dates, lease picker, customer, GST mode (10% inclusive / 10% exclusive / mixed rates / none), line description + unit price + account (full chart), totals. Hidden defaults: AUD currency, auto invoice number, auto reference from lease, qty=1. Mixed rates keep line prices as cash totals and add a Tax rate (GST 10% On Income, GST 10% On Expense, or GST Free) plus a calculated Tax amount on each line. Changing the account suggests the matching GST option until the user picks a rate. The summary, invoice page, print, and reminder show that GST as two rows that always add back to the stored gst_amount. Do not post those rows to different GST accounts, and do not bring back a single invoice TOTAL GST field, or Currency, a free-form GST %, Asset picker, tenant pick dropdown, Notes, Qty, or Line total columns. Backend still accepts exclusive GST and other fields via POST.
+Manual invoice form shows: issue/due dates, lease picker, customer, GST mode (10% inclusive / 10% exclusive / mixed rates / none), line description + unit price + account (full chart), totals. Hidden defaults: AUD currency, auto invoice number, auto reference from lease, qty=1. Mixed rates keep line prices as cash totals and add a Tax rate (GST 10% On Income, GST 10% On Expense, or GST Free) plus a calculated Tax amount on each line. Changing the account suggests the matching GST option until the user picks a rate. The summary and invoice page show that GST as two rows that always add back to the stored gst_amount. Tenant print and reminder show a single GST total when GST is charged. Do not post those rows to different GST accounts, and do not bring back a single invoice TOTAL GST field, or Currency, a free-form GST %, Asset picker, tenant pick dropdown, Notes, Qty, or Line total columns. Backend still accepts exclusive GST and other fields via POST.
 
 ## Lease picker shows past-expiry leases
 Lease / tenant options include leases with past end_date. end_date is expiry/term, not closed. Do not re-add an end_date filter or "Include ended leases" toggle on this form.
@@ -22,6 +22,9 @@ Line item account column label is Account (not Income account). Options come fro
 
 ## Record Payment supports director funds
 Invoice show Record Payment offers Paid via: Bank account or Director funds (loan 2500, no bank). Director funds clears AR against 2500 (no statement match). Bank path unchanged. Do not hide the form when the entity has no operating bank — default to director funds instead.
+
+## Tenant invoice print is a payment document
+Print/PDF hides chart accounts, workflow status, GST income/expense split, placeholder phones, and the GST column when no GST is charged. Title is Tax invoice only when GST is charged; lease invoices without GST are Rental invoice. Show $, rental period, property address, and Pay To. Lease invoices cannot include negative lines or landlord fees (management, letting, advertising). New residential leases default GST off; commercial Warehouse/Office/Shop/Suite default GST on.
 
 ## Invoice index filters collapse behind a Filters button
 Portfolio and entity invoice lists keep filters hidden by default. Toggle with a Filters control that shows the lucide-filter icon plus the word Filters (badge when active). Expand automatically when any filter query is present. When open, keep Status / Asset / Unpaid Invoices / Apply on one compact horizontal row (wrap on narrow screens). Do not restore a always-visible filter card above the table.

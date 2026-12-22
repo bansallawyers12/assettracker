@@ -207,6 +207,7 @@ class InvoiceController extends Controller
         $lineAccountCodes = $this->lineAccountCodes((int) $businessEntity->id);
         $data = $this->validateInvoicePayload($request, $businessEntity, $lineAccountCodes);
         [$assetId, $leaseId] = $this->resolveAssetAndLease($businessEntity, $data);
+        $this->assertLeaseInvoiceBillsTenantRent($leaseId, $data['lines']);
 
         $gstRate = round(((float) $data['gst_percent']) / 100, 4);
         $gstBasis = $data['gst_basis'];
@@ -424,6 +425,7 @@ class InvoiceController extends Controller
         $lineAccountCodes = $this->lineAccountCodes((int) $businessEntity->id);
         $data = $this->validateInvoicePayload($request, $businessEntity, $lineAccountCodes, $invoice);
         [$assetId, $leaseId] = $this->resolveAssetAndLease($businessEntity, $data);
+        $this->assertLeaseInvoiceBillsTenantRent($leaseId, $data['lines']);
 
         $gstRate = round(((float) $data['gst_percent']) / 100, 4);
         $gstBasis = $data['gst_basis'];
@@ -721,7 +723,7 @@ class InvoiceController extends Controller
                         'tenant_name' => $lease->tenant?->name,
                         'tenant_abn' => $lease->tenant?->abn,
                         'asset_name' => $asset->name,
-                        'gst_applicable' => (bool) ($lease->gst_applicable ?? true),
+                        'gst_applicable' => (bool) ($lease->gst_applicable ?? $asset->defaultLeaseGstApplicable()),
                     ];
                 })->values(),
             ];
@@ -889,6 +891,32 @@ class InvoiceController extends Controller
         }
 
         return [$assetId, $leaseId];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $lines
+     */
+    private function assertLeaseInvoiceBillsTenantRent(?int $leaseId, array $lines): void
+    {
+        if ($leaseId === null) {
+            return;
+        }
+
+        foreach ($lines as $index => $line) {
+            $accountCode = (string) ($line['account_code'] ?? '');
+            $description = strtolower((string) ($line['description'] ?? ''));
+            $unitPrice = (float) ($line['unit_price'] ?? 0);
+            $isLandlordFee = $accountCode === '5110'
+                || str_contains($description, 'management fee')
+                || str_contains($description, 'letting fee')
+                || str_contains($description, 'advertising fee');
+
+            if ($isLandlordFee || $unitPrice < 0) {
+                throw ValidationException::withMessages([
+                    "lines.$index.unit_price" => 'Tenant invoices must bill the rent owing. Management, letting, and advertising fees are landlord expenses and cannot reduce the invoice.',
+                ]);
+            }
+        }
     }
 
     /**

@@ -260,24 +260,24 @@
             <tr>
                 <td class="brand" width="58%">
                     <h1>{{ $businessEntity->legal_name }}</h1>
-                    @if ($businessEntity->registered_address)
-                        <p>{{ $businessEntity->registered_address }}</p>
+                    @if ($businessEntity->formattedRegisteredAddress() !== '')
+                        <p>{{ $businessEntity->formattedRegisteredAddress() }}</p>
                     @endif
                     @if ($businessEntity->abn)
                         <p>ABN {{ \App\Models\BusinessEntity::formatAbn($businessEntity->abn) }}</p>
                     @endif
-                    @if ($businessEntity->registered_email || $businessEntity->phone_number)
+                    @php($contactPhone = \App\Support\InvoiceDocument::contactPhone($businessEntity))
+                    @if ($businessEntity->registered_email || $contactPhone)
                         <p>
                             @if ($businessEntity->registered_email){{ $businessEntity->registered_email }}@endif
-                            @if ($businessEntity->registered_email && $businessEntity->phone_number) · @endif
-                            @if ($businessEntity->phone_number){{ $businessEntity->phone_number }}@endif
+                            @if ($businessEntity->registered_email && $contactPhone) · @endif
+                            @if ($contactPhone){{ $contactPhone }}@endif
                         </p>
                     @endif
                 </td>
                 <td class="meta" width="42%" align="right">
-                    <p class="title">Tax invoice</p>
+                    <p class="title">{{ \App\Support\InvoiceDocument::title($invoice) }}</p>
                     <p class="number">{{ $invoice->invoice_number }}</p>
-                    <span class="status">{{ \App\Models\Invoice::$statuses[$invoice->status] ?? ucfirst($invoice->status) }}</span>
                 </td>
             </tr>
         </table>
@@ -291,8 +291,9 @@
                     @if ($invoice->lease?->tenant?->email)
                         <div class="line">{{ $invoice->lease->tenant->email }}</div>
                     @endif
-                    @if ($invoice->asset)
-                        <div class="line">{{ $invoice->asset->name }}</div>
+                    @php($propertyLabel = \App\Support\InvoiceDocument::propertyLabel($invoice))
+                    @if ($propertyLabel)
+                        <div class="line">{{ $propertyLabel }}</div>
                     @endif
                 </td>
                 <td class="facts-cell">
@@ -305,6 +306,13 @@
                             <td class="fact-label">Due</td>
                             <td>{{ $invoice->due_date ? $invoice->due_date->format('d/m/Y') : '—' }}</td>
                         </tr>
+                        @php($rentalPeriod = \App\Support\InvoiceDocument::rentalPeriodLabel($invoice))
+                        @if ($rentalPeriod)
+                            <tr>
+                                <td class="fact-label">Period</td>
+                                <td>{{ $rentalPeriod }}</td>
+                            </tr>
+                        @endif
                         @if ($invoice->reference)
                             <tr>
                                 <td class="fact-label">Reference</td>
@@ -316,14 +324,16 @@
             </tr>
         </table>
 
+        @php($chargesGst = \App\Support\InvoiceDocument::chargesGst($invoice))
         <table class="lines">
             <thead>
                 <tr>
                     <th>Description</th>
-                    <th>Account</th>
                     <th class="num">Qty</th>
                     <th class="num">Price</th>
-                    <th class="num">GST</th>
+                    @if ($chargesGst)
+                        <th class="num">GST</th>
+                    @endif
                     <th class="num">Amount</th>
                 </tr>
             </thead>
@@ -331,37 +341,35 @@
                 @forelse ($invoice->lines as $line)
                     <tr>
                         <td>{{ $line->description }}</td>
-                        <td>@include('invoices.partials.line-account-label', ['line' => $line])</td>
                         <td class="num">{{ rtrim(rtrim(number_format((float) $line->quantity, 4), '0'), '.') }}</td>
-                        <td class="num">{{ number_format((float) $line->unit_price, 2) }}</td>
-                        <td class="num">@include('invoices.partials.line-gst-label', ['line' => $line, 'invoice' => $invoice])</td>
-                        <td class="num">{{ number_format((float) $line->line_total, 2) }}</td>
+                        <td class="num">{{ \App\Support\InvoiceDocument::money($line->unit_price) }}</td>
+                        @if ($chargesGst)
+                            <td class="num">@include('invoices.partials.line-gst-label', ['line' => $line, 'invoice' => $invoice])</td>
+                        @endif
+                        <td class="num">{{ \App\Support\InvoiceDocument::money($line->line_total) }}</td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" style="color: #666;">No line items.</td>
+                        <td colspan="{{ $chargesGst ? 5 : 4 }}" style="color: #666;">No line items.</td>
                     </tr>
                 @endforelse
             </tbody>
         </table>
 
         <table class="totals" align="right">
-            <tr>
-                <td>Subtotal</td>
-                <td class="num">{{ number_format((float) $invoice->subtotal, 2) }}</td>
-            </tr>
-            @php($gstSplit = $invoice->gstDisplaySplit())
-            <tr>
-                <td>GST on Income</td>
-                <td class="num">{{ number_format($gstSplit['income'], 2) }}</td>
-            </tr>
-            <tr>
-                <td>GST on Expenses</td>
-                <td class="num">{{ number_format($gstSplit['expense'], 2) }}</td>
-            </tr>
+            @if ($chargesGst)
+                <tr>
+                    <td>Subtotal</td>
+                    <td class="num">{{ \App\Support\InvoiceDocument::money($invoice->subtotal) }}</td>
+                </tr>
+                <tr>
+                    <td>GST</td>
+                    <td class="num">{{ \App\Support\InvoiceDocument::money($invoice->gst_amount) }}</td>
+                </tr>
+            @endif
             <tr class="total">
-                <td>Total</td>
-                <td class="num">{{ number_format((float) $invoice->total_amount, 2) }}</td>
+                <td>Total{{ $invoice->currency ? ' ('.$invoice->currency.')' : '' }}</td>
+                <td class="num">{{ \App\Support\InvoiceDocument::money($invoice->total_amount) }}</td>
             </tr>
         </table>
 
@@ -380,7 +388,7 @@
         @endif
 
         <footer class="footer">
-            {{ config('app.name', 'Asset Tracker') }} · {{ now()->format('d/m/Y') }}
+            Printed {{ now()->format('d/m/Y') }}
         </footer>
         </article>
     </div>

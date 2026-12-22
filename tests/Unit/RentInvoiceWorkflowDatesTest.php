@@ -51,3 +51,13 @@ it('rejects a send day that falls after the due date', function () {
     expect(RentInvoiceWorkflowDates::sendFallsAfterDue(workflowDatesLease(), 1, 15, 16))->toBeTrue()
         ->and(RentInvoiceWorkflowDates::sendFallsAfterDue(workflowDatesLease(), 1, 15, 13))->toBeFalse();
 });
+
+it('samples send-day validation from the Melbourne calendar day', function () {
+    Carbon::setTestNow(Carbon::parse('2026-03-01 00:30:00', 'Australia/Melbourne'));
+
+    expect(RentInvoiceWorkflowDates::day(now())->toDateString())->toBe('2026-02-28')
+        ->and(RentInvoiceWorkflowDates::sendFallsAfterDue(workflowDatesLease(), 1, 15, 16))->toBeTrue()
+        ->and(RentInvoiceWorkflowDates::sendFallsAfterDue(workflowDatesLease(), 1, 15, 13))->toBeFalse();
+
+    Carbon::setTestNow();
+});

@@ -84,7 +84,7 @@ class RentInvoiceWorkflowDates
         int $sendDay,
         ?CarbonInterface $month = null,
     ): bool {
-        $month = self::day($month ?? now())->startOfMonth();
+        $month = self::day($month ?? Carbon::now(self::TIMEZONE))->startOfMonth();
 
         foreach ([$month, $month->copy()->addMonthNoOverflow(), self::day('2026-02-01')] as $sample) {
             $dates = self::forMonth($lease, $issueDay, $dueDay, $sendDay, $sample);
@@ -108,7 +108,7 @@ class RentInvoiceWorkflowDates
         int $sendDay,
         ?CarbonInterface $today = null,
     ): array {
-        $today = self::day($today ?? now());
+        $today = self::day($today ?? Carbon::now(self::TIMEZONE));
         $cursor = $today->copy()->startOfMonth()->subMonth();
 
         for ($i = 0; $i < 4; $i++) {

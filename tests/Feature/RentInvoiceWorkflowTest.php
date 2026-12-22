@@ -7,8 +7,11 @@ use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\RentInvoiceWorkflow;
 use App\Models\Tenant;
+use App\Models\Transaction;
 use App\Models\User;
+use App\Services\RentInvoiceService;
 use App\Services\RentInvoiceWorkflowRunner;
+use App\Services\UpcomingRentInvoiceMailer;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -228,4 +231,205 @@ it('clamps day 31 to the last day of February', function () {
         ->and($invoice->issue_date->toDateString())->toBe('2026-02-28')
         ->and($invoice->due_date->toDateString())->toBe('2026-02-28')
         ->and($invoice->email_on->toDateString())->toBe('2026-02-28');
+});
+
+it('does not bill a closed entity', function () {
+    Mail::fake();
+    Storage::fake('s3');
+    $entity = workflowEntity();
+    $lease = workflowLease($entity);
+    activateWorkflow($lease);
+    $entity->update(['closed_date' => '2026-01-01', 'status' => 'Closed']);
+
+    $this->travelTo(Carbon::parse('2026-01-01 07:00:00', 'Australia/Melbourne'));
+    app(RentInvoiceWorkflowRunner::class)->run();
+
+    expect(Invoice::query()->where('lease_id', $lease->id)->exists())->toBeFalse();
+});
+
+it('still emails a stored send-date invoice after the workflow is paused', function () {
+    Mail::fake();
+    Storage::fake('s3');
+    User::factory()->create();
+    $lease = workflowLease(workflowEntity());
+    $workflow = activateWorkflow($lease);
+
+    $this->travelTo(Carbon::parse('2026-01-01 07:00:00', 'Australia/Melbourne'));
+    app(RentInvoiceWorkflowRunner::class)->run();
+
+    $workflow->update(['is_active' => false]);
+
+    $this->travelTo(Carbon::parse('2026-01-13 07:00:00', 'Australia/Melbourne'));
+    app(RentInvoiceWorkflowRunner::class)->run();
+
+    expect(Invoice::query()->where('lease_id', $lease->id)->first()->last_invoice_emailed_at)->not->toBeNull();
+    Mail::assertSent(InvoiceMail::class, 1);
+});
+
+it('leaves a catch-up invoice with no send date to the morning mailer', function () {
+    Mail::fake();
+    Storage::fake('s3');
+    User::factory()->create();
+    $lease = workflowLease(workflowEntity());
+    $invoice = app(RentInvoiceService::class)->createRentInvoice($lease, Carbon::parse('2026-01-01'));
+    activateWorkflow($lease);
+
+    $this->travelTo(Carbon::parse('2026-01-06 07:00:00', 'Australia/Melbourne'));
+    app(RentInvoiceWorkflowRunner::class)->run();
+
+    expect($invoice->fresh()->is_posted)->toBeTrue()
+        ->and($invoice->fresh()->email_on)->toBeNull()
+        ->and($invoice->fresh()->last_invoice_emailed_at)->toBeNull();
+    Mail::assertNothingSent();
+
+    $this->travelTo(Carbon::parse('2026-01-06 08:00:00', 'Australia/Melbourne'));
+    expect(app(UpcomingRentInvoiceMailer::class)->sendDueSoon()['sent'])->toBe(1);
+});
+
+it('creates a missing commission bill when the rent invoice already exists', function () {
+    Mail::fake();
+    Storage::fake('s3');
+    $lease = workflowLease(workflowEntity());
+    app(RentInvoiceService::class)->createRentInvoice($lease, Carbon::parse('2026-01-01'));
+    activateWorkflow($lease, ['commission_percent' => 10, 'agent_name' => 'Lee Agent']);
+
+    $this->travelTo(Carbon::parse('2026-01-01 07:00:00', 'Australia/Melbourne'));
+    app(RentInvoiceWorkflowRunner::class)->run();
+
+    $fee = Transaction::query()->where('transaction_type', 'management_fees')->first();
+
+    expect($fee)->not->toBeNull()
+        ->and((float) $fee->amount)->toBe(110.0)
+        ->and($fee->vendor_name)->toBe('Lee Agent');
+});
+
+it('emails on the stored send date after the workflow send day changes', function () {
+    Mail::fake();
+    Storage::fake('s3');
+    User::factory()->create();
+    $lease = workflowLease(workflowEntity());
+    activateWorkflow($lease);
+
+    $this->travelTo(Carbon::parse('2026-01-01 07:00:00', 'Australia/Melbourne'));
+    app(RentInvoiceWorkflowRunner::class)->run();
+
+    activateWorkflow($lease, ['send_day' => 10]);
+
+    $this->travelTo(Carbon::parse('2026-01-10 07:00:00', 'Australia/Melbourne'));
+    app(RentInvoiceWorkflowRunner::class)->run();
+
+    expect(Invoice::query()->where('lease_id', $lease->id)->first()->last_invoice_emailed_at)->toBeNull();
+    Mail::assertNothingSent();
+
+    $this->travelTo(Carbon::parse('2026-01-13 07:00:00', 'Australia/Melbourne'));
+    app(RentInvoiceWorkflowRunner::class)->run();
+
+    expect(Invoice::query()->where('lease_id', $lease->id)->first()->last_invoice_emailed_at)->not->toBeNull();
+    Mail::assertSent(InvoiceMail::class, 1);
+});
+
+it('clears a stale missing-email skip reason after the tenant email is added', function () {
+    Mail::fake();
+    Storage::fake('s3');
+    $lease = workflowLease(workflowEntity(), [], ['email' => null]);
+    $workflow = activateWorkflow($lease);
+
+    $this->travelTo(Carbon::parse('2026-01-13 07:00:00', 'Australia/Melbourne'));
+    app(RentInvoiceWorkflowRunner::class)->run();
+
+    $lease->tenant->update(['email' => 'sam@example.test']);
+    $invoice = Invoice::query()->where('lease_id', $lease->id)->first();
+
+    expect(app(RentInvoiceWorkflowRunner::class)->skipReason($lease->fresh(['tenant']), $workflow->fresh(), $invoice))
+        ->toBeNull();
+});
+
+it('blocks a viewer from saving a lease workflow', function () {
+    $viewer = User::factory()->viewer()->create();
+    $entity = workflowEntity();
+    $lease = workflowLease($entity);
+
+    $this->actingAs($viewer)
+        ->post(route('business-entities.assets.leases.store', [$entity, $lease->asset]), [
+            'tenant_id' => $lease->tenant_id,
+            'rental_amount' => 1100,
+            'payment_frequency' => 'Monthly',
+            'start_date' => '2026-01-01',
+            'workflow_is_active' => '1',
+            'workflow_auto_post' => '1',
+            'workflow_issue_day' => 1,
+            'workflow_due_day' => 15,
+            'workflow_send_day' => 13,
+        ])
+        ->assertForbidden();
+});
+
+it('blocks saving a lease workflow on a closed entity', function () {
+    $user = User::factory()->create();
+    $entity = workflowEntity();
+    $lease = workflowLease($entity);
+    $entity->update(['closed_date' => '2026-01-01', 'status' => 'Closed']);
+
+    $this->actingAs($user)
+        ->patch(route('business-entities.assets.leases.update', [$entity, $lease->asset, $lease]), [
+            'tenant_id' => $lease->tenant_id,
+            'rental_amount' => 1100,
+            'payment_frequency' => 'Monthly',
+            'start_date' => '2026-01-01',
+            'workflow_is_active' => '1',
+            'workflow_auto_post' => '1',
+            'workflow_issue_day' => 1,
+            'workflow_due_day' => 15,
+            'workflow_send_day' => 13,
+        ])
+        ->assertForbidden();
+});
+
+it('rejects an active workflow on a weekly lease', function () {
+    $user = User::factory()->create();
+    $entity = workflowEntity();
+    $lease = workflowLease($entity, ['payment_frequency' => 'Weekly']);
+
+    $this->actingAs($user)
+        ->from(route('business-entities.rent-invoices.index', $entity))
+        ->put(route('business-entities.rent-invoices.workflow.update', [$entity, $lease]), [
+            'workflow_lease_id' => $lease->id,
+            'workflow_is_active' => '1',
+            'workflow_auto_post' => '1',
+            'workflow_issue_day' => 1,
+            'workflow_due_day' => 15,
+            'workflow_send_day' => 13,
+        ])
+        ->assertRedirect(route('business-entities.rent-invoices.index', $entity))
+        ->assertSessionHasErrors('workflow_is_active');
+});
+
+it('does not reuse another lease workflow old input after a failed save', function () {
+    $user = User::factory()->create();
+    $entity = workflowEntity();
+    $first = workflowLease($entity);
+    $second = workflowLease($entity, ['rental_amount' => 900]);
+    activateWorkflow($second, ['send_day' => 13, 'due_day' => 15, 'issue_day' => 1]);
+
+    $this->actingAs($user)
+        ->from(route('business-entities.rent-invoices.index', $entity))
+        ->put(route('business-entities.rent-invoices.workflow.update', [$entity, $first]), [
+            'workflow_lease_id' => $first->id,
+            'workflow_is_active' => '1',
+            'workflow_auto_post' => '1',
+            'workflow_issue_day' => 1,
+            'workflow_due_day' => 15,
+            'workflow_send_day' => 16,
+        ])
+        ->assertRedirect(route('business-entities.rent-invoices.index', $entity))
+        ->assertSessionHasErrors('workflow_send_day');
+
+    $html = $this->actingAs($user)
+        ->get(route('business-entities.rent-invoices.index', $entity))
+        ->assertSuccessful()
+        ->getContent();
+
+    expect($html)->toContain('id="workflow-modal-'.$second->id.'"')
+        ->and($html)->toContain('name="workflow_send_day" min="1" max="31" required')
+        ->and(substr_count($html, 'value="16"'))->toBe(1);
 });

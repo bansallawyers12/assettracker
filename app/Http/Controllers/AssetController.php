@@ -567,6 +567,8 @@ class AssetController extends Controller
     public function createLease(BusinessEntity $businessEntity, Asset $asset)
     {
         $this->ensureAssetBelongsToBusinessEntity($businessEntity, $asset);
+        $this->authorize('update', $businessEntity);
+        $this->ensureNotClosed($businessEntity);
 
         $tenants = $asset->tenants;
 
@@ -576,6 +578,8 @@ class AssetController extends Controller
     public function storeLease(Request $request, BusinessEntity $businessEntity, Asset $asset)
     {
         $this->ensureAssetBelongsToBusinessEntity($businessEntity, $asset);
+        $this->authorize('update', $businessEntity);
+        $this->ensureNotClosed($businessEntity);
 
         $validated = $this->validatedLeaseRequest($request, $asset);
         $workflow = $this->validatedLeaseWorkflow($request, new Lease($validated));
@@ -601,6 +605,8 @@ class AssetController extends Controller
     public function editLease(BusinessEntity $businessEntity, Asset $asset, Lease $lease)
     {
         $this->ensureAssetBelongsToBusinessEntity($businessEntity, $asset);
+        $this->authorize('update', $businessEntity);
+        $this->ensureNotClosed($businessEntity);
         $this->ensureLeaseBelongsToAsset($asset, $lease);
 
         $tenants = $asset->tenants;
@@ -612,6 +618,8 @@ class AssetController extends Controller
     public function updateLease(Request $request, BusinessEntity $businessEntity, Asset $asset, Lease $lease)
     {
         $this->ensureAssetBelongsToBusinessEntity($businessEntity, $asset);
+        $this->authorize('update', $businessEntity);
+        $this->ensureNotClosed($businessEntity);
         $this->ensureLeaseBelongsToAsset($asset, $lease);
 
         $validated = $this->validatedLeaseRequest($request, $asset);

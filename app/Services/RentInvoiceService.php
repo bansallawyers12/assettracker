@@ -8,6 +8,7 @@ use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\Lease;
 use App\Models\Transaction;
+use App\Support\InvoiceDocument;
 use App\Support\TransactionGstResolver;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -302,10 +303,13 @@ class RentInvoiceService
         }
 
         // Create invoice
-        $gstApplicable = (bool) ($lease->gst_applicable ?? true);
+        $gstApplicable = (bool) ($lease->gst_applicable ?? $asset->defaultLeaseGstApplicable());
         $gstRate = $gstApplicable ? 0.10 : 0.0;
         $gstBasis = $gstApplicable ? 'inclusive' : 'none';
         $due = $dueDate ?? $date->copy()->addDays(Invoice::PAYMENT_TERMS_DAYS);
+        $propertyLabel = trim((string) ($asset->address ?: $asset->name));
+        $periodLabel = InvoiceDocument::rentalPeriodFor($date, $lease);
+        $rentDescription = "Rent for {$propertyLabel} — {$periodLabel}";
 
         $invoice = Invoice::create([
             'business_entity_id' => $businessEntity->id,
@@ -316,17 +320,17 @@ class RentInvoiceService
             'due_date' => $due->format('Y-m-d'),
             'email_on' => $emailOn?->format('Y-m-d'),
             'customer_name' => $tenant ? $tenant->name : 'Unknown Tenant',
-            'reference' => "Rent for {$asset->name} - {$date->format('F Y')}",
+            'reference' => $rentDescription,
             'currency' => 'AUD',
             'status' => 'draft',
             'is_posted' => false,
             'gst_basis' => $gstBasis,
-            'notes' => "Rent for {$asset->name} — {$date->format('F Y')}",
+            'notes' => $rentDescription,
         ]);
 
         InvoiceLine::create([
             'invoice_id' => $invoice->id,
-            'description' => "Rent for {$asset->name} - {$date->format('F Y')}",
+            'description' => $rentDescription,
             'quantity' => 1,
             'unit_price' => $rentAmount,
             'line_total' => $rentAmount,

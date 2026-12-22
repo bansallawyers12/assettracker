@@ -55,7 +55,7 @@ it('creates a lease from a tenant with rent and a move-in date', function () {
         ->and($lease->payment_frequency)->toBe('Monthly')
         ->and($lease->start_date->toDateString())->toBe('2026-03-19')
         ->and($lease->end_date->toDateString())->toBe('2027-03-19')
-        ->and($lease->gst_applicable)->toBeTrue();
+        ->and($lease->gst_applicable)->toBeFalse();
 });
 
 it('does not create a lease when the tenant has no rent amount or no move-in date', function () {

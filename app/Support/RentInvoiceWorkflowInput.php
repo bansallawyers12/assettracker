@@ -37,6 +37,13 @@ class RentInvoiceWorkflowInput
         $issueDay = (int) ($data['workflow_issue_day'] ?? $defaults['issue_day']);
         $dueDay = (int) ($data['workflow_due_day'] ?? $defaults['due_day']);
         $sendDay = (int) ($data['workflow_send_day'] ?? $defaults['send_day']);
+        $isActive = $request->boolean('workflow_is_active');
+
+        if ($isActive && ! $lease->isMonthly()) {
+            throw ValidationException::withMessages([
+                'workflow_is_active' => 'This job runs for monthly leases only.',
+            ]);
+        }
 
         if (RentInvoiceWorkflowDates::sendFallsAfterDue($lease, $issueDay, $dueDay, $sendDay)) {
             throw ValidationException::withMessages([
@@ -55,7 +62,7 @@ class RentInvoiceWorkflowInput
         $agentName = trim((string) ($data['workflow_agent_name'] ?? ''));
 
         return [
-            'is_active' => $request->boolean('workflow_is_active'),
+            'is_active' => $isActive,
             'auto_post' => $request->has('workflow_auto_post')
                 ? $request->boolean('workflow_auto_post')
                 : true,

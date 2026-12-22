@@ -37,7 +37,7 @@ class TenantLeaseSync
             'payment_frequency' => $attributes['payment_frequency'],
             'start_date' => $attributes['start_date'],
             'end_date' => $attributes['end_date'],
-            'gst_applicable' => true,
+            'gst_applicable' => $asset->defaultLeaseGstApplicable(),
             'terms' => $this->leaseTerms($tenant),
         ]);
     }

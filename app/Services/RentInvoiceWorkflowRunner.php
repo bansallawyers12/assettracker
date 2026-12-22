@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Asset;
+use App\Models\BusinessEntity;
 use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\RentInvoiceWorkflow;
@@ -29,9 +30,19 @@ class RentInvoiceWorkflowRunner
         $posted = 0;
         $sent = 0;
         $skipped = 0;
+        $todayString = $today->toDateString();
 
         $workflows = RentInvoiceWorkflow::query()
-            ->where('is_active', true)
+            ->where(function ($query) use ($todayString) {
+                $query->where('is_active', true)
+                    ->orWhereHas('lease.invoices', function ($invoices) use ($todayString) {
+                        $invoices->whereNotNull('email_on')
+                            ->whereNull('last_invoice_emailed_at')
+                            ->whereDate('email_on', '<=', $todayString)
+                            ->whereDate('due_date', '>=', $todayString)
+                            ->whereIn('status', ['approved', 'partial']);
+                    });
+            })
             ->with(['lease.asset.businessEntity', 'lease.tenant'])
             ->orderBy('id')
             ->get();
@@ -66,28 +77,40 @@ class RentInvoiceWorkflowRunner
             } elseif (! $lease->isMonthly()) {
                 $skipped++;
                 $error = 'This job runs for monthly leases only.';
+            } elseif (! $this->entityCanBill($lease->asset?->businessEntity)) {
+                $skipped++;
+                $error = 'This entity cannot run rent invoice workflows.';
             } else {
-                $cycles = RentInvoiceWorkflowDates::openCycles(
-                    $lease,
-                    (int) $workflow->issue_day,
-                    (int) $workflow->due_day,
-                    (int) $workflow->send_day,
-                    $today,
-                );
+                if ($workflow->is_active) {
+                    $cycles = RentInvoiceWorkflowDates::openCycles(
+                        $lease,
+                        (int) $workflow->issue_day,
+                        (int) $workflow->due_day,
+                        (int) $workflow->send_day,
+                        $today,
+                    );
 
-                if ($cycles === []) {
-                    $skipped++;
+                    if ($cycles === []) {
+                        $skipped++;
+                    }
+
+                    foreach ($cycles as $cycle) {
+                        $cycleResult = $this->runCycle($workflow, $lease, $cycle, $today);
+                        $created += $cycleResult['created'];
+                        $posted += $cycleResult['posted'];
+                        $sent += $cycleResult['sent'];
+                        $skipped += $cycleResult['skipped'];
+                        if ($cycleResult['error'] !== null) {
+                            $error = $cycleResult['error'];
+                        }
+                    }
                 }
 
-                foreach ($cycles as $cycle) {
-                    $cycleResult = $this->runCycle($workflow, $lease, $cycle, $today);
-                    $created += $cycleResult['created'];
-                    $posted += $cycleResult['posted'];
-                    $sent += $cycleResult['sent'];
-                    $skipped += $cycleResult['skipped'];
-                    if ($cycleResult['error'] !== null) {
-                        $error = $cycleResult['error'];
-                    }
+                $emailResult = $this->emailDueWorkflowInvoices($lease, $today);
+                $sent += $emailResult['sent'];
+                $skipped += $emailResult['skipped'];
+                if ($emailResult['error'] !== null) {
+                    $error = $emailResult['error'];
                 }
             }
         } catch (\Throwable $e) {
@@ -112,7 +135,6 @@ class RentInvoiceWorkflowRunner
     {
         $created = 0;
         $posted = 0;
-        $sent = 0;
         $skipped = 0;
         $error = null;
 
@@ -128,46 +150,46 @@ class RentInvoiceWorkflowRunner
             ];
         }
 
-        $invoice = $this->rentInvoices->getExistingInvoice($lease, $cycle['month']);
+        $invoice = DB::transaction(function () use ($workflow, $lease, $cycle, &$created) {
+            Lease::query()->whereKey($lease->id)->lockForUpdate()->first();
 
-        if ($invoice === null) {
+            $existing = $this->rentInvoices->getExistingInvoice($lease, $cycle['month']);
+            if ($existing !== null) {
+                $this->createMissingCommission($workflow, $lease, $existing);
+
+                return $existing;
+            }
+
             $amount = $workflow->amount !== null && (float) $workflow->amount > 0
                 ? round((float) $workflow->amount, 2)
                 : $this->rentInvoices->calculateRentAmount($lease, $cycle['month']);
 
-            $invoice = DB::transaction(function () use ($lease, $cycle, $amount, $workflow) {
-                $createdInvoice = $this->rentInvoices->createRentInvoice(
-                    $lease,
-                    $cycle['issue_date'],
-                    $amount,
-                    $cycle['due_date'],
-                    $cycle['email_on'],
-                );
+            $createdInvoice = $this->rentInvoices->createRentInvoice(
+                $lease,
+                $cycle['issue_date'],
+                $amount,
+                $cycle['due_date'],
+                $cycle['email_on'],
+            );
 
-                $percent = $workflow->commission_percent !== null ? (float) $workflow->commission_percent : 0.0;
-                if ($createdInvoice && $percent > 0) {
-                    $this->rentInvoices->createManagementFee(
-                        $lease,
-                        $cycle['issue_date'],
-                        round($amount * $percent / 100, 2),
-                        $workflow->agent_name,
-                    );
-                }
-
-                return $createdInvoice;
-            });
-
-            if ($invoice === null) {
-                return [
-                    'created' => 0,
-                    'posted' => 0,
-                    'sent' => 0,
-                    'skipped' => 1,
-                    'error' => 'Rent amount is zero.',
-                ];
+            if ($createdInvoice === null) {
+                return null;
             }
 
-            $created++;
+            $created = 1;
+            $this->createMissingCommission($workflow, $lease, $createdInvoice);
+
+            return $createdInvoice;
+        });
+
+        if ($invoice === null) {
+            return [
+                'created' => 0,
+                'posted' => 0,
+                'sent' => 0,
+                'skipped' => 1,
+                'error' => 'Rent amount is zero.',
+            ];
         }
 
         $invoice->refresh();
@@ -181,43 +203,113 @@ class RentInvoiceWorkflowRunner
             $posted++;
         }
 
-        if ($today->lt($cycle['email_on'])) {
-            return compact('created', 'posted', 'sent', 'skipped') + ['error' => $error];
+        if ($invoice->email_on === null) {
+            return [
+                'created' => $created,
+                'posted' => $posted,
+                'sent' => 0,
+                'skipped' => $skipped,
+                'error' => $error,
+            ];
         }
 
         if ($invoice->status === 'draft' || ! $invoice->is_posted) {
-            $skipped++;
-            $error = 'Invoice is still a draft.';
-
-            return compact('created', 'posted', 'sent', 'skipped') + ['error' => $error];
+            $emailOn = RentInvoiceWorkflowDates::day($invoice->email_on);
+            if ($today->gte($emailOn)) {
+                $skipped++;
+                $error = 'Invoice is still a draft.';
+            }
         }
 
-        if ($invoice->last_invoice_emailed_at !== null) {
-            return compact('created', 'posted', 'sent', 'skipped') + ['error' => $error];
+        return [
+            'created' => $created,
+            'posted' => $posted,
+            'sent' => 0,
+            'skipped' => $skipped,
+            'error' => $error,
+        ];
+    }
+
+    /**
+     * @return array{sent: int, skipped: int, error: ?string}
+     */
+    private function emailDueWorkflowInvoices(Lease $lease, Carbon $today): array
+    {
+        $sent = 0;
+        $skipped = 0;
+        $error = null;
+
+        $invoices = Invoice::query()
+            ->where('lease_id', $lease->id)
+            ->whereNotNull('email_on')
+            ->whereNull('last_invoice_emailed_at')
+            ->whereIn('status', ['approved', 'partial'])
+            ->where('is_posted', true)
+            ->orderBy('id')
+            ->get();
+
+        foreach ($invoices as $invoice) {
+            if ($invoice->due_date === null) {
+                continue;
+            }
+
+            $emailOn = RentInvoiceWorkflowDates::day($invoice->email_on);
+            $dueDate = RentInvoiceWorkflowDates::day($invoice->due_date);
+
+            if ($today->lt($emailOn) || $today->gt($dueDate)) {
+                continue;
+            }
+
+            if ($invoice->amountDue() <= 0) {
+                $skipped++;
+
+                continue;
+            }
+
+            $email = trim((string) ($lease->tenant?->email ?? ''));
+            if ($email === '') {
+                $skipped++;
+                $error = 'Tenant email is missing.';
+
+                continue;
+            }
+
+            if ($this->mailer->sendInvoice($invoice->fresh(['lease.tenant', 'businessEntity', 'lines.chartOfAccount', 'asset']))) {
+                $sent++;
+            } else {
+                $skipped++;
+                $error = 'Invoice email was not sent.';
+            }
         }
 
-        if ($invoice->amountDue() <= 0) {
-            $skipped++;
+        return compact('sent', 'skipped', 'error');
+    }
 
-            return compact('created', 'posted', 'sent', 'skipped') + ['error' => $error];
+    private function createMissingCommission(RentInvoiceWorkflow $workflow, Lease $lease, Invoice $invoice): void
+    {
+        $percent = $workflow->commission_percent !== null ? (float) $workflow->commission_percent : 0.0;
+        if ($percent <= 0) {
+            return;
         }
 
-        $email = trim((string) ($lease->tenant?->email ?? ''));
-        if ($email === '') {
-            $skipped++;
-            $error = 'Tenant email is missing.';
+        $amount = round((float) $invoice->total_amount * $percent / 100, 2);
+        $this->rentInvoices->createManagementFee(
+            $lease,
+            Carbon::parse($invoice->issue_date),
+            $amount,
+            $workflow->agent_name,
+        );
+    }
 
-            return compact('created', 'posted', 'sent', 'skipped') + ['error' => $error];
+    private function entityCanBill(?BusinessEntity $entity): bool
+    {
+        if ($entity === null) {
+            return false;
         }
 
-        if ($this->mailer->sendInvoice($invoice->fresh(['lease.tenant', 'businessEntity', 'lines.chartOfAccount', 'asset']))) {
-            $sent++;
-        } else {
-            $skipped++;
-            $error = 'Invoice email was not sent.';
-        }
-
-        return compact('created', 'posted', 'sent', 'skipped') + ['error' => $error];
+        return ! $entity->isClosed()
+            && ! $entity->isInactive()
+            && ! $entity->isTenancyContactOnly();
     }
 
     private function leaseCanBill(Lease $lease, Carbon $month): bool
@@ -249,14 +341,6 @@ class RentInvoiceWorkflowRunner
             return 'Manual billing: this job runs for monthly leases only.';
         }
 
-        if ($workflow === null || ! $workflow->is_active) {
-            return 'Workflow is paused.';
-        }
-
-        if ($workflow->last_error) {
-            return $workflow->last_error;
-        }
-
         $email = trim((string) ($lease->tenant?->email ?? ''));
         if ($email === '') {
             return 'Tenant email is missing.';
@@ -266,6 +350,23 @@ class RentInvoiceWorkflowRunner
             return 'Invoice is still a draft.';
         }
 
+        if ($workflow === null || ! $workflow->is_active) {
+            if ($this->invoiceAwaitsWorkflowEmail($invoice)) {
+                return null;
+            }
+
+            return 'Workflow is paused.';
+        }
+
         return null;
+    }
+
+    private function invoiceAwaitsWorkflowEmail(?Invoice $invoice): bool
+    {
+        return $invoice !== null
+            && $invoice->email_on !== null
+            && $invoice->last_invoice_emailed_at === null
+            && $invoice->is_posted
+            && in_array($invoice->status, ['approved', 'partial'], true);
     }
 }

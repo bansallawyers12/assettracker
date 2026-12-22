@@ -72,8 +72,9 @@ it('creates a rent invoice using rental_amount and inclusive gst', function () {
     $service = app(RentInvoiceService::class);
     $entity = rentInvoiceEntity();
     $lease = rentInvoiceLease($entity, 1100, 'Monthly');
+    $lease->update(['gst_applicable' => true]);
 
-    $result = $service->generateRentInvoiceForLease($lease, Carbon::parse('2026-09-03'));
+    $result = $service->generateRentInvoiceForLease($lease->fresh(), Carbon::parse('2026-09-03'));
 
     expect($result['success'])->toBeTrue();
 
@@ -88,6 +89,24 @@ it('creates a rent invoice using rental_amount and inclusive gst', function () {
         ->and($invoice->lines)->toHaveCount(1)
         ->and($invoice->issue_date->toDateString())->toBe('2026-09-03')
         ->and($invoice->due_date->toDateString())->toBe('2026-09-10');
+});
+
+it('creates a gst-free rent invoice for a residential lease by default', function () {
+    $service = app(RentInvoiceService::class);
+    $entity = rentInvoiceEntity();
+    $lease = rentInvoiceLease($entity, 1100, 'Monthly');
+
+    $result = $service->generateRentInvoiceForLease($lease, Carbon::parse('2026-09-03'));
+
+    expect($result['success'])->toBeTrue();
+
+    $invoice = Invoice::query()->where('lease_id', $lease->id)->first();
+
+    expect($invoice)->not->toBeNull()
+        ->and($lease->fresh()->gst_applicable)->toBeFalse()
+        ->and($invoice->gst_basis)->toBe('none')
+        ->and((float) $invoice->total_amount)->toBe(1100.0)
+        ->and((float) $invoice->gst_amount)->toBe(0.0);
 });
 
 it('creates a gst-free rent invoice when the lease is not gst applicable', function () {

@@ -115,7 +115,7 @@
                                                         @csrf
                                                         @method('PUT')
                                                         <input type="hidden" name="workflow_lease_id" value="{{ $lease->id }}">
-                                                        @include('assets.partials.leases.workflow-fields', ['lease' => $lease])
+                                                        @include('assets.partials.leases.workflow-fields', ['lease' => $lease, 'scopeOldToLease' => true])
                                                         <div class="mt-4 flex justify-end gap-3">
                                                             <button type="button"
                                                                     onclick="document.getElementById('workflow-modal-{{ $lease->id }}').classList.add('hidden')"
