@@ -32,8 +32,12 @@
             </div>
         @endif
 
+        @php
+            $formFilters = $formFilters ?? $filters;
+        @endphp
+
         <form method="GET" action="{{ route('transactions.index') }}" class="mb-3" data-global-transactions-search>
-            @foreach (\App\Support\TransactionListFilters::queryParams($filters, array_filter([
+            @foreach (\App\Support\TransactionListFilters::queryParams($formFilters, array_filter([
                 'sort' => $tableSort->column,
                 'order' => $tableSort->order,
                 'all_dates' => ! empty($allDates) ? 1 : null,
@@ -64,13 +68,13 @@
                 ({{ \Carbon\Carbon::parse($filters['date_from'])->format('d/m/Y') }}
                 –
                 {{ \Carbon\Carbon::parse($filters['date_to'])->format('d/m/Y') }}).
-                <a href="{{ route('transactions.index', ['all_dates' => 1]) }}" class="font-medium text-indigo-600 hover:text-indigo-800 dark:text-indigo-400">Show all dates</a>
+                <a href="{{ route('transactions.index', $showAllDatesQuery ?? ['all_dates' => 1]) }}" class="font-medium text-indigo-600 hover:text-indigo-800 dark:text-indigo-400">Show all dates</a>
             </p>
         @endif
 
         <div class="mb-6">
             @include('transactions.partials.collapsible-filters', [
-                'filters' => $filters,
+                'filters' => $formFilters,
                 'filtersActive' => $filtersActive,
                 'idPrefix' => 'global_tx',
                 'bodyId' => 'global-tx-filters-body',
@@ -80,7 +84,7 @@
                 'showEntityFilter' => true,
                 'entities' => $businessEntities,
                 'formAction' => route('transactions.index'),
-                'clearUrl' => route('transactions.index', ['all_dates' => 1]),
+                'clearUrl' => route('transactions.index', $showAllDatesQuery ?? ['all_dates' => 1]),
                 'transactionTypeGroups' => \App\Models\Transaction::typeSelectGroups(),
                 'hideSearchField' => true,
                 'hiddenInputs' => [
@@ -121,23 +125,23 @@
 
         <div class="bg-white dark:bg-gray-900 rounded-xl shadow-lg border border-gray-100 dark:border-gray-800 overflow-hidden">
             <div class="overflow-x-auto">
-                <table class="w-full max-w-full table-fixed text-sm" style="table-layout:fixed;width:100%;" data-global-transactions-table>
+                <table class="min-w-full text-sm" data-global-transactions-table>
                     <thead class="bg-gray-50 dark:bg-gray-800/80 border-b border-gray-200 dark:border-gray-700">
                         <tr>
-                            <x-sortable-table-header :label="__('Date')" column="date" :sort="$tableSort->column" :order="$tableSort->order" route="transactions.index" :query="$sortQuery" class="w-[11%] px-2 py-3 text-left text-sm font-medium text-gray-600 dark:text-gray-300" />
-                            <x-sortable-table-header :label="__('Description')" column="description" :sort="$tableSort->column" :order="$tableSort->order" route="transactions.index" :query="$sortQuery" class="px-2 py-3 text-left text-sm font-medium text-gray-600 dark:text-gray-300" />
-                            <x-sortable-table-header :label="__('Entity')" column="entity" :sort="$tableSort->column" :order="$tableSort->order" route="transactions.index" :query="$sortQuery" class="w-[18%] px-2 py-3 text-left text-sm font-medium text-gray-600 dark:text-gray-300" />
+                            <x-sortable-table-header :label="__('Date')" column="date" :sort="$tableSort->column" :order="$tableSort->order" route="transactions.index" :query="$sortQuery" class="px-3 py-3 text-left text-sm font-medium text-gray-600 dark:text-gray-300 whitespace-nowrap" />
+                            <x-sortable-table-header :label="__('Description')" column="description" :sort="$tableSort->column" :order="$tableSort->order" route="transactions.index" :query="$sortQuery" class="min-w-[14rem] px-3 py-3 text-left text-sm font-medium text-gray-600 dark:text-gray-300" />
+                            <x-sortable-table-header :label="__('Entity')" column="entity" :sort="$tableSort->column" :order="$tableSort->order" route="transactions.index" :query="$sortQuery" class="min-w-[10rem] px-3 py-3 text-left text-sm font-medium text-gray-600 dark:text-gray-300" />
                             @if($gstActivityList)
-                                <th class="px-4 py-3 text-right font-medium text-gray-600 dark:text-gray-300">{{ __('Gross Amount') }}</th>
+                                <th class="min-w-[7.5rem] px-4 py-3 text-right font-medium text-gray-600 dark:text-gray-300 whitespace-nowrap">{{ __('Gross Amount') }}</th>
                             @endif
-                            <x-sortable-table-header :label="__('Amount')" column="amount" :sort="$tableSort->column" :order="$tableSort->order" route="transactions.index" :query="$sortQuery" align="right" class="w-[13%] px-2 py-3 text-right text-sm font-medium text-gray-600 dark:text-gray-300 whitespace-nowrap" />
+                            <x-sortable-table-header :label="__('Amount')" column="amount" :sort="$tableSort->column" :order="$tableSort->order" route="transactions.index" :query="$sortQuery" align="right" class="min-w-[7.5rem] px-3 py-3 text-right text-sm font-medium text-gray-600 dark:text-gray-300 whitespace-nowrap" />
                             @if($gstActivityList)
-                                <th class="px-4 py-3 text-right font-medium text-gray-600 dark:text-gray-300">{{ __('Ex GST') }}</th>
-                                <th class="px-4 py-3 text-right font-medium text-gray-600 dark:text-gray-300">{{ __('GST') }}</th>
+                                <th class="min-w-[7rem] px-4 py-3 text-right font-medium text-gray-600 dark:text-gray-300 whitespace-nowrap">{{ __('Ex GST') }}</th>
+                                <th class="min-w-[6.5rem] px-4 py-3 text-right font-medium text-gray-600 dark:text-gray-300 whitespace-nowrap">{{ __('GST') }}</th>
                             @endif
-                            <x-sortable-table-header :label="__('Payment')" column="payment" :sort="$tableSort->column" :order="$tableSort->order" route="transactions.index" :query="$sortQuery" class="w-[10%] px-2 py-3 text-left text-sm font-medium text-gray-600 dark:text-gray-300" />
-                            <th class="w-[11%] px-2 py-3 text-left font-medium text-gray-600 dark:text-gray-300">{{ __('Matched') }}</th>
-                            <th class="w-[12%] px-2 py-3 text-left font-medium text-gray-600 dark:text-gray-300">{{ __('Actions') }}</th>
+                            <x-sortable-table-header :label="__('Payment')" column="payment" :sort="$tableSort->column" :order="$tableSort->order" route="transactions.index" :query="$sortQuery" class="px-3 py-3 text-left text-sm font-medium text-gray-600 dark:text-gray-300" />
+                            <th class="px-3 py-3 text-left font-medium text-gray-600 dark:text-gray-300">{{ __('Matched') }}</th>
+                            <th class="px-3 py-3 text-left font-medium text-gray-600 dark:text-gray-300">{{ __('Actions') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
@@ -149,7 +153,7 @@
                                 <td class="px-3 py-3 whitespace-nowrap text-gray-700 dark:text-gray-300">
                                     {{ $tx->date?->format('d/m/Y') ?? '—' }}
                                 </td>
-                                <td class="px-3 py-3 truncate text-gray-900 dark:text-gray-100" title="{{ $tx->description }}">
+                                <td class="min-w-[14rem] px-3 py-3 text-gray-900 dark:text-gray-100" title="{{ $tx->description }}">
                                     {{ $tx->description ?? '—' }}
                                 </td>
                                 <td class="px-3 py-3 truncate text-gray-700 dark:text-gray-300" title="{{ $tx->businessEntity->legal_name ?? '' }}">
@@ -248,9 +252,9 @@
                         {{ Str::plural('transaction', $transactions->total()) }}
                         {{ $listIsFiltered ? 'matching filters' : '' }}
                     </div>
-                    <div>Filtered total — Income: <span class="font-medium text-green-700 dark:text-green-400">${{ number_format($filteredIncomeSum, 2) }}</span></div>
-                    <div>Filtered total — Expense: <span class="font-medium text-red-700 dark:text-red-400">${{ number_format($filteredExpenseSum, 2) }}</span></div>
-                    <div>Filtered total — Net: <span class="font-medium text-gray-800 dark:text-gray-200">${{ number_format($filteredIncomeSum - $filteredExpenseSum, 2) }}</span></div>
+                    <div>{{ $listIsFiltered ? 'Filtered total' : 'Total' }} — Income: <span class="font-medium text-green-700 dark:text-green-400">${{ number_format($filteredIncomeSum, 2) }}</span></div>
+                    <div>{{ $listIsFiltered ? 'Filtered total' : 'Total' }} — Expense: <span class="font-medium text-red-700 dark:text-red-400">${{ number_format($filteredExpenseSum, 2) }}</span></div>
+                    <div>{{ $listIsFiltered ? 'Filtered total' : 'Total' }} — Net: <span class="font-medium text-gray-800 dark:text-gray-200">${{ number_format($filteredIncomeSum - $filteredExpenseSum, 2) }}</span></div>
                     @if($gstActivityList)
                         <div data-tx-gst-page-totals>
                             @if($gstCreditList)

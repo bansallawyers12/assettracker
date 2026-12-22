@@ -3898,23 +3898,20 @@ class BusinessEntityController extends Controller
             ! $allDates
             && $filters['date_from'] === null
             && $filters['date_to'] === null
-            && empty($filters['gst_activity'])
-            && empty($filters['q'])
-            && ! $request->exists('date_from')
-            && ! $request->exists('date_to')
         ) {
             $filters['date_from'] = FinancialYear::currentStart()->toDateString();
             $filters['date_to'] = FinancialYear::currentEnd()->toDateString();
             $defaultedFinancialYear = true;
         }
 
-        $listIsFiltered = TransactionListFilters::isActive($filters);
-        $filtersActive = $defaultedFinancialYear
-            ? TransactionListFilters::isActive(array_merge($filters, [
-                'date_from' => null,
-                'date_to' => null,
-            ]))
-            : $listIsFiltered;
+        $formFilters = $filters;
+        if ($defaultedFinancialYear) {
+            $formFilters['date_from'] = null;
+            $formFilters['date_to'] = null;
+        }
+
+        $listIsFiltered = TransactionListFilters::isActive($formFilters);
+        $filtersActive = $listIsFiltered;
 
         $businessEntities = BusinessEntity::operationalEntities()->orderBy('legal_name')->get();
 
@@ -3989,16 +3986,9 @@ class BusinessEntityController extends Controller
             ]);
         }
 
-        [$filteredIncomeSum, $filteredExpenseSum] = $this->transactionListCashTotals(clone $query);
+        [$filteredIncomeSum, $filteredExpenseSum] = $this->transactionListCashTotals(clone $query, $filters);
 
         $transactions = $query->paginate(50)->withQueryString();
-
-        if ($defaultedFinancialYear) {
-            $transactions->appends([
-                'date_from' => $filters['date_from'],
-                'date_to' => $filters['date_to'],
-            ]);
-        }
 
         if (! empty($filters['gst_activity'])) {
             $gstActivity = app(FinancialReportService::class);
@@ -4049,9 +4039,17 @@ class BusinessEntityController extends Controller
         }
 
         // Preserve filters only — sort/order are set by the header component.
-        $sortQuery = TransactionListFilters::queryParams($filters, array_filter([
+        $sortQuery = TransactionListFilters::queryParams($formFilters, array_filter([
             'all_dates' => $allDates ? 1 : null,
         ]));
+
+        $dateScopeFilters = array_merge($formFilters, [
+            'date_from' => null,
+            'date_to' => null,
+        ]);
+        $showAllDatesQuery = TransactionListFilters::queryParams($dateScopeFilters, [
+            'all_dates' => 1,
+        ]);
 
         $listReturnQuery = http_build_query(array_filter(array_merge(
             $sortQuery,
@@ -4068,6 +4066,7 @@ class BusinessEntityController extends Controller
             'tableSort' => $tableSort,
             'sortQuery' => $sortQuery,
             'filters' => $filters,
+            'formFilters' => $formFilters,
             'filtersActive' => $filtersActive,
             'listIsFiltered' => $listIsFiltered,
             'filteredIncomeSum' => $filteredIncomeSum,
@@ -4075,19 +4074,86 @@ class BusinessEntityController extends Controller
             'defaultedFinancialYear' => $defaultedFinancialYear,
             'allDates' => $allDates,
             'listReturnQuery' => $listReturnQuery,
+            'showAllDatesQuery' => $showAllDatesQuery,
         ]);
     }
 
     /**
      * @param  Builder<Transaction>  $query
+     * @param  array<string, mixed>  $filters
      * @return array{0: float, 1: float}
      */
-    private function transactionListCashTotals(Builder $query): array
+    private function transactionListCashTotals(Builder $query, array $filters): array
     {
+        if (! empty($filters['gst_activity'])) {
+            return $this->gstTransactionListCashTotals(clone $query, $filters);
+        }
+
+        $incomeTypes = array_keys(Transaction::$incomeTypes);
+        $ordinary = (clone $query)
+            ->reorder()
+            ->where('transactions.transaction_type', '!=', Transaction::TYPE_SPLIT)
+            ->whereDoesntHave('lines');
+
+        $income = (float) (clone $ordinary)
+            ->whereIn('transactions.transaction_type', $incomeTypes)
+            ->sum('transactions.amount');
+        $expense = (float) (clone $ordinary)
+            ->whereNotIn('transactions.transaction_type', $incomeTypes)
+            ->sum('transactions.amount');
+
+        $complex = (clone $query)
+            ->reorder()
+            ->where(function (Builder $complexQuery): void {
+                $complexQuery->where('transactions.transaction_type', Transaction::TYPE_SPLIT)
+                    ->orWhereHas('lines');
+            })
+            ->with('lines')
+            ->get();
+
+        foreach ($complex as $transaction) {
+            if ($transaction->direction === 'income') {
+                $income += (float) $transaction->amount;
+            } else {
+                $expense += (float) $transaction->amount;
+            }
+        }
+
+        return [$income, $expense];
+    }
+
+    /**
+     * GST lists follow the same row amounts as the table, including expanded invoice expense lines.
+     *
+     * @param  Builder<Transaction>  $query
+     * @param  array<string, mixed>  $filters
+     * @return array{0: float, 1: float}
+     */
+    private function gstTransactionListCashTotals(Builder $query, array $filters): array
+    {
+        $gstActivity = app(FinancialReportService::class);
+        $expenseList = ($filters['gst_component'] ?? null) === 'expenses';
         $income = 0.0;
         $expense = 0.0;
 
-        foreach ($query->reorder()->with('lines')->get() as $transaction) {
+        $with = ['lines'];
+        if ($expenseList) {
+            $with[] = 'invoicePaymentAllocations.invoice.paymentAllocations.transaction';
+            $with[] = 'invoicePaymentAllocations.invoice.lines.chartOfAccount';
+        }
+
+        foreach ($query->reorder()->with($with)->get() as $transaction) {
+            if ($expenseList) {
+                $expenseLines = $gstActivity->invoiceReceiptExpenseLines($transaction);
+                if ($expenseLines !== []) {
+                    foreach ($expenseLines as $expenseLine) {
+                        $expense += (float) $expenseLine['gross'];
+                    }
+
+                    continue;
+                }
+            }
+
             if ($transaction->direction === 'income') {
                 $income += (float) $transaction->amount;
             } else {
