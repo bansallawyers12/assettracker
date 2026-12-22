@@ -351,6 +351,7 @@ class FinancialReportController extends Controller
                 'childAccounts',
                 'assetsAsDepreciationAccount',
             ])
+            ->with(['parentAccount:id,account_code,account_name'])
             ->orderBy('account_code')
             ->get()
             ->map(fn (ChartOfAccount $account) => $account->toSpaPayload(
@@ -359,10 +360,14 @@ class FinancialReportController extends Controller
             ))
             ->values();
 
+        $ledgerRange = ChartOfAccount::ledgerDateRange($entityId);
+
         return view('chart-of-accounts.index', [
             'accountsPayload' => $accounts,
+            'parentAccountsPayload' => ChartOfAccount::parentOptionsForEntity($entityId),
             'accountTypes' => ChartOfAccount::$accountTypes,
             'accountCategories' => ChartOfAccount::$accountCategories,
+            'categoryKeysByType' => ChartOfAccount::categoryKeysByType(),
             'reportPlacementHints' => ChartOfAccount::reportPlacementHints(),
             'storeUrl' => route('chart-of-accounts.store'),
             'indexUrl' => route('business-entities.financial-reports.chart-of-accounts', $businessEntity),
@@ -371,6 +376,11 @@ class FinancialReportController extends Controller
             'businessEntity' => $businessEntity,
             'pageEyebrow' => 'Financial Reports',
             'pageSubtitle' => 'Entity-owned accounts for this company, plus firm accounts this entity has used. Add account here is entity-only (not shown on the firm Chart of Accounts).',
+            'ledgerBaseUrl' => route('business-entities.financial-reports.account-transactions', $businessEntity),
+            'ledgerStartDate' => $ledgerRange['start'],
+            'ledgerEndDate' => $ledgerRange['end'],
+            'ledgerScopeAll' => false,
+            'entityChartLinks' => [],
         ]);
     }
 

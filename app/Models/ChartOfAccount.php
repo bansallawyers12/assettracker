@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\FinancialYear;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -182,6 +183,41 @@ class ChartOfAccount extends Model
     ];
 
     /**
+     * @return array<string, list<string>>
+     */
+    public static function categoryKeysByType(): array
+    {
+        return [
+            'asset' => ['current_asset', 'fixed_asset', 'intangible_asset'],
+            'liability' => ['current_liability', 'long_term_liability'],
+            'equity' => ['equity'],
+            'income' => ['operating_income', 'other_income'],
+            'expense' => ['operating_expense', 'other_expense'],
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function categoriesForType(?string $type): array
+    {
+        if ($type === null || $type === '') {
+            return [];
+        }
+
+        return self::categoryKeysByType()[$type] ?? [];
+    }
+
+    public static function categoryMatchesType(?string $type, ?string $category): bool
+    {
+        if ($type === null || $category === null || $type === '' || $category === '') {
+            return false;
+        }
+
+        return in_array($category, self::categoriesForType($type), true);
+    }
+
+    /**
      * Codes whose code / type / category must not change (posting / report lookups).
      * Always includes report_accounts plus any explicit system_account_codes extras.
      *
@@ -212,6 +248,81 @@ class ChartOfAccount extends Model
         }
 
         return in_array(trim((string) $this->account_code), self::systemAccountCodes(), true);
+    }
+
+    public function isDepositsPaidAccount(): bool
+    {
+        return $this->isFirmWide() && trim((string) $this->account_code) === '1150';
+    }
+
+    public function isProtectedFromDeletion(): bool
+    {
+        return $this->isSystemAccount();
+    }
+
+    public function mustRemainActive(): bool
+    {
+        return $this->isDepositsPaidAccount();
+    }
+
+    /**
+     * Active firm accounts, plus this entity’s own accounts when an entity is given.
+     *
+     * @return list<array{id: int, account_code: string, account_name: string, business_entity_id: int|null}>
+     */
+    public static function parentOptionsForEntity(?int $businessEntityId): array
+    {
+        return static::query()
+            ->availableForEntity($businessEntityId)
+            ->where('is_active', true)
+            ->orderBy('account_code')
+            ->get(['id', 'account_code', 'account_name', 'business_entity_id'])
+            ->map(fn (self $account) => [
+                'id' => $account->id,
+                'account_code' => $account->account_code,
+                'account_name' => $account->account_name,
+                'business_entity_id' => $account->business_entity_id !== null ? (int) $account->business_entity_id : null,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Date range that can cover every posted journal line shown in the chart counts.
+     *
+     * @return array{start: string, end: string}
+     */
+    public static function ledgerDateRange(?int $businessEntityId = null): array
+    {
+        $query = JournalEntry::query();
+        if ($businessEntityId !== null && $businessEntityId > 0) {
+            $query->where('business_entity_id', $businessEntityId);
+        }
+
+        $start = $query->min('entry_date');
+        $latest = $query->max('entry_date');
+        $today = now()->toDateString();
+
+        if (! $start) {
+            $year = FinancialYear::forDate();
+
+            return [
+                'start' => $year['start']->toDateString(),
+                'end' => $year['end']->toDateString(),
+            ];
+        }
+
+        $end = $today;
+        if (is_string($latest) && $latest > $end) {
+            $end = $latest;
+        } elseif ($latest instanceof \DateTimeInterface && $latest->format('Y-m-d') > $end) {
+            $end = $latest->format('Y-m-d');
+        }
+
+        return [
+            'start' => is_string($start) ? $start : $start->format('Y-m-d'),
+            'end' => $end,
+        ];
     }
 
     /**
@@ -278,6 +389,10 @@ class ChartOfAccount extends Model
      *     description: string|null,
      *     is_active: bool,
      *     is_system_account: bool,
+     *     must_remain_active: bool,
+     *     scope: string,
+     *     parent_account_code: string|null,
+     *     parent_account_name: string|null,
      *     journal_lines_count: int,
      *     can_delete: bool,
      *     update_url: string,
@@ -290,6 +405,7 @@ class ChartOfAccount extends Model
         $deleteJournalLines = $firmJournalLinesForDelete ?? $displayJournalLines;
         $children = (int) ($this->child_accounts_count ?? 0);
         $depreciation = (int) ($this->assets_as_depreciation_account_count ?? 0);
+        $parent = $this->relationLoaded('parentAccount') ? $this->parentAccount : null;
 
         return [
             'id' => $this->id,
@@ -299,11 +415,18 @@ class ChartOfAccount extends Model
             'account_type' => $this->account_type,
             'account_category' => $this->account_category,
             'parent_account_id' => $this->parent_account_id,
+            'parent_account_code' => $parent?->account_code,
+            'parent_account_name' => $parent?->account_name,
             'description' => $this->description,
             'is_active' => (bool) $this->is_active,
             'is_system_account' => $this->isSystemAccount(),
+            'must_remain_active' => $this->mustRemainActive(),
+            'scope' => $this->isFirmWide() ? 'firm' : 'entity',
             'journal_lines_count' => $displayJournalLines,
-            'can_delete' => $deleteJournalLines === 0 && $children === 0 && $depreciation === 0,
+            'can_delete' => ! $this->isProtectedFromDeletion()
+                && $deleteJournalLines === 0
+                && $children === 0
+                && $depreciation === 0,
             'update_url' => route('chart-of-accounts.update', $this),
             'destroy_url' => route('chart-of-accounts.destroy', $this),
         ];

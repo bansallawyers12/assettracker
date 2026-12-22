@@ -22,7 +22,8 @@ final class TransactionListFilters
      *     match_status: ?string,
      *     subject_to_bas: ?string,
      *     is_flagged: ?string,
-     *     cash_dated: ?string
+     *     cash_dated: ?string,
+     *     vendor_id: ?int
      * }
      */
     public static function empty(): array
@@ -39,6 +40,7 @@ final class TransactionListFilters
             'subject_to_bas' => null,
             'is_flagged' => null,
             'cash_dated' => null,
+            'vendor_id' => null,
         ];
     }
 
@@ -56,7 +58,8 @@ final class TransactionListFilters
      *     is_flagged: ?string,
      *     cash_dated: ?string,
      *     gst_activity: ?string,
-     *     gst_component: ?string
+     *     gst_component: ?string,
+     *     vendor_id: ?int
      * }
      */
     public static function fromRequest(Request $request): array
@@ -66,6 +69,7 @@ final class TransactionListFilters
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
             'entity_id' => ['nullable', 'integer'],
+            'vendor_id' => ['nullable', 'integer', Rule::exists('vendors', 'id')],
             'type' => ['nullable', 'string', Rule::in(array_keys(Transaction::allTypes()))],
             'direction' => ['nullable', Rule::in(['income', 'expense'])],
             'payment_status' => ['nullable', Rule::in(['paid', 'unpaid'])],
@@ -84,6 +88,7 @@ final class TransactionListFilters
             'date_from' => $validated['date_from'] ?? null,
             'date_to' => $validated['date_to'] ?? null,
             'entity_id' => isset($validated['entity_id']) ? (int) $validated['entity_id'] : null,
+            'vendor_id' => isset($validated['vendor_id']) ? (int) $validated['vendor_id'] : null,
             'type' => $validated['type'] ?? null,
             'direction' => $validated['direction'] ?? null,
             'payment_status' => $validated['payment_status'] ?? null,
@@ -111,7 +116,8 @@ final class TransactionListFilters
      *     is_flagged: ?string,
      *     cash_dated?: ?string,
      *     gst_activity?: ?string,
-     *     gst_component?: ?string
+     *     gst_component?: ?string,
+     *     vendor_id?: ?int
      * }  $filters
      */
     public static function apply(Builder|Relation $query, array $filters, ?int $contextEntityId = null): void
@@ -128,7 +134,10 @@ final class TransactionListFilters
                     ->orWhere($table.'.invoice_number', 'like', $like)
                     ->orWhere($table.'.vendor_name', 'like', $like)
                     ->orWhereHas('vendor', fn ($vq) => $vq->where('name', 'like', $like))
-                    ->orWhereHas('lines', fn ($lq) => $lq->where('description', 'like', $like));
+                    ->orWhereHas('lines', function ($lq) use ($like) {
+                        $lq->where('description', 'like', $like)
+                            ->orWhere('vendor_name', 'like', $like);
+                    });
             });
         }
 
@@ -152,6 +161,14 @@ final class TransactionListFilters
 
         if ($contextEntityId === null && $filters['entity_id']) {
             $query->where($table.'.business_entity_id', $filters['entity_id']);
+        }
+
+        if (! empty($filters['vendor_id'])) {
+            $vendorId = (int) $filters['vendor_id'];
+            $query->where(function ($vendorQuery) use ($vendorId, $table) {
+                $vendorQuery->where($table.'.vendor_id', $vendorId)
+                    ->orWhereHas('lines', fn ($lines) => $lines->where('vendor_id', $vendorId));
+            });
         }
 
         if ($filters['type']) {
@@ -255,7 +272,8 @@ final class TransactionListFilters
      *     is_flagged: ?string,
      *     cash_dated?: ?string,
      *     gst_activity?: ?string,
-     *     gst_component?: ?string
+     *     gst_component?: ?string,
+     *     vendor_id?: ?int
      * }  $filters
      * @param  array<string, mixed>  $extra
      * @return array<string, mixed>
@@ -267,6 +285,7 @@ final class TransactionListFilters
             'date_from' => $filters['date_from'] ?? null,
             'date_to' => $filters['date_to'] ?? null,
             'entity_id' => $includeEntityId ? ($filters['entity_id'] ?? null) : null,
+            'vendor_id' => $filters['vendor_id'] ?? null,
             'type' => $filters['type'] ?? null,
             'direction' => $filters['direction'] ?? null,
             'payment_status' => $filters['payment_status'] ?? null,
@@ -306,6 +325,7 @@ final class TransactionListFilters
             'date_from',
             'date_to',
             'entity_id',
+            'vendor_id',
             'type',
             'direction',
             'payment_status',

@@ -11,6 +11,8 @@
     $wideGrid = (bool) ($wideGrid ?? false);
     $showEntityFilter = (bool) ($showEntityFilter ?? false);
     $entities = $entities ?? collect();
+    $showVendorFilter = (bool) ($showVendorFilter ?? false);
+    $vendors = $vendors ?? collect();
     $entityOptionLabel = $entityOptionLabel ?? 'legal_name';
     $hiddenInputs = $hiddenInputs ?? [];
     $formAction = $formAction ?? url()->current();
@@ -166,6 +168,26 @@
                     @endforeach
                 </div>
             </div>
+
+            @if($showVendorFilter)
+                <div>
+                    <label for="{{ $idPrefix }}_filter_vendor" class="block text-xs font-medium text-gray-700 dark:text-gray-300">Vendor</label>
+                    <select
+                        id="{{ $idPrefix }}_filter_vendor"
+                        name="vendor_id"
+                        class="{{ $filterControlClass }}"
+                        data-tx-filter-auto
+                        @if($isAjax) data-bank-transactions-filter-auto @endif
+                    >
+                        <option value="">All vendors</option>
+                        @foreach($vendors as $vendor)
+                            <option value="{{ $vendor->id }}" @selected((int) ($filters['vendor_id'] ?? 0) === (int) $vendor->id)>
+                                {{ $vendor->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
 
             @if($showEntityFilter)
                 <div>

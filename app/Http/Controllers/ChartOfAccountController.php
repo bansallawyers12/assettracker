@@ -21,21 +21,31 @@ class ChartOfAccountController extends Controller
 
         $accounts = ChartOfAccount::query()
             ->firmWide()
+            ->with(['parentAccount:id,account_code,account_name'])
             ->withCount(['journalLines', 'childAccounts', 'assetsAsDepreciationAccount'])
             ->orderBy('account_code')
             ->get()
             ->map(fn (ChartOfAccount $account) => $this->accountPayload($account))
             ->values();
 
+        $ledgerRange = ChartOfAccount::ledgerDateRange();
+
         return view('chart-of-accounts.index', [
             'accountsPayload' => $accounts,
+            'parentAccountsPayload' => ChartOfAccount::parentOptionsForEntity(null),
             'accountTypes' => ChartOfAccount::$accountTypes,
             'accountCategories' => ChartOfAccount::$accountCategories,
+            'categoryKeysByType' => ChartOfAccount::categoryKeysByType(),
             'reportPlacementHints' => ChartOfAccount::reportPlacementHints(),
             'storeUrl' => route('chart-of-accounts.store'),
             'indexUrl' => route('chart-of-accounts.index'),
             'openPanel' => $request->query('panel'),
             'openAccountId' => $request->query('account'),
+            'ledgerBaseUrl' => route('financial-reports.account-transactions'),
+            'ledgerStartDate' => $ledgerRange['start'],
+            'ledgerEndDate' => $ledgerRange['end'],
+            'ledgerScopeAll' => true,
+            'entityChartLinks' => $this->entityChartLinks(),
         ]);
     }
 
@@ -114,6 +124,7 @@ class ChartOfAccountController extends Controller
             'is_active' => true,
         ]);
 
+        $account->load(['parentAccount:id,account_code,account_name']);
         $account->loadCount(['journalLines', 'childAccounts', 'assetsAsDepreciationAccount']);
 
         if ($request->expectsJson()) {
@@ -185,10 +196,18 @@ class ChartOfAccountController extends Controller
                 'string',
                 'max:50',
                 Rule::in(array_keys(ChartOfAccount::$accountCategories)),
-                function ($attribute, $value, $fail) use ($chart_of_account) {
+                function ($attribute, $value, $fail) use ($request, $chart_of_account) {
                     if ($chart_of_account->isSystemAccount()
                         && (string) $value !== (string) $chart_of_account->account_category) {
                         $fail(__('System account category cannot be changed.'));
+
+                        return;
+                    }
+                    $type = $chart_of_account->isSystemAccount()
+                        ? (string) $chart_of_account->account_type
+                        : (string) $request->input('account_type');
+                    if (! ChartOfAccount::categoryMatchesType($type, (string) $value)) {
+                        $fail(__('Account category must match the selected account type.'));
                     }
                 },
             ],
@@ -216,7 +235,15 @@ class ChartOfAccountController extends Controller
                 },
             ],
             'description' => 'nullable|string',
-            'is_active' => 'nullable|in:0,1',
+            'is_active' => [
+                'nullable',
+                'in:0,1',
+                function ($attribute, $value, $fail) use ($chart_of_account) {
+                    if ($chart_of_account->mustRemainActive() && (string) $value === '0') {
+                        $fail(__('Deposits Paid (1150) must stay active for manual journals.'));
+                    }
+                },
+            ],
         ]);
 
         $attributes = [
@@ -235,6 +262,7 @@ class ChartOfAccountController extends Controller
         $chart_of_account->update($attributes);
 
         $chart_of_account->refresh();
+        $chart_of_account->load(['parentAccount:id,account_code,account_name']);
         $chart_of_account->loadCount(['journalLines', 'childAccounts', 'assetsAsDepreciationAccount']);
 
         if ($request->expectsJson()) {
@@ -255,6 +283,13 @@ class ChartOfAccountController extends Controller
         if ($businessEntity) {
             $this->authorize('update', $businessEntity);
             $this->ensureNotClosed($businessEntity);
+        }
+
+        if ($chart_of_account->isProtectedFromDeletion()) {
+            return $this->destroyBlocked(
+                $request,
+                'Cannot delete a system account. Deactivate unused accounts instead.'
+            );
         }
 
         if ($chart_of_account->journalLines()->exists()) {
@@ -346,7 +381,17 @@ class ChartOfAccountController extends Controller
             ],
             'account_name' => 'required|string|max:255',
             'account_type' => 'required|in:'.implode(',', array_keys(ChartOfAccount::$accountTypes)),
-            'account_category' => ['required', 'string', 'max:50', Rule::in(array_keys(ChartOfAccount::$accountCategories))],
+            'account_category' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::in(array_keys(ChartOfAccount::$accountCategories)),
+                function ($attribute, $value, $fail) use ($request) {
+                    if (! ChartOfAccount::categoryMatchesType((string) $request->input('account_type'), (string) $value)) {
+                        $fail(__('Account category must match the selected account type.'));
+                    }
+                },
+            ],
             'parent_account_id' => [
                 'nullable',
                 'exists:chart_of_accounts,id',
@@ -382,6 +427,36 @@ class ChartOfAccountController extends Controller
         }
 
         return BusinessEntity::query()->find($id);
+    }
+
+    /**
+     * @return list<array{id: int, name: string, url: string}>
+     */
+    private function entityChartLinks(): array
+    {
+        $entityIds = ChartOfAccount::query()
+            ->whereNotNull('business_entity_id')
+            ->distinct()
+            ->pluck('business_entity_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        if ($entityIds === []) {
+            return [];
+        }
+
+        return BusinessEntity::query()
+            ->forFinancialReports()
+            ->whereIn('id', $entityIds)
+            ->orderBy('legal_name')
+            ->get(['id', 'legal_name'])
+            ->map(fn (BusinessEntity $entity) => [
+                'id' => $entity->id,
+                'name' => $entity->legal_name,
+                'url' => route('business-entities.financial-reports.chart-of-accounts', $entity),
+            ])
+            ->values()
+            ->all();
     }
 
     private function parentIsAllowedForOwner(int $parentId, ?int $ownerEntityId): bool

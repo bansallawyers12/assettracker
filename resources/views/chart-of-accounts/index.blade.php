@@ -18,6 +18,14 @@
             'flashError' => session('error'),
             'preserveJournalCountsOnSave' => $businessEntity !== null,
             'businessEntityId' => $businessEntity?->id,
+            'businessEntityName' => $businessEntity?->legal_name,
+            'parentAccounts' => $parentAccountsPayload ?? [],
+            'categoryKeysByType' => $categoryKeysByType ?? \App\Models\ChartOfAccount::categoryKeysByType(),
+            'ledgerBaseUrl' => $ledgerBaseUrl ?? route('financial-reports.account-transactions'),
+            'ledgerStartDate' => $ledgerStartDate ?? now()->toDateString(),
+            'ledgerEndDate' => $ledgerEndDate ?? now()->toDateString(),
+            'ledgerScopeAll' => $ledgerScopeAll ?? true,
+            'entityChartLinks' => $entityChartLinks ?? [],
         ];
     @endphp
 
@@ -51,11 +59,19 @@
                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                     {{ $pageSubtitle }}
                 </p>
+                @if (! $businessEntity && ! empty($entityChartLinks))
+                    <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                        Entity-only accounts:
+                        @foreach ($entityChartLinks as $link)
+                            <a href="{{ $link['url'] }}" class="font-medium text-indigo-600 hover:underline dark:text-indigo-400">{{ $link['name'] }}</a>@if (! $loop->last)<span>, </span>@endif
+                        @endforeach
+                    </p>
+                @endif
             </div>
             @can('create', \App\Models\BusinessEntity::class)
                 <button type="button"
                         @click="openCreate()"
-                        class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-indigo-500">
+                        class="inline-flex w-auto shrink-0 self-start items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-indigo-500">
                     <x-lucide-plus class="h-4 w-4" aria-hidden="true" />
                     Add account
                 </button>
@@ -79,6 +95,12 @@
                     </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    <div class="relative min-w-[14rem] flex-1 sm:flex-none">
+                        <x-lucide-search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+                        <input type="search" x-model.debounce.200ms="search" x-ref="headerSearch"
+                               placeholder="Search code or name…"
+                               class="w-full rounded-lg border-gray-300 bg-white py-2 pl-9 text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white" />
+                    </div>
                     <button type="button"
                             @click="filtersOpen = !filtersOpen"
                             class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium shadow-xs transition-colors"
@@ -109,7 +131,7 @@
                 <div class="flex items-center justify-between gap-3 px-4 pt-3">
                     <div>
                         <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Filters</p>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">Search and narrow the list without leaving this page</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">Narrow the list by type or status</p>
                     </div>
                     <div class="flex items-center gap-2">
                         <button type="button"
@@ -128,15 +150,6 @@
                 </div>
                 <div class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
                     <div class="lg:col-span-6">
-                        <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Search</label>
-                        <div class="relative">
-                            <x-lucide-search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
-                            <input type="search" x-model.debounce.200ms="search" x-ref="filterSearch"
-                                   placeholder="Code, name, or description…"
-                                   class="w-full rounded-lg border-gray-300 bg-white py-2 pl-9 text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white" />
-                        </div>
-                    </div>
-                    <div class="lg:col-span-3">
                         <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Type</label>
                         <select x-model="typeFilter" class="w-full rounded-lg border-gray-300 bg-white text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
                             <option value="">All types</option>
@@ -145,7 +158,7 @@
                             </template>
                         </select>
                     </div>
-                    <div class="lg:col-span-3">
+                    <div class="lg:col-span-6">
                         <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Status</label>
                         <select x-model="statusFilter" class="w-full rounded-lg border-gray-300 bg-white text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white">
                             <option value="all">All</option>
@@ -187,6 +200,8 @@
                                 </button>
                             </th>
                             <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Category</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Parent</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Scope</th>
                             <th class="px-4 py-3 text-right">
                                 <button type="button" @click="toggleSort('journal_lines_count')" class="inline-flex w-full items-center justify-end gap-1 text-xs font-semibold uppercase tracking-wide text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200">
                                     Journal lines <span x-text="sortIndicator('journal_lines_count')"></span>
@@ -200,7 +215,7 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                         <tr x-show="filteredAccounts.length === 0">
-                            <td colspan="7" class="px-4 py-14 text-center">
+                            <td colspan="9" class="px-4 py-14 text-center">
                                 <div class="mx-auto flex max-w-sm flex-col items-center">
                                     <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800">
                                         <x-lucide-book-open class="h-6 w-6 text-gray-400" aria-hidden="true" />

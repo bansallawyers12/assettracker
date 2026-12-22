@@ -153,11 +153,12 @@ class FinancialReportService
 
         $accountQuery = ChartOfAccount::query()
             ->availableForEntities($ids)
-            ->where('is_active', true)
             ->orderBy('account_code');
 
         if (! empty($accountIds)) {
             $accountQuery->whereIn('id', $accountIds);
+        } else {
+            $accountQuery->where('is_active', true);
         }
 
         $accounts = $accountQuery->get();

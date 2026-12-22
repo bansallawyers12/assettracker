@@ -17,14 +17,6 @@
                             {{ __('Auto-link and create') }}
                         </button>
                     </form>
-                    <form method="POST" action="{{ route('vendors.sync-all-names') }}" data-vendor-bulk-form>
-                        @csrf
-                        <button type="submit"
-                                class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
-                            <x-lucide-refresh-cw class="h-4 w-4" aria-hidden="true" />
-                            {{ __('Refresh linked names') }}
-                        </button>
-                    </form>
                 </div>
             @endcan
         </div>
@@ -33,8 +25,8 @@
             <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-700">
                 <thead class="bg-gray-50 dark:bg-gray-800">
                     <tr>
-                        <x-sortable-table-header :label="__('Vendor name on transaction')" column="label" :sort="$unlinkedSort->column" :order="$unlinkedSort->order" route="vendors.index" class="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-600 dark:text-gray-300" />
-                        <x-sortable-table-header :label="__('Count')" column="count" :sort="$unlinkedSort->column" :order="$unlinkedSort->order" route="vendors.index" align="right" class="px-4 py-3 text-right text-xs font-semibold uppercase text-gray-600 dark:text-gray-300" />
+                        <x-sortable-table-header :label="__('Vendor name on transaction')" column="label" :sort="$unlinkedSort->column" :order="$unlinkedSort->order" route="vendors.index" :query="array_filter(['q' => ($searchQuery ?? '') !== '' ? $searchQuery : null])" class="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-600 dark:text-gray-300" />
+                        <x-sortable-table-header :label="__('Count')" column="count" :sort="$unlinkedSort->column" :order="$unlinkedSort->order" route="vendors.index" :query="array_filter(['q' => ($searchQuery ?? '') !== '' ? $searchQuery : null])" align="right" class="px-4 py-3 text-right text-xs font-semibold uppercase text-gray-600 dark:text-gray-300" />
                         <th class="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-600 dark:text-gray-300">{{ __('Link to vendor') }}</th>
                     </tr>
                 </thead>

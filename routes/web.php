@@ -465,6 +465,7 @@ Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
     Route::post('vendors/sync-all-names', [VendorController::class, 'syncAllNames'])->name('vendors.sync-all-names');
     Route::post('vendors/resolve-unlinked', [VendorController::class, 'resolveUnlinked'])->name('vendors.resolve-unlinked');
     Route::post('vendors/{vendor}/link-transactions', [VendorController::class, 'linkTransactions'])->name('vendors.link-transactions');
+    Route::post('vendors/{vendor}/merge', [VendorController::class, 'merge'])->name('vendors.merge');
     Route::get('/bank-accounts', [BusinessEntityController::class, 'bankAccountsIndex'])->name('bank-accounts.index');
     Route::get('/bank-accounts/overview', [BankAccountsOverviewController::class, 'show'])->name('bank-accounts.overview');
     Route::get('/bank-accounts/workspace', [BankAccountPanelController::class, 'portfolioWorkspace'])->name('bank-accounts.workspace');

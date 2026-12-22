@@ -32,6 +32,7 @@ import { initTransactionPaidByBankAccount, refreshTransactionPaidByBankAccount }
 import { initFinancialReportsHub } from './financial-reports-hub.js';
 import { sealOverlayPanels } from './overlay-panels.js';
 import { showToast } from './notify.js';
+import { showWorkspaceConfirm } from './workspace-dialog.js';
 import { initConfirmableForms } from './form-confirm.js';
 
 import Alpine from 'alpinejs';
@@ -58,6 +59,7 @@ window.getDateInputValue = getDateInputValue;
 window.queryDateInput = queryDateInput;
 window.formatLocalYmd = formatLocalYmd;
 window.showToast = showToast;
+window.showWorkspaceConfirm = showWorkspaceConfirm;
 
 let richTextModulePromise = null;
 

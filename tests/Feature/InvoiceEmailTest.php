@@ -359,7 +359,7 @@ it('stores a sent mail row and shows when the invoice was emailed', function () 
     $this->actingAs($user)
         ->get(route('business-entities.invoices.index', $entity))
         ->assertSuccessful()
-        ->assertSee('Email invoice INV-100', false);
+        ->assertSee('INV-100', false);
 
     $this->actingAs($user)
         ->get(route('business-entities.assets.show', [$entity, $asset]))

@@ -216,7 +216,7 @@
             >
                 <form method="GET" action="{{ $formAction }}">
                     <div class="flex flex-wrap items-center gap-2 p-3 sm:gap-3">
-                        <div class="flex min-w-[12rem] flex-1 items-center gap-2 sm:max-w-xs">
+                        <div class="flex min-w-[16rem] flex-1 items-center gap-2 sm:max-w-sm">
                             <label for="invoice_filter_q" class="shrink-0 text-xs font-medium text-gray-600 dark:text-gray-400">Search</label>
                             <input
                                 id="invoice_filter_q"

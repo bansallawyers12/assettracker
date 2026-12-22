@@ -50,13 +50,15 @@ return [
     |
     | ChartOfAccount::systemAccountCodes() merges report_accounts with this list.
     | Keep codes here that posting needs but entity-summary report_accounts omits
-    | (AR 1130, Director / Entity Loan 2500). Code, type, and category are locked
-    | on edit; name, description, parent, and active stay editable.
+    | (AR 1130, Deposits Paid 1150, Director / Entity Loan 2500). Code, type, and
+    | category are locked on edit; name, description, and parent stay editable.
+    | 1150 must also stay active.
     |
     */
 
     'system_account_codes' => [
         '1130',
+        '1150',
         '2500',
     ],
 

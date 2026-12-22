@@ -44,6 +44,11 @@ function formUrl(template, id) {
     return String(template || '').replace('__ID__', encodeURIComponent(String(id)));
 }
 
+function replacePageQuery(search) {
+    const next = `${window.location.pathname}${search || ''}`;
+    window.history.replaceState({}, '', next);
+}
+
 export function initVendorsWorkspace(root) {
     if (!root || root.dataset.initialized === '1') {
         return;
@@ -53,8 +58,12 @@ export function initVendorsWorkspace(root) {
     const createFormUrl = root.dataset.createFormUrl;
     const editFormUrlTemplate = root.dataset.editFormUrlTemplate;
     const destroyUrlTemplate = root.dataset.destroyUrlTemplate;
+    const mergeUrlTemplate = root.dataset.mergeUrlTemplate;
     const listEl = root.querySelector('[data-vendors-list]');
     const unlinkedEl = root.querySelector('[data-vendors-unlinked]');
+    const searchForm = root.querySelector('[data-vendors-search]');
+    const searchInput = root.querySelector('[data-vendors-search-input]');
+    let searchTimer = null;
 
     async function refreshWorkspace(payload) {
         if (payload?.list_html && listEl) {
@@ -78,6 +87,22 @@ export function initVendorsWorkspace(root) {
                 unlinkedEl.innerHTML = data.unlinked_html || '';
             }
         }
+    }
+
+    async function refreshFromCurrentQuery() {
+        await refreshWorkspace();
+    }
+
+    function currentSearchParams() {
+        return new URLSearchParams(window.location.search);
+    }
+
+    async function applyListQuery(mutator) {
+        const params = currentSearchParams();
+        mutator(params);
+        const search = params.toString();
+        replacePageQuery(search ? `?${search}` : '');
+        await refreshFromCurrentQuery();
     }
 
     async function loadForm(url, title) {
@@ -124,6 +149,15 @@ export function initVendorsWorkspace(root) {
     }
 
     root.addEventListener('click', async (event) => {
+        const sortLink = event.target.closest('[data-vendors-list] a[href*="sort="], [data-vendors-unlinked] a[href*="sort="]');
+        if (sortLink && root.contains(sortLink)) {
+            event.preventDefault();
+            const url = new URL(sortLink.href, window.location.origin);
+            replacePageQuery(url.search);
+            await refreshFromCurrentQuery();
+            return;
+        }
+
         const actionEl = event.target.closest('[data-vendor-action]');
         if (!actionEl || !root.contains(actionEl)) {
             return;
@@ -176,12 +210,58 @@ export function initVendorsWorkspace(root) {
             return;
         }
 
+        if (action === 'merge' && vendorId) {
+            event.preventDefault();
+
+            const panelBody = getWorkspacePanelBody();
+            const targetSelect = panelBody?.querySelector('[data-vendor-merge-target]');
+            const targetId = targetSelect?.value || '';
+            const targetName = targetSelect?.selectedOptions?.[0]?.dataset?.vendorName || 'the selected vendor';
+            const linkedCount = Number(actionEl.dataset.linkedCount || 0);
+
+            if (!targetId) {
+                showWorkspaceAlert({
+                    title: 'Choose a vendor',
+                    message: 'Select the vendor to keep before merging.',
+                });
+                return;
+            }
+
+            const ok = await showWorkspaceConfirm({
+                title: 'Merge vendors?',
+                message: `Merge "${vendorName}" into "${targetName}"? ${linkedCount} linked transaction(s) will move to ${targetName}, then "${vendorName}" will be removed.`,
+                confirmText: 'Merge',
+                variant: 'danger',
+            });
+
+            if (!ok) {
+                return;
+            }
+
+            const response = await apiFetch(`${formUrl(mergeUrlTemplate, vendorId)}${pageQueryFromUrl()}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ target_vendor_id: Number(targetId) }),
+            });
+            const payload = parseJson(await response.text());
+
+            if (!response.ok) {
+                alertHttpError(response.status, payload);
+                return;
+            }
+
+            closeWorkspacePanel();
+            await refreshWorkspace(payload);
+            notifyFormSuccess(payload?.message || 'Vendors merged.', 'Vendors updated');
+            return;
+        }
+
         if (action === 'delete' && vendorId) {
             event.preventDefault();
 
             const ok = await showWorkspaceConfirm({
                 title: 'Delete vendor?',
-                message: `Delete "${vendorName}"? Linked transactions will keep the vendor name but lose the link.`,
+                message: `Delete unused vendor "${vendorName}"?`,
                 confirmText: 'Delete',
                 variant: 'danger',
             });
@@ -207,6 +287,29 @@ export function initVendorsWorkspace(root) {
                 variant: 'success',
             });
         }
+    }
+
+    if (searchForm) {
+        searchForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const query = (searchInput?.value || '').trim();
+            await applyListQuery((params) => {
+                if (query) {
+                    params.set('q', query);
+                } else {
+                    params.delete('q');
+                }
+            });
+        });
+    }
+
+    if (searchInput) {
+        searchInput.addEventListener('input', () => {
+            window.clearTimeout(searchTimer);
+            searchTimer = window.setTimeout(() => {
+                searchForm?.requestSubmit();
+            }, 250);
+        });
     }
 
     document.addEventListener('submit', async (event) => {

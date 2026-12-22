@@ -22,12 +22,22 @@ class VendorController extends Controller
         $this->authorize('viewAny', BusinessEntity::class);
 
         $vendors = VendorsWorkspaceController::sortedVendors($request);
+        $vendorOptions = VendorsWorkspaceController::vendorOptions();
         $unlinkedGroups = VendorsWorkspaceController::sortedUnlinkedGroups($request, $this->vendorSync);
         $tableSort = VendorsWorkspaceController::tableSort($request);
         $unlinkedSort = VendorsWorkspaceController::unlinkedSort($request);
+        $searchQuery = VendorsWorkspaceController::searchQuery($request);
         $referenceAreas = $this->vendorSync->referenceAreas();
 
-        return view('vendors.index', compact('vendors', 'unlinkedGroups', 'referenceAreas', 'tableSort', 'unlinkedSort'));
+        return view('vendors.index', compact(
+            'vendors',
+            'vendorOptions',
+            'unlinkedGroups',
+            'referenceAreas',
+            'tableSort',
+            'unlinkedSort',
+            'searchQuery'
+        ));
     }
 
     public function create(): RedirectResponse
@@ -41,9 +51,7 @@ class VendorController extends Controller
     {
         $this->authorize('create', BusinessEntity::class);
 
-        $validated = $request->validate($this->validationRules(null, $request));
-        $validated['name'] = trim($validated['name']);
-
+        $validated = $this->validatedVendorData($request);
         $vendor = Vendor::create($validated);
         $linked = $this->vendorSync->linkTransactionsMatchingName($vendor);
 
@@ -70,14 +78,12 @@ class VendorController extends Controller
     {
         $this->authorize('create', BusinessEntity::class);
 
-        $validated = $request->validate($this->validationRules($vendor, $request));
-        $validated['name'] = trim($validated['name']);
-
+        $validated = $this->validatedVendorData($request, $vendor);
         $vendor->update($validated);
 
         $message = 'Vendor updated successfully.';
         if ($vendor->wasChanged('name')) {
-            $synced = $vendor->transactions()->count();
+            $synced = $this->vendorSync->linkedTransactionCount($vendor);
             if ($synced > 0) {
                 $message .= " The new name is now used on {$synced} linked transaction(s) everywhere in the system.";
             }
@@ -94,12 +100,45 @@ class VendorController extends Controller
     {
         $this->authorize('create', BusinessEntity::class);
 
-        $linkedCount = $vendor->transactions()->count();
+        $linkedCount = $this->vendorSync->linkedTransactionCount($vendor);
+        if ($linkedCount > 0) {
+            $message = "{$vendor->name} is linked to {$linkedCount} transaction(s). Merge it into another vendor or unlink those transactions before deleting.";
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'status' => false,
+                    'message' => $message,
+                ], 422);
+            }
+
+            return redirect()->route('vendors.index')->with('error', $message);
+        }
+
         $vendor->delete();
 
         $message = 'Vendor deleted successfully.';
-        if ($linkedCount > 0) {
-            $message .= " {$linkedCount} transaction(s) kept the vendor name but are no longer linked to this record.";
+
+        if ($request->expectsJson()) {
+            return $this->workspaceJsonResponse($request, $message);
+        }
+
+        return redirect()->route('vendors.index')->with('success', $message);
+    }
+
+    public function merge(Request $request, Vendor $vendor): RedirectResponse|JsonResponse
+    {
+        $this->authorize('create', BusinessEntity::class);
+
+        $data = $request->validate([
+            'target_vendor_id' => ['required', 'integer', Rule::exists('vendors', 'id'), Rule::notIn([$vendor->id])],
+        ]);
+
+        $target = Vendor::query()->findOrFail($data['target_vendor_id']);
+        $moved = $this->vendorSync->mergeInto($vendor, $target);
+
+        $message = "Merged {$vendor->name} into {$target->name}.";
+        if ($moved > 0) {
+            $message .= " {$moved} transaction(s) now use {$target->name}.";
         }
 
         if ($request->expectsJson()) {
@@ -194,7 +233,7 @@ class VendorController extends Controller
 
         $message = $result['transactions_updated'] === 0
             ? 'All linked transactions already use the current vendor names.'
-            : "Refreshed vendor names on {$result['transactions_updated']} transaction(s) for {$result['vendors_processed']} vendor(s).";
+            : "Refreshed vendor names on {$result['transactions_updated']} linked record(s) for {$result['vendors_processed']} vendor(s).";
 
         if ($request->expectsJson()) {
             return $this->workspaceJsonResponse($request, $message);
@@ -212,8 +251,27 @@ class VendorController extends Controller
             'status' => $ok,
             'message' => $message,
             'list_html' => VendorsWorkspaceController::listHtml($vendors, $request, $unlinkedGroups),
-            'unlinked_html' => VendorsWorkspaceController::unlinkedHtml($unlinkedGroups, $vendors, $request),
+            'unlinked_html' => VendorsWorkspaceController::unlinkedHtml($unlinkedGroups, VendorsWorkspaceController::vendorOptions(), $request),
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validatedVendorData(Request $request, ?Vendor $vendor = null): array
+    {
+        $validated = $request->validate($this->validationRules($vendor, $request));
+        $validated['name'] = trim($validated['name']);
+        $validated['abn'] = $this->normalizedAbn($validated['abn'] ?? null);
+
+        return $validated;
+    }
+
+    private function normalizedAbn(mixed $abn): ?string
+    {
+        $digits = preg_replace('/\D/', '', (string) $abn) ?? '';
+
+        return $digits !== '' ? $digits : null;
     }
 
     /**
@@ -235,7 +293,16 @@ class VendorController extends Controller
             'contact_name' => 'nullable|string|max:255',
             'email' => 'nullable|email|max:255',
             'phone' => 'nullable|string|max:30',
-            'abn' => 'nullable|string|max:20',
+            'abn' => ['nullable', 'string', 'max:20', function (string $attribute, mixed $value, \Closure $fail): void {
+                if ($value === null || $value === '') {
+                    return;
+                }
+
+                $digits = preg_replace('/\D/', '', (string) $value) ?? '';
+                if (strlen($digits) !== 11) {
+                    $fail('The ABN must contain exactly 11 digits.');
+                }
+            }],
             'notes' => 'nullable|string',
         ];
     }

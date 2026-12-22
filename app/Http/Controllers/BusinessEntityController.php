@@ -3908,6 +3908,7 @@ class BusinessEntityController extends Controller
         $filtersActive = $listIsFiltered;
 
         $businessEntities = BusinessEntity::operationalEntities()->orderBy('legal_name')->get();
+        $vendors = Vendor::orderedForSelect();
 
         $query = Transaction::query()
             ->with(['businessEntity', 'bankAccount', 'bankStatementEntries', 'asset', 'relatedEntity', 'vendor', 'lines']);
@@ -4057,6 +4058,7 @@ class BusinessEntityController extends Controller
         return view('transactions.index', [
             'transactions' => $transactions,
             'businessEntities' => $businessEntities,
+            'vendors' => $vendors,
             'tableSort' => $tableSort,
             'sortQuery' => $sortQuery,
             'filters' => $filters,

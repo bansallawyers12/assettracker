@@ -3,8 +3,11 @@
 namespace App\Services;
 
 use App\Models\Transaction;
+use App\Models\TransactionLine;
 use App\Models\Vendor;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class VendorSyncService
 {
@@ -17,6 +20,7 @@ class VendorSyncService
     {
         return [
             'Transactions (vendor_id + vendor_name)',
+            'Transaction lines (vendor_id + vendor_name)',
         ];
     }
 
@@ -30,12 +34,12 @@ class VendorSyncService
      */
     public function usageFor(Vendor $vendor, ?string $previousName = null): array
     {
-        $linked = (int) $vendor->transactions()->count();
-        $unlinkedMatching = $this->unlinkedTransactionsMatchingName($vendor->name)->count();
+        $linked = $this->linkedTransactionCount($vendor);
+        $unlinkedMatching = $this->unlinkedMatchCount($vendor->name);
         $unlinkedPrevious = 0;
 
         if ($previousName !== null && strcasecmp(trim($previousName), trim($vendor->name)) !== 0) {
-            $unlinkedPrevious = $this->unlinkedTransactionsMatchingName($previousName)->count();
+            $unlinkedPrevious = $this->unlinkedMatchCount($previousName);
         }
 
         return [
@@ -46,18 +50,40 @@ class VendorSyncService
         ];
     }
 
-    /**
-     * Copy the canonical vendor name onto every transaction linked by vendor_id.
-     */
-    public function syncLinkedTransactionNames(Vendor $vendor): int
+    public function linkedTransactionCount(Vendor $vendor): int
     {
-        return Transaction::query()
-            ->where('vendor_id', $vendor->id)
-            ->update(['vendor_name' => $vendor->name]);
+        return $this->linkedTransactionsQuery($vendor)->count();
     }
 
     /**
-     * Link transactions that only have vendor_name text (no vendor_id) when the name matches.
+     * @return Builder<Transaction>
+     */
+    public function linkedTransactionsQuery(Vendor $vendor): Builder
+    {
+        return Transaction::query()->where(function (Builder $query) use ($vendor) {
+            $query->where('vendor_id', $vendor->id)
+                ->orWhereHas('lines', fn (Builder $lines) => $lines->where('vendor_id', $vendor->id));
+        });
+    }
+
+    /**
+     * Copy the canonical vendor name onto every transaction and line linked by vendor_id.
+     */
+    public function syncLinkedTransactionNames(Vendor $vendor): int
+    {
+        $transactionsUpdated = Transaction::query()
+            ->where('vendor_id', $vendor->id)
+            ->update(['vendor_name' => $vendor->name]);
+
+        $linesUpdated = TransactionLine::query()
+            ->where('vendor_id', $vendor->id)
+            ->update(['vendor_name' => $vendor->name]);
+
+        return $transactionsUpdated + $linesUpdated;
+    }
+
+    /**
+     * Link transactions and lines that only have vendor_name text when the name matches.
      */
     public function linkTransactionsMatchingName(Vendor $vendor, ?string $matchName = null): int
     {
@@ -66,11 +92,19 @@ class VendorSyncService
             return 0;
         }
 
-        return $this->unlinkedTransactionsMatchingName($label)
+        $transactionsLinked = $this->unlinkedTransactionsMatchingName($label)
             ->update([
                 'vendor_id' => $vendor->id,
                 'vendor_name' => $vendor->name,
             ]);
+
+        $linesLinked = $this->unlinkedLinesMatchingName($label)
+            ->update([
+                'vendor_id' => $vendor->id,
+                'vendor_name' => $vendor->name,
+            ]);
+
+        return $transactionsLinked + $linesLinked;
     }
 
     /**
@@ -83,11 +117,7 @@ class VendorSyncService
             return 0;
         }
 
-        return $this->unlinkedTransactionsMatchingName($label)
-            ->update([
-                'vendor_id' => $vendor->id,
-                'vendor_name' => $vendor->name,
-            ]);
+        return $this->linkTransactionsMatchingName($vendor, $label);
     }
 
     /**
@@ -130,7 +160,7 @@ class VendorSyncService
     }
 
     /**
-     * Re-sync vendor_name on all transactions that have a vendor_id.
+     * Re-sync vendor_name on all transactions and lines that have a vendor_id.
      *
      * @return array{transactions_updated: int, vendors_processed: int}
      */
@@ -139,7 +169,14 @@ class VendorSyncService
         $transactionsUpdated = 0;
         $vendorsProcessed = 0;
 
-        foreach (Vendor::query()->has('transactions')->orderBy('name')->get() as $vendor) {
+        $vendors = Vendor::query()
+            ->where(function (Builder $query) {
+                $query->has('transactions')->orHas('transactionLines');
+            })
+            ->orderBy('name')
+            ->get();
+
+        foreach ($vendors as $vendor) {
             $count = $this->syncLinkedTransactionNames($vendor);
             if ($count > 0) {
                 $transactionsUpdated += $count;
@@ -154,20 +191,90 @@ class VendorSyncService
     }
 
     /**
-     * Distinct vendor_name values on transactions with no vendor_id.
+     * Distinct vendor_name values on transactions or lines with no vendor_id.
      *
      * @return Collection<int, object{label: string, transaction_count: int}>
      */
     public function unlinkedVendorNameGroups(): Collection
     {
-        return Transaction::query()
+        $idsByLabel = [];
+
+        $headerRows = Transaction::query()
             ->whereNull('vendor_id')
             ->whereNotNull('vendor_name')
             ->whereRaw("TRIM(vendor_name) <> ''")
-            ->selectRaw('TRIM(vendor_name) as label, COUNT(*) as transaction_count')
-            ->groupByRaw('TRIM(vendor_name)')
-            ->orderByRaw('TRIM(vendor_name)')
-            ->get();
+            ->get(['id', 'vendor_name']);
+
+        foreach ($headerRows as $row) {
+            $label = trim((string) $row->vendor_name);
+            $key = mb_strtolower($label);
+            $idsByLabel[$key]['label'] ??= $label;
+            $idsByLabel[$key]['ids'][$row->id] = true;
+        }
+
+        $lineRows = TransactionLine::query()
+            ->whereNull('vendor_id')
+            ->whereNotNull('vendor_name')
+            ->whereRaw("TRIM(vendor_name) <> ''")
+            ->get(['transaction_id', 'vendor_name']);
+
+        foreach ($lineRows as $row) {
+            $label = trim((string) $row->vendor_name);
+            $key = mb_strtolower($label);
+            $idsByLabel[$key]['label'] ??= $label;
+            $idsByLabel[$key]['ids'][$row->transaction_id] = true;
+        }
+
+        return collect($idsByLabel)
+            ->map(fn (array $group) => (object) [
+                'label' => $group['label'],
+                'transaction_count' => count($group['ids']),
+            ])
+            ->sortBy(fn ($group) => mb_strtolower($group->label), SORT_NATURAL)
+            ->values();
+    }
+
+    /**
+     * Move linked transactions and lines from $source onto $target, fill blank target fields, then delete $source.
+     */
+    public function mergeInto(Vendor $source, Vendor $target): int
+    {
+        return (int) DB::transaction(function () use ($source, $target) {
+            $moved = Transaction::query()
+                ->where('vendor_id', $source->id)
+                ->update([
+                    'vendor_id' => $target->id,
+                    'vendor_name' => $target->name,
+                ]);
+
+            TransactionLine::query()
+                ->where('vendor_id', $source->id)
+                ->update([
+                    'vendor_id' => $target->id,
+                    'vendor_name' => $target->name,
+                ]);
+
+            foreach (['contact_name', 'email', 'phone', 'abn', 'notes'] as $field) {
+                if (! filled($target->{$field}) && filled($source->{$field})) {
+                    $target->{$field} = $source->{$field};
+                }
+            }
+
+            $target->save();
+            $source->delete();
+
+            $this->syncLinkedTransactionNames($target);
+
+            return $moved;
+        });
+    }
+
+    private function unlinkedMatchCount(string $name): int
+    {
+        $ids = $this->unlinkedTransactionsMatchingName($name)->pluck('id');
+        $lineIds = $this->unlinkedLinesMatchingName($name)->pluck('transaction_id');
+
+        return $ids->merge($lineIds)->unique()->count();
     }
 
     private function findVendorByNameCaseInsensitive(string $name): ?Vendor
@@ -178,11 +285,22 @@ class VendorSyncService
     }
 
     /**
-     * @return \Illuminate\Database\Eloquent\Builder<Transaction>
+     * @return Builder<Transaction>
      */
-    private function unlinkedTransactionsMatchingName(string $name)
+    private function unlinkedTransactionsMatchingName(string $name): Builder
     {
         return Transaction::query()
+            ->whereNull('vendor_id')
+            ->whereNotNull('vendor_name')
+            ->whereRaw('LOWER(TRIM(vendor_name)) = LOWER(TRIM(?))', [trim($name)]);
+    }
+
+    /**
+     * @return Builder<TransactionLine>
+     */
+    private function unlinkedLinesMatchingName(string $name): Builder
+    {
+        return TransactionLine::query()
             ->whereNull('vendor_id')
             ->whereNotNull('vendor_name')
             ->whereRaw('LOWER(TRIM(vendor_name)) = LOWER(TRIM(?))', [trim($name)]);

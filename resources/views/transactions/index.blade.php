@@ -83,6 +83,8 @@
                 'wideGrid' => true,
                 'showEntityFilter' => true,
                 'entities' => $businessEntities,
+                'showVendorFilter' => true,
+                'vendors' => $vendors ?? collect(),
                 'formAction' => route('transactions.index'),
                 'clearUrl' => route('transactions.index', $showAllDatesQuery ?? ['all_dates' => 1]),
                 'transactionTypeGroups' => \App\Models\Transaction::typeSelectGroups(),

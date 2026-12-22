@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\BusinessEntity;
+use App\Models\Transaction;
 use App\Models\Vendor;
 use App\Services\VendorSyncService;
 use App\Support\TableSort;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -26,7 +28,7 @@ class VendorsWorkspaceController extends Controller
         return response()->json([
             'status' => true,
             'list_html' => self::listHtml($vendors, $request, $unlinkedGroups),
-            'unlinked_html' => self::unlinkedHtml($unlinkedGroups, $vendors, $request),
+            'unlinked_html' => self::unlinkedHtml($unlinkedGroups, self::vendorOptions(), $request),
         ]);
     }
 
@@ -40,6 +42,7 @@ class VendorsWorkspaceController extends Controller
                 'vendor' => null,
                 'usage' => null,
                 'recentTransactions' => collect(),
+                'mergeCandidates' => collect(),
                 'referenceAreas' => $this->vendorSync->referenceAreas(),
             ])->render(),
         ]);
@@ -49,18 +52,20 @@ class VendorsWorkspaceController extends Controller
     {
         $this->authorize('create', BusinessEntity::class);
 
-        $vendor->loadCount('transactions');
-
         return response()->json([
             'status' => true,
             'html' => view('vendors.partials.form', [
                 'vendor' => $vendor,
                 'usage' => $this->vendorSync->usageFor($vendor),
-                'recentTransactions' => $vendor->transactions()
+                'recentTransactions' => $this->vendorSync->linkedTransactionsQuery($vendor)
                     ->with(['businessEntity', 'asset'])
                     ->orderByDesc('date')
                     ->orderByDesc('id')
                     ->limit(10)
+                    ->get(),
+                'mergeCandidates' => Vendor::query()
+                    ->where('id', '!=', $vendor->id)
+                    ->orderBy('name')
                     ->get(),
                 'referenceAreas' => $this->vendorSync->referenceAreas(),
             ])->render(),
@@ -77,13 +82,28 @@ class VendorsWorkspaceController extends Controller
         return TableSort::resolve($request, ['label', 'count'], 'label', 'asc');
     }
 
+    public static function searchQuery(Request $request): string
+    {
+        return trim((string) $request->input('q', ''));
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Collection<int, Vendor>
+     */
+    public static function vendorOptions()
+    {
+        return Vendor::orderedForSelect();
+    }
+
     /**
      * @return \Illuminate\Database\Eloquent\Collection<int, Vendor>
      */
     public static function sortedVendors(Request $request)
     {
         $tableSort = self::tableSort($request);
-        $query = Vendor::query()->withCount('transactions');
+        $query = Vendor::query();
+        self::applyLinkedTransactionCount($query);
+        self::applySearch($query, self::searchQuery($request));
         $tableSort->applyToQuery($query, [
             'name' => 'name',
             'email' => 'email',
@@ -93,6 +113,53 @@ class VendorsWorkspaceController extends Controller
         ], 'name');
 
         return $query->get();
+    }
+
+    /**
+     * @param  Builder<Vendor>  $query
+     */
+    public static function applyLinkedTransactionCount(Builder $query): void
+    {
+        $query->select('vendors.*')
+            ->selectSub(
+                Transaction::query()
+                    ->selectRaw('count(*)')
+                    ->where(function (Builder $inner) {
+                        $inner->whereColumn('transactions.vendor_id', 'vendors.id')
+                            ->orWhereExists(function ($exists) {
+                                $exists->selectRaw('1')
+                                    ->from('transaction_lines')
+                                    ->whereColumn('transaction_lines.transaction_id', 'transactions.id')
+                                    ->whereColumn('transaction_lines.vendor_id', 'vendors.id');
+                            });
+                    }),
+                'transactions_count'
+            );
+    }
+
+    /**
+     * @param  Builder<Vendor>  $query
+     */
+    public static function applySearch(Builder $query, string $search): void
+    {
+        if ($search === '') {
+            return;
+        }
+
+        $like = '%'.$search.'%';
+        $digits = preg_replace('/\D/', '', $search) ?? '';
+
+        $query->where(function (Builder $inner) use ($like, $digits) {
+            $inner->where('name', 'like', $like)
+                ->orWhere('contact_name', 'like', $like)
+                ->orWhere('email', 'like', $like)
+                ->orWhere('phone', 'like', $like)
+                ->orWhere('abn', 'like', $like);
+
+            if ($digits !== '') {
+                $inner->orWhere('abn', 'like', '%'.$digits.'%');
+            }
+        });
     }
 
     /**
@@ -120,6 +187,7 @@ class VendorsWorkspaceController extends Controller
             'vendors' => $vendors,
             'unlinkedGroups' => $unlinkedGroups ?? self::sortedUnlinkedGroups($request),
             'tableSort' => self::tableSort($request),
+            'searchQuery' => self::searchQuery($request),
         ])->render();
     }
 
@@ -131,6 +199,7 @@ class VendorsWorkspaceController extends Controller
             'unlinkedGroups' => $unlinkedGroups,
             'vendors' => $vendors,
             'unlinkedSort' => self::unlinkedSort($request),
+            'searchQuery' => self::searchQuery($request),
         ])->render();
     }
 }

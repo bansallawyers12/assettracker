@@ -396,7 +396,7 @@
                                                 </div>
                                                 <div class="ml-4">
                                                     <h4 class="text-lg font-medium text-gray-900 dark:text-gray-100">Chart of Accounts</h4>
-                                                    <p class="text-sm text-gray-500 dark:text-gray-400">Shared chart with this entity’s journal lines</p>
+                                                    <p class="text-sm text-gray-500 dark:text-gray-400">Entity-owned accounts plus firm accounts this company has used</p>
                                                 </div>
                                             </div>
                                             <div class="mt-4">
