@@ -827,6 +827,132 @@ it('splits paid invoice gst into collected and credits for new and existing line
         ->and($periods['q1']['net_gst'])->toBe(135.0);
 });
 
+it('keeps invoice expense gst in credits and off the purchase total', function () {
+    $user = User::factory()->create();
+    $entity = gstWorksheetEntity('Purchase Match Pty Ltd');
+
+    ChartOfAccount::create([
+        'account_code' => '4100',
+        'account_name' => 'Rental Income',
+        'account_type' => 'income',
+        'account_category' => 'operating_income',
+        'is_active' => true,
+    ]);
+    ChartOfAccount::create([
+        'account_code' => '5110',
+        'account_name' => 'Management Fees',
+        'account_type' => 'expense',
+        'account_category' => 'operating_expense',
+        'is_active' => true,
+    ]);
+
+    gstWorksheetPaid($entity, 'repairs_maintenance', 220, 20, '2025-09-10', '2025-09-10')
+        ->update(['description' => 'September repair']);
+
+    $invoice = Invoice::create([
+        'business_entity_id' => $entity->id,
+        'invoice_number' => 'INV-PURCHASE',
+        'issue_date' => '2025-08-01',
+        'customer_name' => 'Tenant',
+        'currency' => 'AUD',
+        'status' => 'paid',
+        'is_posted' => true,
+        'gst_basis' => 'inclusive',
+        'subtotal' => 1100,
+        'gst_amount' => 110,
+        'total_amount' => 1210,
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $invoice->id,
+        'description' => 'Rent',
+        'quantity' => 1,
+        'unit_price' => 1100,
+        'line_total' => 1100,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'income',
+        'account_code' => '4100',
+    ]);
+    InvoiceLine::create([
+        'invoice_id' => $invoice->id,
+        'description' => 'Management Fee',
+        'quantity' => 1,
+        'unit_price' => 110,
+        'line_total' => 110,
+        'gst_rate' => 0.1,
+        'gst_treatment' => 'expense',
+        'account_code' => '5110',
+    ]);
+    $payment = gstWorksheetPaid($entity, 'invoice_payment', 1210, 0, '2025-08-16', '2025-08-16');
+    $payment->update(['description' => 'Invoice with fee gst']);
+    InvoicePaymentAllocation::create([
+        'transaction_id' => $payment->id,
+        'invoice_id' => $invoice->id,
+        'amount' => 1210,
+    ]);
+
+    $periods = gstWorksheetReport([$entity->id])['entities'][0]['periods'];
+
+    expect($periods['q1']['purchases_ex_gst'])->toBe(200.0)
+        ->and($periods['q1']['gst_credits'])->toBe(30.0)
+        ->and($periods['q1']['purchase_gst_credits'])->toBe(20.0)
+        ->and($periods['q1']['gst_collected'])->toBe(100.0)
+        ->and($periods['q1']['sales_ex_gst'])->toBe(1100.0);
+
+    $page = $this->actingAs($user)->get(route('financial-reports.gst', [
+        'fy' => '2025-07-01',
+        'scope' => 'selected',
+        'entity_ids' => [$entity->id],
+        'layout' => 'quarterly',
+    ]));
+    $page->assertOk();
+    $page->assertSee('data-gst-cell="purchases_ex_gst" data-period="q1" data-entity="'.$entity->id.'"', false);
+    $page->assertSee('>220.00</a>', false);
+    $page->assertDontSee('>230.00<', false);
+    $page->assertSee('>30.00</a>', false);
+
+    $params = [
+        'entity_id' => $entity->id,
+        'date_from' => '2025-07-01',
+        'date_to' => '2025-09-30',
+        'payment_status' => 'paid',
+        'cash_dated' => 1,
+        'gst_activity' => 1,
+    ];
+
+    $purchases = $this->actingAs($user)->get(route('transactions.index', array_merge($params, [
+        'direction' => 'expense',
+    ])));
+    $purchases->assertOk();
+    $purchases->assertSee('September repair');
+    $purchases->assertSee('data-tx-gst-gross="220.00"', false);
+    $purchases->assertDontSee('Invoice with fee gst');
+
+    $credits = $this->actingAs($user)->get(route('transactions.index', array_merge($params, [
+        'gst_component' => 'credits',
+    ])));
+    $credits->assertOk();
+    $credits->assertSee('September repair');
+    $credits->assertSee('Invoice with fee gst');
+
+    $csv = $this->actingAs($user)->get(route('financial-reports.gst', [
+        'fy' => '2025-07-01',
+        'scope' => 'selected',
+        'entity_ids' => [$entity->id],
+        'layout' => 'quarterly',
+        'format' => 'csv',
+    ]));
+    $csv->assertOk();
+    $rows = array_map('str_getcsv', preg_split('/\r\n|\n|\r/', trim($csv->streamedContent())) ?: []);
+    $purchaseSummary = collect($rows)->first(fn (array $row) => ($row[3] ?? '') === 'Purchases');
+    $repair = collect($rows)->first(fn (array $row) => ($row[5] ?? '') === 'September repair');
+    $invoiceRow = collect($rows)->first(fn (array $row) => ($row[5] ?? '') === 'Invoice with fee gst');
+
+    expect($purchaseSummary[4])->toBe('220.00')
+        ->and($repair[12])->toBe('220.00')
+        ->and($invoiceRow[12])->toBe('')
+        ->and($invoiceRow[14])->toBe('10.00');
+});
+
 it('puts negative invoice gst in credits and keeps the positive gst in collected', function () {
     $entity = gstWorksheetEntity('Negative Gst Line Pty Ltd');
 

@@ -508,7 +508,7 @@ class FinancialReportCsvExporter
                 foreach ($lines as $line) {
                     $recorded = $line['gst_collected'] + $line['gst_credits'];
                     $sales = $this->gstInclusiveAmount($line['sales_ex_gst'], $line['gst_collected'], $registered);
-                    $purchases = $this->gstInclusiveAmount($line['purchases_ex_gst'], $line['gst_credits'], $registered);
+                    $purchases = $this->gstInclusiveAmount($line['purchases_ex_gst'], $line['purchase_gst_credits'], $registered);
                     $totals['sales'] += $sales;
                     $totals['purchases'] += $purchases;
                     $totals['gst_collected'] += $line['gst_collected'];
@@ -586,6 +586,8 @@ class FinancialReportCsvExporter
 
     /**
      * Sales and Purchases on the CSV include GST, matching the worksheet page.
+     * Purchase GST is the credit on expense rows only. Invoice-receipt credits
+     * stay in GST credits and are not added to Purchases.
      * An entity that is not GST registered keeps the ex-GST amount, because that
      * sheet does not treat its GST as collected or credited.
      */
@@ -665,8 +667,8 @@ class FinancialReportCsvExporter
                 if ($row['key'] === 'sales_ex_gst' && is_numeric($value) && is_numeric($periodFigures['gst_collected'] ?? null)) {
                     $value = round((float) $value + (float) $periodFigures['gst_collected'], 2);
                 }
-                if ($row['key'] === 'purchases_ex_gst' && is_numeric($value) && is_numeric($periodFigures['gst_credits'] ?? null)) {
-                    $value = round((float) $value + (float) $periodFigures['gst_credits'], 2);
+                if ($row['key'] === 'purchases_ex_gst' && is_numeric($value) && is_numeric($periodFigures['purchase_gst_credits'] ?? null)) {
+                    $value = round((float) $value + (float) $periodFigures['purchase_gst_credits'], 2);
                 }
                 $cells[] = $value === null ? '—' : $this->formatMoney((float) $value);
             }

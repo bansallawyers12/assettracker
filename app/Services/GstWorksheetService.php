@@ -127,6 +127,7 @@ class GstWorksheetService
                 'purchases_ex_gst' => $activity['purchases_ex_gst'],
                 'gst_collected' => $activity['collected'],
                 'gst_credits' => $activity['credits'],
+                'purchase_gst_credits' => $activity['purchase_credits'],
                 'net_gst' => $net,
                 'total_bas' => $net,
                 'gst_recorded_warning' => null,
@@ -140,6 +141,7 @@ class GstWorksheetService
             'purchases_ex_gst' => $activity['purchases_ex_gst'],
             'gst_collected' => null,
             'gst_credits' => null,
+            'purchase_gst_credits' => null,
             'net_gst' => null,
             'total_bas' => null,
             'gst_recorded_warning' => $recorded > 0 ? $recorded : null,
@@ -162,6 +164,7 @@ class GstWorksheetService
                 'purchases_ex_gst' => 0.0,
                 'gst_collected' => 0.0,
                 'gst_credits' => 0.0,
+                'purchase_gst_credits' => 0.0,
                 'net_gst' => 0.0,
                 'total_bas' => 0.0,
                 'gst_recorded_warning' => 0.0,
@@ -178,6 +181,7 @@ class GstWorksheetService
                     $hasRegisteredGst = true;
                     $bucket['gst_collected'] += (float) $figures['gst_collected'];
                     $bucket['gst_credits'] += (float) $figures['gst_credits'];
+                    $bucket['purchase_gst_credits'] += (float) $figures['purchase_gst_credits'];
                     $bucket['net_gst'] += (float) $figures['net_gst'];
                     $bucket['total_bas'] += (float) $figures['total_bas'];
                 }
@@ -193,12 +197,13 @@ class GstWorksheetService
             }
 
             if ($hasRegisteredGst) {
-                foreach (['gst_collected', 'gst_credits', 'net_gst', 'total_bas'] as $metric) {
+                foreach (['gst_collected', 'gst_credits', 'purchase_gst_credits', 'net_gst', 'total_bas'] as $metric) {
                     $bucket[$metric] = round($bucket[$metric], 2);
                 }
             } else {
                 $bucket['gst_collected'] = null;
                 $bucket['gst_credits'] = null;
+                $bucket['purchase_gst_credits'] = null;
                 $bucket['net_gst'] = null;
                 $bucket['total_bas'] = null;
             }

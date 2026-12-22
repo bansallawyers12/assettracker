@@ -46,8 +46,8 @@
                             if ($row['key'] === 'sales_ex_gst' && is_numeric($value) && is_numeric($periodFigures['gst_collected'] ?? null)) {
                                 $value = round((float) $value + (float) $periodFigures['gst_collected'], 2);
                             }
-                            if ($row['key'] === 'purchases_ex_gst' && is_numeric($value) && is_numeric($periodFigures['gst_credits'] ?? null)) {
-                                $value = round((float) $value + (float) $periodFigures['gst_credits'], 2);
+                            if ($row['key'] === 'purchases_ex_gst' && is_numeric($value) && is_numeric($periodFigures['purchase_gst_credits'] ?? null)) {
+                                $value = round((float) $value + (float) $periodFigures['purchase_gst_credits'], 2);
                             }
                             $negative = is_numeric($value) && (float) $value < 0;
                             $cellAttributes = 'data-gst-cell="'.$row['key'].'" data-period="'.$period['key'].'"'.($entityId ? ' data-entity="'.$entityId.'"' : ' data-gst-portfolio-cell="1"');

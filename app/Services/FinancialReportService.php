@@ -1935,18 +1935,20 @@ class FinancialReportService
      * is added to GST credits. The ex-GST sales figure is still that cash
      * minus the net invoice GST share.
      *
-     * @return array{collected: float, credits: float, sales_ex_gst: float, purchases_ex_gst: float}
+     * @return array{collected: float, credits: float, purchase_credits: float, sales_ex_gst: float, purchases_ex_gst: float}
      */
     public function paidTransactionGstActivity(int $entityId, string $start, string $end): array
     {
         $collected = 0.0;
         $credits = 0.0;
+        $purchaseCredits = 0.0;
         $sales = 0.0;
         $purchases = 0.0;
 
         foreach ($this->paidTransactionGstLines($entityId, $start, $end) as $line) {
             $collected += $line['gst_collected'];
             $credits += $line['gst_credits'];
+            $purchaseCredits += $line['purchase_gst_credits'];
             $sales += $line['sales_ex_gst'];
             $purchases += $line['purchases_ex_gst'];
         }
@@ -1954,6 +1956,7 @@ class FinancialReportService
         return [
             'collected' => round($collected, 2),
             'credits' => round($credits, 2),
+            'purchase_credits' => round($purchaseCredits, 2),
             'sales_ex_gst' => round($sales, 2),
             'purchases_ex_gst' => round($purchases, 2),
         ];
@@ -2222,6 +2225,7 @@ class FinancialReportService
      *     purchases_ex_gst: float,
      *     gst_collected: float,
      *     gst_credits: float,
+     *     purchase_gst_credits: float,
      *     gross: float
      * }>
      */
@@ -2254,11 +2258,27 @@ class FinancialReportService
                 'purchases_ex_gst' => $classified['purchases_ex_gst'],
                 'gst_collected' => $classified['gst_collected'],
                 'gst_credits' => $classified['gst_credits'],
+                'purchase_gst_credits' => $this->purchaseGstCreditsForSource($source['type'], $classified),
                 'gross' => $this->gstSupportingLineGross($source, $classified),
             ];
         }
 
         return $rows;
+    }
+
+    /**
+     * GST credits that belong on the Purchase row.
+     * Invoice-receipt credits stay in GST credits (1B) only.
+     *
+     * @param  array{sales_ex_gst: float, purchases_ex_gst: float, gst_collected: float, gst_credits: float}  $classified
+     */
+    private function purchaseGstCreditsForSource(string $type, array $classified): float
+    {
+        if (array_key_exists($type, Transaction::$incomeTypes)) {
+            return 0.0;
+        }
+
+        return round((float) $classified['gst_credits'], 2);
     }
 
     /**
