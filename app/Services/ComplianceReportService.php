@@ -709,6 +709,28 @@ class ComplianceReportService
     public function lodgementEntityTiles(array $rows, bool $pendingRowsOnly = false): array
     {
         return array_map(function (array $group) use ($pendingRowsOnly): array {
+            $visibleRows = array_values(array_filter(
+                $group['rows'],
+                function (array $row): bool {
+                    if ((bool) ($row['is_pending'] ?? false)) {
+                        return true;
+                    }
+
+                    return ($row['status'] ?? '') !== self::STATUS_MISSING;
+                }
+            ));
+            $summaryCounts = [];
+            foreach ($visibleRows as $row) {
+                $status = (string) $row['status'];
+                $summaryCounts[$status] = ($summaryCounts[$status] ?? 0) + 1;
+            }
+
+            $group['rows'] = $visibleRows;
+            $group['summary_counts'] = $summaryCounts;
+            $group['listed'] = true;
+            $group['has_pending'] = collect($visibleRows)->contains(
+                fn (array $row): bool => (bool) ($row['is_pending'] ?? false)
+            );
             $group['tile'] = $this->buildLodgementTile($group);
 
             if ($pendingRowsOnly && $group['has_pending']) {

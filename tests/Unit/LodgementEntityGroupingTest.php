@@ -232,3 +232,16 @@ it('keeps pending table rows on outstanding tiles', function () {
         ->and($tiles[1]['listed'])->toBeFalse()
         ->and($tiles[1]['rows'])->toHaveCount(1);
 });
+
+it('leaves a future missing return off the entity tile', function () {
+    $service = lodgementGroupingService();
+
+    $tiles = $service->lodgementEntityTiles([
+        lodgementRow(1, 'Alpha Pty Ltd', ComplianceReportService::STATUS_OVERDUE, true, dueOn: '2025-10-31'),
+        lodgementRow(1, 'Alpha Pty Ltd', ComplianceReportService::STATUS_MISSING, false, fyStart: '2026-07-01', dueOn: '2027-10-31'),
+    ]);
+
+    expect($tiles[0]['rows'])->toHaveCount(1)
+        ->and($tiles[0]['rows'][0]['status'])->toBe(ComplianceReportService::STATUS_OVERDUE)
+        ->and($tiles[0]['tile']['outstanding_count'])->toBe(1);
+});
