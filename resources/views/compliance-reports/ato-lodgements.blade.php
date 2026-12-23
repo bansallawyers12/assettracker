@@ -9,13 +9,8 @@
         'Entities across all reporting entities'
     );
 
-    $selectedStatus = $statusFilter ?? 'all';
-    $listedTotal = $entityPaginator->total();
-    $listedFrom = $listedTotal > 0 ? $entityPaginator->firstItem() : 0;
-    $listedTo = $listedTotal > 0 ? $entityPaginator->lastItem() : 0;
-    $summaryOrder = $listingPending
-        ? ComplianceReportService::PENDING_STATUS_ORDER
-        : [ComplianceReportService::STATUS_COMPLETE, ComplianceReportService::STATUS_UPLOADED];
+    $selectedStatus = $showAllEntities ? 'entities' : ($statusFilter ?? 'all');
+    $listedTotal = count($listedGroups);
 
     $statusChipClass = function (string $status): string {
         return match ($status) {
@@ -104,7 +99,7 @@
                     </div>
 
                     <div class="lg:col-span-3">
-                        <x-report-filter-field label="Show" for="status" hint="Outstanding is anything still to lodge or pay.">
+                        <x-report-filter-field label="Show" for="status" hint="All entities shows every tile. Outstanding is anything still to lodge or pay.">
                             <select name="status" id="status" class="{{ $selectClass }}">
                                 @foreach($statusOptions as $value => $label)
                                     <option value="{{ $value }}" @selected($selectedStatus === $value)>
@@ -181,7 +176,7 @@
 
     @include('compliance-reports.partials.formation-date-warning')
 
-    @if($listingPending)
+    @if($listingPending || $showAllEntities)
         <div class="grid grid-cols-2 gap-4 border-b border-gray-100 bg-gray-50/70 px-6 py-5 sm:grid-cols-4">
             <div class="text-center">
                 <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Entities missing lodgements</p>
@@ -200,7 +195,13 @@
 
     <div class="px-6 py-5">
         <p class="text-sm text-gray-800 mb-1">
-            @if($listingPending && $selectedStatus === 'all')
+            @if($showAllEntities)
+                <span class="font-semibold">{{ $listedTotal }}</span>
+                {{ \Illuminate\Support\Str::plural('entity', $listedTotal) }}.
+                <span class="font-semibold">{{ $pendingEntityCount }}</span>
+                {{ \Illuminate\Support\Str::plural('entity', $pendingEntityCount) }}
+                {{ $pendingEntityCount === 1 ? 'is' : 'are' }} missing lodgements.
+            @elseif($listingPending && $selectedStatus === 'all')
                 <span class="font-semibold">{{ $pendingEntityCount }}</span>
                 of {{ $report['total_entities'] }} entities are missing lodgements.
             @elseif($listingPending)
@@ -215,11 +216,8 @@
         </p>
         <p class="text-xs text-gray-500 mb-4">
             FY {{ $report['fy_from_label'] }} – {{ $report['fy_to_label'] }}, as at {{ $report['as_of_date_label'] }}.
-            Open an entity to see what is still outstanding.
-            A future return that is not due yet is left off this list.
-            @if($listedTotal > 0)
-                Showing entities {{ $listedFrom }}–{{ $listedTo }} of {{ $listedTotal }}.
-            @endif
+            Open a tile to see what is still outstanding.
+            A future return that is not due yet is left off outstanding tiles.
         </p>
 
         @if($listedTotal === 0)
@@ -231,79 +229,23 @@
                 @endif
             </p>
         @else
-            <div class="divide-y divide-gray-200 overflow-hidden rounded-lg border border-gray-200">
-                @foreach($entityPaginator as $entity)
-                    <details class="group bg-white" data-lodgement-entity="{{ $entity['entity_id'] }}">
-                        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 hover:bg-gray-50 [&::-webkit-details-marker]:hidden">
-                            <span class="flex min-w-0 items-center gap-2">
-                                <svg class="h-4 w-4 shrink-0 text-gray-400 transition-transform group-open:rotate-90" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                    <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 0 1 .02-1.06L11.168 10 7.23 6.29a.75.75 0 1 1 1.04-1.08l4.5 4.25a.75.75 0 0 1 0 1.08l-4.5 4.25a.75.75 0 0 1-1.06-.02Z" clip-rule="evenodd" />
-                                </svg>
-                                <span class="truncate font-medium text-gray-900">{{ $entity['entity_name'] }}</span>
-                            </span>
-                            <span class="flex shrink-0 flex-wrap justify-end gap-x-3 gap-y-1 text-xs font-medium">
-                                @foreach($summaryOrder as $status)
-                                    @if(($entity['summary_counts'][$status] ?? 0) > 0)
-                                        <span class="{{ $statusChipClass($status) }}">
-                                            {{ $entity['summary_counts'][$status] }} {{ $summaryLabel($status) }}
-                                        </span>
-                                    @endif
-                                @endforeach
-                            </span>
-                        </summary>
-                        <div class="border-t border-gray-100 bg-gray-50/40 px-4 py-3">
-                            <table class="min-w-full text-sm">
-                                <thead class="text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                    <tr>
-                                        <th class="px-2 py-2">Financial year</th>
-                                        <th class="px-2 py-2">Obligation</th>
-                                        <th class="px-2 py-2">Due date</th>
-                                        <th class="px-2 py-2">Status</th>
-                                        <th class="px-2 py-2">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-gray-100">
-                                    @foreach($entity['rows'] as $row)
-                                        <tr>
-                                            <td class="px-2 py-2 whitespace-nowrap text-gray-600">{{ $row['fy_label'] }}</td>
-                                            <td class="px-2 py-2 text-gray-800">{{ $row['obligation_label'] }}</td>
-                                            <td class="px-2 py-2 whitespace-nowrap text-gray-600">{{ $row['due_date'] ?? '—' }}</td>
-                                            <td class="px-2 py-2">
-                                                <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium {{ $statusBadgeClass($row['status']) }}">
-                                                    {{ $row['status_label'] }}
-                                                </span>
-                                            </td>
-                                            <td class="px-2 py-2">
-                                                <a href="{{ $row['compliance_url'] }}" class="font-medium text-indigo-600 hover:underline">
-                                                    Open workspace
-                                                </a>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    </details>
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                @foreach($listedGroups as $entity)
+                    @include('compliance-reports.partials.lodgement-entity-tile', ['entity' => $entity])
                 @endforeach
             </div>
-
-            @if($entityPaginator->hasPages())
-                <div class="mt-4">
-                    {{ $entityPaginator->withQueryString()->links() }}
-                </div>
-            @endif
         @endif
 
         @if(count($upToDateGroups) > 0)
-            <details class="mt-4 rounded-lg border border-gray-200 bg-white">
+            <details class="mt-6 rounded-lg border border-gray-200 bg-white">
                 <summary class="cursor-pointer list-none px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 [&::-webkit-details-marker]:hidden">
                     Show up to date ({{ count($upToDateGroups) }})
                 </summary>
-                <ul class="divide-y divide-gray-100 border-t border-gray-100">
+                <div class="grid grid-cols-1 gap-4 border-t border-gray-100 p-4 md:grid-cols-2 xl:grid-cols-3">
                     @foreach($upToDateGroups as $entity)
-                        <li class="px-4 py-2 text-sm text-gray-700">{{ $entity['entity_name'] }}</li>
+                        @include('compliance-reports.partials.lodgement-entity-tile', ['entity' => $entity])
                     @endforeach
-                </ul>
+                </div>
             </details>
         @endif
     </div>

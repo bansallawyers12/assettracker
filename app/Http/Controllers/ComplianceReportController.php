@@ -11,7 +11,6 @@ use App\Support\FinancialYear;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -95,14 +94,21 @@ class ComplianceReportController extends Controller
             return $this->atoLodgementsCsvResponse($report);
         }
 
-        $listingPending = ! in_array($statusFilter, [
+        $requestedStatus = $request->query('status');
+        $showAllEntities = $requestedStatus === null || $requestedStatus === '' || $requestedStatus === 'entities';
+        if ($showAllEntities) {
+            $statusFilter = null;
+        }
+
+        $listingPending = ! $showAllEntities && ! in_array($statusFilter, [
             ComplianceReportService::STATUS_COMPLETE,
             ComplianceReportService::STATUS_UPLOADED,
         ], true);
-        $entityGroups = $this->reportService->groupLodgementRowsByEntity($report['rows'], ! $listingPending);
+        $entityGroups = $this->reportService->lodgementEntityTiles($report['rows'], $listingPending);
         $listedGroups = array_values(array_filter($entityGroups, fn (array $group): bool => $group['listed']));
-        $upToDateGroups = array_values(array_filter($entityGroups, fn (array $group): bool => ! $group['listed']));
-        $entityPaginator = $this->paginateReportRows($request, $listedGroups);
+        $upToDateGroups = $listingPending
+            ? array_values(array_filter($entityGroups, fn (array $group): bool => ! $group['listed']))
+            : [];
         $lodgementSummary = $this->reportService->pendingLodgementSummary($report['rows'], $obligationKeys);
         $pendingEntityCount = $lodgementSummary['entities'];
 
@@ -117,6 +123,7 @@ class ComplianceReportController extends Controller
         ];
 
         $statusOptions = [
+            'entities' => 'All entities',
             'all' => 'Outstanding',
             ComplianceReportService::STATUS_OVERDUE => 'Overdue',
             ComplianceReportService::STATUS_DUE_SOON => 'Due soon',
@@ -127,11 +134,12 @@ class ComplianceReportController extends Controller
 
         return view('compliance-reports.ato-lodgements', compact(
             'report',
-            'entityPaginator',
+            'listedGroups',
             'upToDateGroups',
             'pendingEntityCount',
             'lodgementSummary',
             'listingPending',
+            'showAllEntities',
             'businessEntities',
             'formsScope',
             'formsEntityIds',
@@ -144,26 +152,6 @@ class ComplianceReportController extends Controller
             'yearPreset',
             'lodgementDateShortcuts'
         ));
-    }
-
-    /**
-     * @param  list<array<string, mixed>>  $rows
-     */
-    private function paginateReportRows(Request $request, array $rows): LengthAwarePaginator
-    {
-        $perPage = 25;
-        $page = max(1, (int) $request->query('page', 1));
-
-        return new LengthAwarePaginator(
-            array_slice($rows, ($page - 1) * $perPage, $perPage),
-            count($rows),
-            $perPage,
-            $page,
-            [
-                'path' => $request->url(),
-                'query' => $request->query(),
-            ]
-        );
     }
 
     private function resolveFyStart(Request $request): Carbon

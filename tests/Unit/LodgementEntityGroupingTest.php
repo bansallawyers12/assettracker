@@ -158,3 +158,77 @@ it('includes non-pending rows when the status filter asks for them', function ()
         ->and($groups[0]['has_pending'])->toBeFalse()
         ->and($groups[0]['rows'])->toHaveCount(1);
 });
+
+it('builds tile A summaries for outstanding and up to date entities', function () {
+    $service = lodgementGroupingService();
+
+    $gst = lodgementRow(1, 'Alpha Pty Ltd', ComplianceReportService::STATUS_OVERDUE, true, dueOn: '2025-10-31', obligation: 'BAS Q1');
+    $gst['obligation_code'] = 'bas_q1';
+    $gst['due_date'] = '31/10/2025';
+    $asic = lodgementRow(1, 'Alpha Pty Ltd', ComplianceReportService::STATUS_LODGED_UNPAID, true, dueOn: '2026-02-28', obligation: 'ASIC Annual Statement');
+    $asic['obligation_code'] = 'asic_statement';
+    $asic['due_date'] = '28/02/2026';
+    $completeItr = lodgementRow(1, 'Alpha Pty Ltd', ComplianceReportService::STATUS_COMPLETE, false, dueOn: '2025-10-31');
+    $completeItr['due_date'] = '31/10/2025';
+    $calm = lodgementRow(2, 'Calm Trust', ComplianceReportService::STATUS_COMPLETE, false, dueOn: '2025-10-31');
+
+    $tiles = $service->lodgementEntityTiles([
+        $completeItr,
+        $gst,
+        $asic,
+        $calm,
+    ]);
+
+    expect($tiles)->toHaveCount(2)
+        ->and($tiles[0]['entity_name'])->toBe('Alpha Pty Ltd')
+        ->and($tiles[0]['tile']['worst_status'])->toBe(ComplianceReportService::STATUS_OVERDUE)
+        ->and($tiles[0]['tile']['outstanding_count'])->toBe(2)
+        ->and($tiles[0]['tile']['next_due'])->toBe('31/10/2025')
+        ->and($tiles[0]['tile']['families'])->toBe([
+            [
+                'key' => 'itr',
+                'label' => 'Tax return',
+                'count' => 1,
+                'status' => ComplianceReportService::STATUS_COMPLETE,
+                'status_label' => 'Complete',
+                'complete' => true,
+            ],
+            [
+                'key' => 'bas',
+                'label' => 'GST',
+                'count' => 1,
+                'status' => ComplianceReportService::STATUS_OVERDUE,
+                'status_label' => 'Overdue',
+                'complete' => false,
+            ],
+            [
+                'key' => 'asic',
+                'label' => 'ASIC',
+                'count' => 1,
+                'status' => ComplianceReportService::STATUS_LODGED_UNPAID,
+                'status_label' => 'Lodged, unpaid',
+                'complete' => false,
+            ],
+        ])
+        ->and($tiles[1]['entity_name'])->toBe('Calm Trust')
+        ->and($tiles[1]['listed'])->toBeTrue()
+        ->and($tiles[1]['tile']['worst_status'])->toBe(ComplianceReportService::STATUS_COMPLETE)
+        ->and($tiles[1]['tile']['outstanding_count'])->toBe(0);
+});
+
+it('keeps pending table rows on outstanding tiles', function () {
+    $service = lodgementGroupingService();
+
+    $tiles = $service->lodgementEntityTiles([
+        lodgementRow(1, 'Alpha Pty Ltd', ComplianceReportService::STATUS_OVERDUE, true, dueOn: '2025-10-31'),
+        lodgementRow(1, 'Alpha Pty Ltd', ComplianceReportService::STATUS_COMPLETE, false, dueOn: '2024-10-31'),
+        lodgementRow(2, 'Calm Trust', ComplianceReportService::STATUS_COMPLETE, false, dueOn: '2025-10-31'),
+    ], pendingRowsOnly: true);
+
+    expect($tiles[0]['listed'])->toBeTrue()
+        ->and($tiles[0]['rows'])->toHaveCount(1)
+        ->and($tiles[0]['rows'][0]['status'])->toBe(ComplianceReportService::STATUS_OVERDUE)
+        ->and($tiles[0]['tile']['families'][0]['complete'])->toBeFalse()
+        ->and($tiles[1]['listed'])->toBeFalse()
+        ->and($tiles[1]['rows'])->toHaveCount(1);
+});

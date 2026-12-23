@@ -683,6 +683,161 @@ class ComplianceReportService
     }
 
     /**
+     * Build entity tiles for the lodgement report.
+     * Tiles always summarise every obligation row. When $pendingRowsOnly is true,
+     * the expanded table keeps pending rows for entities that still have work.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array{
+     *     entity_id: int,
+     *     entity_name: string,
+     *     has_pending: bool,
+     *     listed: bool,
+     *     summary_counts: array<string, int>,
+     *     workspace_url: string|null,
+     *     rows: list<array<string, mixed>>,
+     *     tile: array{
+     *         worst_status: string,
+     *         worst_status_label: string,
+     *         outstanding_count: int,
+     *         year_count: int,
+     *         next_due: string|null,
+     *         families: list<array{key: string, label: string, count: int, status: string, status_label: string, complete: bool}>
+     *     }
+     * }>
+     */
+    public function lodgementEntityTiles(array $rows, bool $pendingRowsOnly = false): array
+    {
+        return array_map(function (array $group) use ($pendingRowsOnly): array {
+            $group['tile'] = $this->buildLodgementTile($group);
+
+            if ($pendingRowsOnly && $group['has_pending']) {
+                $pendingRows = array_values(array_filter(
+                    $group['rows'],
+                    fn (array $row): bool => (bool) ($row['is_pending'] ?? false)
+                ));
+                $summaryCounts = [];
+                foreach ($pendingRows as $row) {
+                    $status = (string) $row['status'];
+                    $summaryCounts[$status] = ($summaryCounts[$status] ?? 0) + 1;
+                }
+
+                $group['rows'] = $pendingRows;
+                $group['summary_counts'] = $summaryCounts;
+                $group['listed'] = $pendingRows !== [];
+            } elseif ($pendingRowsOnly) {
+                $group['listed'] = false;
+            }
+
+            return $group;
+        }, $this->groupLodgementRowsByEntity($rows, includeNonPending: true));
+    }
+
+    /**
+     * @param  array{rows: list<array<string, mixed>>}  $group
+     * @return array{
+     *     worst_status: string,
+     *     worst_status_label: string,
+     *     outstanding_count: int,
+     *     year_count: int,
+     *     next_due: string|null,
+     *     families: list<array{key: string, label: string, count: int, status: string, status_label: string, complete: bool}>
+     * }
+     */
+    public function buildLodgementTile(array $group): array
+    {
+        $rows = $group['rows'];
+        $pendingRows = array_values(array_filter(
+            $rows,
+            fn (array $row): bool => (bool) ($row['is_pending'] ?? false)
+        ));
+        $statusRows = $pendingRows !== [] ? $pendingRows : $rows;
+        $worstStatus = $this->worstLodgementStatus($statusRows);
+        $nextDue = null;
+
+        foreach ($pendingRows as $row) {
+            $dueOn = $row['due_on'] ?? null;
+            if (! is_string($dueOn) || $dueOn === '') {
+                continue;
+            }
+
+            if ($nextDue === null || $dueOn < $nextDue['due_on']) {
+                $nextDue = $row;
+            }
+        }
+
+        $familyLabels = [
+            self::OBLIGATION_ITR => 'Tax return',
+            self::OBLIGATION_BAS => 'GST',
+            self::OBLIGATION_ASIC => 'ASIC',
+        ];
+        $families = [];
+
+        foreach ($familyLabels as $key => $label) {
+            $familyRows = array_values(array_filter(
+                $rows,
+                fn (array $row): bool => $this->obligationFamily((string) ($row['obligation_code'] ?? '')) === $key
+            ));
+
+            if ($familyRows === []) {
+                continue;
+            }
+
+            $pendingFamilyRows = array_values(array_filter(
+                $familyRows,
+                fn (array $row): bool => (bool) ($row['is_pending'] ?? false)
+            ));
+            $complete = $pendingFamilyRows === [];
+            $familyStatus = $this->worstLodgementStatus($complete ? $familyRows : $pendingFamilyRows);
+
+            $families[] = [
+                'key' => $key,
+                'label' => $label,
+                'count' => $complete ? count($familyRows) : count($pendingFamilyRows),
+                'status' => $familyStatus,
+                'status_label' => $this->statusLabel($familyStatus),
+                'complete' => $complete,
+            ];
+        }
+
+        $yearStarts = [];
+        foreach ($rows as $row) {
+            $yearStarts[(string) ($row['fy_start'] ?? '')] = true;
+        }
+        unset($yearStarts['']);
+
+        return [
+            'worst_status' => $worstStatus,
+            'worst_status_label' => $this->statusLabel($worstStatus),
+            'outstanding_count' => count($pendingRows),
+            'year_count' => count($yearStarts),
+            'next_due' => is_array($nextDue) ? ($nextDue['due_date'] ?? $nextDue['due_on'] ?? null) : null,
+            'families' => $families,
+        ];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     */
+    private function worstLodgementStatus(array $rows): string
+    {
+        $rank = array_flip([...self::PENDING_STATUS_ORDER, self::STATUS_UPLOADED, self::STATUS_COMPLETE]);
+        $worst = self::STATUS_COMPLETE;
+        $worstRank = $rank[self::STATUS_COMPLETE];
+
+        foreach ($rows as $row) {
+            $status = (string) ($row['status'] ?? '');
+            $statusRank = $rank[$status] ?? 99;
+            if ($statusRank < $worstRank) {
+                $worst = $status;
+                $worstRank = $statusRank;
+            }
+        }
+
+        return $worst;
+    }
+
+    /**
      * @param  array{summary_counts: array<string, int>}  $group
      */
     private function entityUrgency(array $group): int
