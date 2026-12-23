@@ -30,10 +30,11 @@ class InvoicePaymentDetails
             return null;
         }
 
-        $accountName = trim((string) ($account->account_name ?: $businessEntity->legal_name));
+        $fallbackName = $businessEntity->invoiceSellerName();
+        $accountName = trim((string) ($account->account_name ?: $fallbackName));
 
         return [
-            'account_name' => $accountName !== '' ? $accountName : $businessEntity->legal_name,
+            'account_name' => $accountName !== '' ? $accountName : $fallbackName,
             'bank_name' => trim((string) $account->bank_name),
             'bsb' => $bsb,
             'account_number' => $accountNumber,
@@ -47,27 +48,27 @@ class InvoicePaymentDetails
 
         $collectionAccount = $invoice->asset?->bankAccountForRole(BankAccount::ROLE_RENT_COLLECTION);
 
-        if ($collectionAccount instanceof BankAccount && self::isPayableOnEntity($collectionAccount, $businessEntity)) {
+        if ($collectionAccount instanceof BankAccount && self::isCollectionAccountForInvoice($collectionAccount, $businessEntity)) {
             return $collectionAccount;
         }
 
-        $rentReceiving = self::entityAccountsForPurposes($businessEntity, [BankAccount::PURPOSE_RENT_RECEIVING]);
+        $ownAccount = self::uniquePayableAccount($businessEntity);
 
-        if ($rentReceiving->count() === 1) {
-            return $rentReceiving->first();
+        if ($ownAccount instanceof BankAccount) {
+            return $ownAccount;
         }
 
-        if ($rentReceiving->count() > 1) {
+        if (self::hasAmbiguousPayableAccounts($businessEntity) || ! $businessEntity->isTrust()) {
             return null;
         }
 
-        $general = self::entityAccountsForPurposes($businessEntity, [BankAccount::PURPOSE_GENERAL]);
+        $trustees = $businessEntity->corporateTrusteeCompanies();
 
-        if ($general->count() === 1) {
-            return $general->first();
+        if ($trustees->count() !== 1) {
+            return null;
         }
 
-        return null;
+        return self::uniquePayableAccount($trustees->first());
     }
 
     /**
@@ -84,6 +85,46 @@ class InvoicePaymentDetails
             ->values();
     }
 
+    /**
+     * @return Collection<int, BankAccount>
+     */
+    private static function payableCandidates(BusinessEntity $businessEntity): Collection
+    {
+        $rentReceiving = self::entityAccountsForPurposes($businessEntity, [BankAccount::PURPOSE_RENT_RECEIVING]);
+
+        if ($rentReceiving->isNotEmpty()) {
+            return $rentReceiving;
+        }
+
+        return self::entityAccountsForPurposes($businessEntity, [BankAccount::PURPOSE_GENERAL]);
+    }
+
+    private static function uniquePayableAccount(BusinessEntity $businessEntity): ?BankAccount
+    {
+        $candidates = self::payableCandidates($businessEntity);
+
+        return $candidates->count() === 1 ? $candidates->first() : null;
+    }
+
+    private static function hasAmbiguousPayableAccounts(BusinessEntity $businessEntity): bool
+    {
+        return self::payableCandidates($businessEntity)->count() > 1;
+    }
+
+    private static function isCollectionAccountForInvoice(BankAccount $account, BusinessEntity $businessEntity): bool
+    {
+        if (! self::hasPayableNumbers($account) || ! self::isPayablePurpose($account)) {
+            return false;
+        }
+
+        if (self::isPayableOnEntity($account, $businessEntity)) {
+            return true;
+        }
+
+        return $businessEntity->corporateTrusteeCompanies()
+            ->contains(fn (BusinessEntity $trustee): bool => self::isPayableOnEntity($account, $trustee));
+    }
+
     private static function isPayableOnEntity(BankAccount $account, BusinessEntity $businessEntity): bool
     {
         if (! self::hasPayableNumbers($account)) {
@@ -92,6 +133,14 @@ class InvoicePaymentDetails
 
         return $account->hasLinkOnEntity($businessEntity, BankAccount::PURPOSE_RENT_RECEIVING)
             || $account->hasLinkOnEntity($businessEntity, BankAccount::PURPOSE_GENERAL);
+    }
+
+    private static function isPayablePurpose(BankAccount $account): bool
+    {
+        return in_array($account->account_purpose, [
+            BankAccount::PURPOSE_RENT_RECEIVING,
+            BankAccount::PURPOSE_GENERAL,
+        ], true);
     }
 
     private static function hasPayableNumbers(BankAccount $account): bool

@@ -32,7 +32,7 @@ class InvoiceMail extends Mailable
     public function envelope(): Envelope
     {
         $fromAddress = trim((string) config('mail.from.address'));
-        $fromName = trim((string) ($this->invoice->businessEntity?->legal_name ?: config('mail.from.name')));
+        $fromName = trim((string) ($this->invoice->businessEntity?->invoiceSellerName() ?: config('mail.from.name')));
 
         $envelope = new Envelope(
             from: $fromAddress !== '' ? new Address($fromAddress, $fromName !== '' ? $fromName : null) : null,

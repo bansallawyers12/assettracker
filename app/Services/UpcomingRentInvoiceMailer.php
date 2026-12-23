@@ -101,7 +101,7 @@ class UpcomingRentInvoiceMailer
         foreach ($this->mailboxUsers() as $mailboxUser) {
             $this->recorder->record(
                 userId: (int) $mailboxUser->id,
-                senderName: $entity->legal_name,
+                senderName: $entity->invoiceSellerName(),
                 subject: $subject,
                 recipients: $email,
                 message: $message,

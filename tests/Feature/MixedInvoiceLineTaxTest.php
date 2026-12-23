@@ -339,7 +339,12 @@ it('shows income and expense GST separately and still posts one GST total', func
 
     expect($print)->toContain('Tax invoice')
         ->and($print)->toContain('GST')
+        ->and($print)->toContain('10%')
+        ->and($print)->toContain('Price (incl. GST)')
+        ->and($print)->toContain('Amount (incl. GST)')
         ->and($print)->toContain('$110.00')
+        ->and($print)->not->toContain('GST 10% On Income')
+        ->and($print)->not->toContain('GST 10% On Expense')
         ->and($print)->not->toContain('GST on Income')
         ->and($print)->not->toContain('GST on Expenses');
 

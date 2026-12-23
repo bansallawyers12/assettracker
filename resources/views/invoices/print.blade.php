@@ -254,7 +254,7 @@
         <table class="layout header">
             <tr>
                 <td class="brand" width="58%">
-                    <h1>{{ $businessEntity->legal_name }}</h1>
+                    <h1>{{ $businessEntity->invoiceSellerName() }}</h1>
                     @if ($businessEntity->formattedRegisteredAddress() !== '')
                         <p>{{ $businessEntity->formattedRegisteredAddress() }}</p>
                     @endif
@@ -320,11 +320,11 @@
                 <tr>
                     <th>Description</th>
                     <th class="num">Qty</th>
-                    <th class="num">Price</th>
+                    <th class="num">{{ \App\Support\InvoiceDocument::priceHeading($invoice) }}</th>
                     @if ($chargesGst)
                         <th class="num">GST</th>
                     @endif
-                    <th class="num">Amount</th>
+                    <th class="num">{{ \App\Support\InvoiceDocument::amountHeading($invoice) }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -334,7 +334,7 @@
                         <td class="num">{{ rtrim(rtrim(number_format((float) $line->quantity, 4), '0'), '.') }}</td>
                         <td class="num">{{ \App\Support\InvoiceDocument::money($line->unit_price) }}</td>
                         @if ($chargesGst)
-                            <td class="num">@include('invoices.partials.line-gst-label', ['line' => $line, 'invoice' => $invoice])</td>
+                            <td class="num">{{ \App\Support\InvoiceDocument::printGstLabel($invoice, $line) }}</td>
                         @endif
                         <td class="num">{{ \App\Support\InvoiceDocument::money($line->line_total) }}</td>
                     </tr>

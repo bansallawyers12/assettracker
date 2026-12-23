@@ -3,6 +3,7 @@
 use App\Models\Asset;
 use App\Models\BusinessEntity;
 use App\Models\ChartOfAccount;
+use App\Models\EntityPerson;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\Lease;
@@ -127,8 +128,64 @@ it('keeps tax invoice labelling when GST is charged', function () {
         ->assertSuccessful()
         ->assertSee('Tax invoice', false)
         ->assertSee('GST', false)
+        ->assertSee('10%', false)
+        ->assertSee('Price (incl. GST)', false)
+        ->assertSee('Amount (incl. GST)', false)
         ->assertSee('$1,100.00', false)
+        ->assertDontSee('GST 10% On Income', false)
         ->assertDontSee('GST on Income', false);
+});
+
+it('prints the corporate trustee as the seller on a trust invoice', function () {
+    [$user, $entity, , , $invoice] = tenantInvoiceDocumentFixture([
+        'legal_name' => 'SK Bansal Family Trust',
+        'entity_type' => 'Trust',
+    ]);
+    $trustee = BusinessEntity::create([
+        'legal_name' => '278 Collins St Pty Ltd',
+        'entity_type' => 'Company',
+        'status' => 'Active',
+        'registered_address' => '8/278 Collins Street, Melbourne',
+        'registered_email' => 'trustee@example.test',
+        'phone_number' => '0400111222',
+        'user_id' => $user->id,
+    ]);
+    EntityPerson::create([
+        'business_entity_id' => $entity->id,
+        'entity_trustee_id' => $trustee->id,
+        'role' => 'Trustee',
+        'role_status' => 'Active',
+        'appointment_date' => '2024-01-01',
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('business-entities.invoices.download', [$entity, $invoice]))
+        ->assertSuccessful()
+        ->assertSee('278 Collins St Pty Ltd as trustee for SK Bansal Family Trust', false)
+        ->assertDontSee('<h1>SK Bansal Family Trust</h1>', false);
+});
+
+it('labels exclusive GST prices as excluding GST', function () {
+    [$user, $entity, , $lease, $invoice] = tenantInvoiceDocumentFixture([], [
+        'subtotal' => 1000,
+        'gst_amount' => 100,
+        'total_amount' => 1100,
+        'gst_basis' => 'exclusive',
+    ]);
+    $lease->update(['gst_applicable' => true]);
+    $invoice->lines()->update([
+        'unit_price' => 1000,
+        'line_total' => 1100,
+        'gst_rate' => 0.10,
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('business-entities.invoices.download', [$entity, $invoice->fresh(['lines', 'lease', 'asset'])]))
+        ->assertSuccessful()
+        ->assertSee('Price (excl. GST)', false)
+        ->assertSee('Amount (incl. GST)', false)
+        ->assertSee('$1,000.00', false)
+        ->assertSee('$1,100.00', false);
 });
 
 it('rejects landlord fee deductions on a lease invoice', function () {

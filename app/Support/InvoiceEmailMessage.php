@@ -41,7 +41,7 @@ class InvoiceEmailMessage
 
         $lines[] = '';
         $lines[] = 'Kind regards,';
-        $lines[] = $businessEntity->legal_name;
+        $lines[] = $businessEntity->invoiceSellerName();
 
         return implode("\n", $lines);
     }

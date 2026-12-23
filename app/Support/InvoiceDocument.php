@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Invoice;
+use App\Models\InvoiceLine;
 use App\Models\Lease;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -39,6 +40,43 @@ class InvoiceDocument
         $formatted = number_format(abs($value), 2);
 
         return ($value < 0 ? '-$' : '$').$formatted;
+    }
+
+    public static function priceHeading(Invoice $invoice): string
+    {
+        if ($invoice->gst_basis === 'exclusive') {
+            return 'Price (excl. GST)';
+        }
+
+        if (self::chargesGst($invoice)) {
+            return 'Price (incl. GST)';
+        }
+
+        return 'Price';
+    }
+
+    public static function amountHeading(Invoice $invoice): string
+    {
+        if (self::chargesGst($invoice)) {
+            return 'Amount (incl. GST)';
+        }
+
+        return 'Amount';
+    }
+
+    public static function printGstLabel(Invoice $invoice, InvoiceLine $line): string
+    {
+        if ((float) $line->gst_rate > 0) {
+            $percent = rtrim(rtrim(number_format((float) $line->gst_rate * 100, 2), '0'), '.');
+
+            return $percent.'%';
+        }
+
+        if ($invoice->gst_basis === 'manual') {
+            return 'GST Free';
+        }
+
+        return '0%';
     }
 
     public static function propertyLabel(Invoice $invoice): ?string

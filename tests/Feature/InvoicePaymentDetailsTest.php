@@ -3,6 +3,7 @@
 use App\Models\Asset;
 use App\Models\BankAccount;
 use App\Models\BusinessEntity;
+use App\Models\EntityPerson;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\User;
@@ -189,6 +190,38 @@ it('omits pay to details when two rent receiving accounts exist and the property
     ]);
 
     expect(InvoicePaymentDetails::forInvoice($invoice->fresh(['asset']), $entity))->toBeNull();
+});
+
+it('uses the corporate trustee bank account when the trust has no payable account', function () {
+    [, $entity, $invoice] = invoicePaymentDetailsFixture();
+    $trustee = BusinessEntity::create([
+        'legal_name' => 'Trustee Company Pty Ltd',
+        'entity_type' => 'Company',
+        'status' => 'Active',
+        'registered_address' => '1 Trustee Street',
+        'registered_email' => 'trustee-pay@example.test',
+        'phone_number' => '0400000000',
+        'user_id' => $entity->user_id,
+    ]);
+    EntityPerson::create([
+        'business_entity_id' => $entity->id,
+        'entity_trustee_id' => $trustee->id,
+        'role' => 'Trustee',
+        'role_status' => 'Active',
+        'appointment_date' => '2024-01-01',
+    ]);
+    invoicePaymentBank($trustee, [
+        'account_name' => 'Trustee Rent',
+        'account_number' => '77778888',
+        'account_purpose' => BankAccount::PURPOSE_RENT_RECEIVING,
+    ]);
+
+    $details = InvoicePaymentDetails::forInvoice($invoice->fresh(['asset']), $entity);
+
+    expect($details)->not->toBeNull()
+        ->and($details['account_name'])->toBe('Trustee Rent')
+        ->and($details['account_number'])->toBe('77778888')
+        ->and($details['reference'])->toBe('INV-PAY-100');
 });
 
 it('includes pay to details in the default invoice email body', function () {

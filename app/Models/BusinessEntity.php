@@ -179,6 +179,31 @@ class BusinessEntity extends Model
     }
 
     /**
+     * Seller name printed on tenant invoices and payment emails.
+     * Trusts with a corporate trustee use "{Trustee} as trustee for {Trust}".
+     */
+    public function invoiceSellerName(): string
+    {
+        $entityName = trim((string) $this->legal_name);
+
+        if (! $this->isTrust()) {
+            return $entityName;
+        }
+
+        $trusteeNames = $this->corporateTrusteeCompanies()
+            ->map(fn (self $company): string => trim((string) $company->legal_name))
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($trusteeNames->isEmpty()) {
+            return $entityName;
+        }
+
+        return $trusteeNames->join(' and ').' as trustee for '.$entityName;
+    }
+
+    /**
      * Exists rule limited to operating entities (excludes tenancy/property-manager contacts).
      *
      * Use query callbacks instead of ->where(..., false): when the rule is stringified for validation,
