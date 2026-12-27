@@ -1,13 +1,11 @@
 @php
     use App\Support\ComparativeFinancialReport;
+    use App\Support\ReportEntityScopeLabel;
     use App\Support\ReportScopeQuery;
 
     $entity = $report['business_entity'];
-    $entities = $report['business_entities'];
     $isConsolidated = $report['is_consolidated'] ?? false;
-    $entityScopeLabel = $isConsolidated
-        ? 'Consolidated — ' . $entities->pluck('legal_name')->implode(', ')
-        : null;
+    $entityScopeLabel = ReportEntityScopeLabel::forConsolidatedReport($report, $businessEntities);
     $asOfDate = \Carbon\Carbon::parse($report['as_of_date']);
     $subtitle = 'As at ' . $asOfDate->format('j M Y');
     $formRoute = route('financial-reports.balance-sheet');

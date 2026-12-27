@@ -18,6 +18,7 @@
     );
     $formRoute = route('financial-reports.entity-summary');
     $reportQuery = fn (array $merge = []) => ReportScopeQuery::build($formsScope, $formsEntityIds, $merge);
+    $reportsHubUrl = ReportScopeQuery::hubUrl($formsScope, $formsEntityIds);
     $gstLineUrl = function ($entity) use ($fyStart): string {
         $query = ['fy' => $fyStart->toDateString()];
         if (! $entity->isGstRegistered()) {
@@ -108,7 +109,7 @@
                 <div class="relative flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                     <div class="min-w-0">
                         <nav class="mb-3 flex flex-wrap items-center gap-1.5 text-xs font-medium text-amber-100/90">
-                            <a href="{{ route('financial-reports.index') }}" class="hover:text-white transition-colors">Reports</a>
+                            <a href="{{ $reportsHubUrl }}" class="hover:text-white transition-colors">Reports</a>
                             <x-lucide-chevron-right class="h-3 w-3 opacity-70" aria-hidden="true" />
                             <span class="text-white/95">Entity summary</span>
                         </nav>
@@ -142,7 +143,7 @@
                             <x-lucide-printer class="h-4 w-4" aria-hidden="true" />
                             Print / PDF
                         </button>
-                        <a href="{{ route('financial-reports.index') }}"
+                        <a href="{{ $reportsHubUrl }}"
                            class="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 py-2.5 text-sm font-medium tracking-tight backdrop-blur-xs transition-colors hover:bg-white/25">
                             <x-lucide-layout-grid class="h-4 w-4" aria-hidden="true" />
                             All reports

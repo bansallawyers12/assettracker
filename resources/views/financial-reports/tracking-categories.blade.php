@@ -5,7 +5,7 @@
             <h1 class="text-3xl font-bold text-gray-900">Tracking Categories Report</h1>
             <p class="text-gray-600 mt-2">
                 @if($report['is_consolidated'] ?? false)
-                    Consolidated — {{ $report['business_entities']->pluck('legal_name')->implode(', ') }}
+                    {{ \App\Support\ReportEntityScopeLabel::forConsolidatedReport($report, $businessEntities) }}
                 @else
                     {{ $report['business_entity']?->legal_name ?? '' }}
                 @endif

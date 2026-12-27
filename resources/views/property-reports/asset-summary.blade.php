@@ -9,9 +9,9 @@
     $entityScopeLabel = ReportEntityScopeLabel::format(
         $formsScope,
         $formsEntityIds,
-        $businessEntities,
-        'All reporting properties'
+        $businessEntities
     );
+    $reportsHubUrl = ReportScopeQuery::hubUrl($formsScope, $formsEntityIds);
     $reportQuery = function (array $merge = []) use ($formsScope, $formsEntityIds, $showDisposed) {
         $q = ReportScopeQuery::build($formsScope, $formsEntityIds, $merge);
         if ($showDisposed) {
@@ -54,7 +54,7 @@
             </div>
 
             <div class="flex items-end gap-2 ml-auto">
-                <a href="{{ route('financial-reports.index') }}"
+                <a href="{{ $reportsHubUrl }}"
                    class="text-sm text-blue-600 hover:underline px-2 py-1.5">All reports</a>
                 <button type="submit"
                         class="inline-flex items-center bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-sm px-4 py-1.5">
@@ -104,12 +104,12 @@
             <p class="text-sm">No active properties found for the selected scope.</p>
         </div>
     @else
-        <div class="px-4 sm:px-6 pb-2 overflow-x-auto">
-            <table class="min-w-full text-sm border-collapse mt-4">
+        <div class="px-4 sm:px-6 pb-2 report-wide-table-wrap">
+            <table class="report-wide-table min-w-full text-sm border-collapse mt-4">
                 <thead>
                     <tr class="border-b border-gray-200 bg-gray-50/80">
-                        <th class="py-2.5 pr-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide w-7">#</th>
-                        <th class="py-2.5 px-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide min-w-[180px]">Property Address</th>
+                        <th class="report-sticky-col py-2.5 pr-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide w-7">#</th>
+                        <th class="report-sticky-col-secondary py-2.5 px-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide min-w-[180px]">Property Address</th>
                         <th class="py-2.5 px-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide min-w-[160px]">Owning Entity</th>
                         <th class="py-2.5 px-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide min-w-[160px]">Trustee / Trust</th>
                         <th class="py-2.5 px-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide min-w-[160px]">Status</th>
@@ -140,10 +140,10 @@
                             $ltSoon   = $ltDue && ! $ltOverdue && $ltDue->copy()->startOfDay()->lte(now()->addDays(15)->startOfDay());
                         @endphp
                         <tr class="hover:bg-blue-50/30 transition-colors {{ $bg }}">
-                            <td class="py-2 pr-2 text-gray-400 tabular-nums text-xs">{{ $i + 1 }}</td>
+                            <td class="report-sticky-col py-2 pr-2 text-gray-400 tabular-nums text-xs {{ $bg }}">{{ $i + 1 }}</td>
 
                             {{-- Address --}}
-                            <td class="py-2 px-2">
+                            <td class="report-sticky-col-secondary py-2 px-2 {{ $bg }}">
                                 <a href="{{ route('business-entities.assets.show', [$a->business_entity_id, $a->id]) }}"
                                    class="font-medium text-blue-600 hover:underline text-xs leading-snug">
                                     {{ $a->address ?: $a->name }}
@@ -348,12 +348,12 @@
                 <p class="text-xs text-red-600 mt-0.5">Sold or disposed assets</p>
             </div>
 
-            <div class="px-4 sm:px-6 overflow-x-auto">
-                <table class="min-w-full text-sm border-collapse mt-3">
+            <div class="px-4 sm:px-6 report-wide-table-wrap">
+                <table class="report-wide-table min-w-full text-sm border-collapse mt-3">
                     <thead>
                         <tr class="border-b border-red-100 bg-red-50/40">
-                            <th class="py-2 pr-2 text-left text-xs font-semibold text-red-400 uppercase tracking-wide w-7">#</th>
-                            <th class="py-2 px-2 text-left text-xs font-semibold text-red-400 uppercase tracking-wide min-w-[180px]">Property Address</th>
+                            <th class="report-sticky-col py-2 pr-2 text-left text-xs font-semibold text-red-400 uppercase tracking-wide w-7">#</th>
+                            <th class="report-sticky-col-secondary py-2 px-2 text-left text-xs font-semibold text-red-400 uppercase tracking-wide min-w-[180px]">Property Address</th>
                             <th class="py-2 px-2 text-left text-xs font-semibold text-red-400 uppercase tracking-wide min-w-[160px]">Owning Entity</th>
                             <th class="py-2 px-2 text-left text-xs font-semibold text-red-400 uppercase tracking-wide min-w-[160px]">Trustee / Trust</th>
                             <th class="py-2 px-2 text-left text-xs font-semibold text-red-400 uppercase tracking-wide min-w-[120px]">Status</th>
@@ -371,9 +371,9 @@
                         @foreach($disposed as $i => $row)
                             @php $a = $row['asset']; @endphp
                             <tr class="bg-red-50 hover:bg-red-100/50 transition-colors">
-                                <td class="py-2 pr-2 text-red-300 tabular-nums text-xs">{{ $i + 1 }}</td>
+                                <td class="report-sticky-col py-2 pr-2 text-red-300 tabular-nums text-xs bg-red-50">{{ $i + 1 }}</td>
 
-                                <td class="py-2 px-2">
+                                <td class="report-sticky-col-secondary py-2 px-2 bg-red-50">
                                     <a href="{{ route('business-entities.assets.show', [$a->business_entity_id, $a->id]) }}"
                                        class="font-medium text-red-600 hover:underline text-xs leading-snug">
                                         {{ $a->address ?: $a->name }}

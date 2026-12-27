@@ -58,13 +58,19 @@ class FinancialReportController extends Controller
             : ComparativeFinancialReport::COMPARE_NONE;
     }
 
-    public function index()
+    public function index(Request $request)
     {
         $this->authorize('viewAny', BusinessEntity::class);
 
         $businessEntities = BusinessEntity::forFinancialReports()->orderBy('legal_name')->get();
+        $allowedIds = $businessEntities->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+        $formState = $this->restoredReportEntityScope($request, $allowedIds);
 
-        return view('financial-reports.index', compact('businessEntities'));
+        return view('financial-reports.index', [
+            'businessEntities' => $businessEntities,
+            'formsScope' => $formState['forms_scope'],
+            'formsEntityIds' => $formState['forms_entity_ids'],
+        ]);
     }
 
     public function profitLossHub(Request $request): View|RedirectResponse|StreamedResponse

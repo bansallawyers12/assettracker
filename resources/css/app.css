@@ -521,6 +521,34 @@
     @apply px-4 py-3.5 align-middle;
   }
 
+  .report-wide-table-wrap {
+    @apply overflow-auto max-h-[min(70vh,48rem)];
+  }
+
+  .report-wide-table thead th {
+    @apply sticky top-0 z-20 bg-gray-50 dark:bg-gray-900;
+  }
+
+  .report-wide-table .report-sticky-col {
+    @apply sticky left-0 z-10 bg-white dark:bg-gray-800;
+  }
+
+  .report-wide-table thead .report-sticky-col {
+    @apply z-30 bg-gray-50 dark:bg-gray-900;
+  }
+
+  .report-wide-table .report-sticky-col-secondary {
+    @apply sticky left-10 z-10 bg-white dark:bg-gray-800;
+  }
+
+  .report-wide-table thead .report-sticky-col-secondary {
+    @apply z-30 bg-gray-50 dark:bg-gray-900;
+  }
+
+  .portfolio-page .portfolio-table tbody tr:hover .report-sticky-col {
+    @apply bg-emerald-50 dark:bg-emerald-950;
+  }
+
   .portfolio-page .portfolio-money {
     @apply tabular-nums tracking-tight font-medium;
   }

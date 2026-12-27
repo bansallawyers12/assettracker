@@ -8,29 +8,26 @@ use Illuminate\Http\Request;
 
 trait ResolvesReportEntityScope
 {
+    public const REPORT_ENTITY_SCOPE_SESSION_KEY = 'reports.entity_scope';
+
     /**
      * @return array<int>|null null = invalid “selected” with no entities
      */
     protected function resolveReportEntityIds(Request $request): ?array
     {
-        $user = $request->user();
+        $allowed = $this->allowedReportEntityIds($request);
 
-        $query = BusinessEntity::forFinancialReports();
-        if ($user && method_exists($user, 'accessibleBusinessEntityIds')) {
-            $query->whereIn('id', $user->accessibleBusinessEntityIds());
-        }
-
-        $allowed = $query->orderBy('legal_name')
-            ->pluck('id')
-            ->map(fn ($id) => (int) $id)
-            ->values()
-            ->all();
-
-        return ReportEntityScopeResolver::resolve(
+        $ids = ReportEntityScopeResolver::resolve(
             $request->input('scope'),
             (array) $request->input('entity_ids', []),
             $allowed
         );
+
+        if ($ids !== null && $ids !== []) {
+            $this->rememberReportEntityScope($request, $ids);
+        }
+
+        return $ids;
     }
 
     /**
@@ -42,5 +39,67 @@ trait ResolvesReportEntityScope
             $request->input('scope'),
             $resolvedEntityIds
         ));
+    }
+
+    /**
+     * @return array<int>
+     */
+    protected function allowedReportEntityIds(Request $request): array
+    {
+        $user = $request->user();
+
+        $query = BusinessEntity::forFinancialReports();
+        if ($user && method_exists($user, 'accessibleBusinessEntityIds')) {
+            $query->whereIn('id', $user->accessibleBusinessEntityIds());
+        }
+
+        return $query->orderBy('legal_name')
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<int>  $resolvedEntityIds
+     */
+    protected function rememberReportEntityScope(Request $request, array $resolvedEntityIds): void
+    {
+        $request->session()->put(
+            self::REPORT_ENTITY_SCOPE_SESSION_KEY,
+            ReportEntityScopeResolver::formState($request->input('scope'), $resolvedEntityIds)
+        );
+    }
+
+    /**
+     * Restore hub picker state from the query string, then the last report scope.
+     *
+     * @param  array<int>  $allowedIds
+     * @return array{forms_scope: string, forms_entity_ids: array<int>}
+     */
+    protected function restoredReportEntityScope(Request $request, array $allowedIds): array
+    {
+        $scope = $request->input('scope');
+        $entityIds = (array) $request->input('entity_ids', []);
+
+        if ($scope === null && $entityIds === []) {
+            $stored = $request->session()->get(self::REPORT_ENTITY_SCOPE_SESSION_KEY, []);
+            $scope = $stored['forms_scope'] ?? 'all';
+            $entityIds = $stored['forms_entity_ids'] ?? [];
+        }
+
+        $resolved = ReportEntityScopeResolver::resolve($scope, $entityIds, $allowedIds);
+
+        if ($resolved === null) {
+            return ReportEntityScopeResolver::formState('all', []);
+        }
+
+        $formState = ReportEntityScopeResolver::formState($scope, $resolved);
+
+        if ($resolved !== []) {
+            $request->session()->put(self::REPORT_ENTITY_SCOPE_SESSION_KEY, $formState);
+        }
+
+        return $formState;
     }
 }

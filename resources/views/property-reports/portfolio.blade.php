@@ -11,9 +11,9 @@
     $entityScopeLabel = ReportEntityScopeLabel::format(
         $formsScope,
         $formsEntityIds,
-        $businessEntities,
-        'All reporting properties'
+        $businessEntities
     );
+    $reportsHubUrl = ReportScopeQuery::hubUrl($formsScope, $formsEntityIds);
     $reportQuery = function (array $merge = []) use ($formsScope, $formsEntityIds, $showDisposed, $view, $buffer) {
         $q = ReportScopeQuery::build($formsScope, $formsEntityIds, $merge);
         if ($showDisposed) {
@@ -76,6 +76,10 @@
                                     <x-lucide-layers class="w-3.5 h-3.5 shrink-0 opacity-90" aria-hidden="true" />
                                     {{ $entityScopeLabel }}
                                 </span>
+                                <span class="portfolio-chip">
+                                    <x-lucide-house class="w-3.5 h-3.5 opacity-90" aria-hidden="true" />
+                                    {{ $propertyCount }} {{ Str::plural('property', $propertyCount) }}
+                                </span>
                             </div>
                         </div>
                         <div class="flex flex-wrap gap-2 shrink-0">
@@ -93,7 +97,7 @@
                                 <x-lucide-clipboard-list class="w-4 h-4" aria-hidden="true" />
                                 Asset summary
                             </a>
-                            <a href="{{ route('financial-reports.index') }}"
+                            <a href="{{ $reportsHubUrl }}"
                                class="inline-flex items-center gap-2 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-xs px-4 py-2.5 text-sm font-medium tracking-tight transition-colors">
                                 <x-lucide-bar-chart-3 class="w-4 h-4" aria-hidden="true" />
                                 All reports
@@ -339,11 +343,11 @@
                             @endforeach
                         </div>
 
-                        <div class="hidden lg:block overflow-x-auto">
-                            <table class="portfolio-table">
+                        <div class="hidden lg:block report-wide-table-wrap">
+                            <table class="portfolio-table report-wide-table">
                                 <thead>
                                     <tr class="border-b border-gray-200 dark:border-gray-700 bg-gray-50/80 dark:bg-gray-900/40">
-                                        <th class="px-6 min-w-[220px]">Property</th>
+                                        <th class="px-6 min-w-[220px] report-sticky-col">Property</th>
                                         <th class="min-w-[160px]">Entity</th>
                                         <th class="text-right min-w-[110px]">Repayment</th>
                                         <th class="text-right min-w-[110px]" title="Not included in monthly expenses. Repayments already include interest.">Interest</th>
@@ -369,7 +373,7 @@
                                             ]);
                                         @endphp
                                         <tr class="group hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20 transition-colors">
-                                            <td class="px-6">
+                                            <td class="px-6 report-sticky-col">
                                                 <a href="{{ $financialsUrl }}" class="font-semibold tracking-tight text-emerald-700 dark:text-emerald-300 group-hover:underline">{{ $a->name }}</a>
                                                 @if ($a->address)
                                                     <p class="text-xs leading-relaxed text-gray-500 dark:text-gray-400 truncate max-w-xs mt-0.5">{{ $a->address }}</p>
@@ -502,11 +506,11 @@
                     </div>
 
                     {{-- Desktop table --}}
-                    <div class="hidden lg:block overflow-x-auto">
-                        <table class="portfolio-table">
+                    <div class="hidden lg:block report-wide-table-wrap">
+                        <table class="portfolio-table report-wide-table">
                             <thead>
                                 <tr class="border-b border-gray-200 dark:border-gray-700 bg-gray-50/80 dark:bg-gray-900/40">
-                                    <th class="px-6 min-w-[220px]">Property</th>
+                                    <th class="px-6 min-w-[220px] report-sticky-col">Property</th>
                                     <th class="min-w-[160px]">Entity</th>
                                     <th class="text-right min-w-[110px]">Purchase Price</th>
                                     <th class="text-right min-w-[110px]">Loan balance</th>
@@ -534,7 +538,7 @@
                                         ]);
                                     @endphp
                                     <tr class="group hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20 transition-colors">
-                                        <td class="px-6">
+                                        <td class="px-6 report-sticky-col">
                                             <a href="{{ $financialsUrl }}"
                                                class="font-semibold tracking-tight text-emerald-700 dark:text-emerald-300 group-hover:underline">
                                                 {{ $a->name }}

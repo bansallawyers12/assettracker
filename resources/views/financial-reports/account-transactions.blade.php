@@ -1,12 +1,10 @@
 @php
+    use App\Support\ReportEntityScopeLabel;
     use App\Support\ReportScopeQuery;
 
     $entity = $report['business_entity'];
-    $entities = $report['business_entities'];
     $isConsolidated = $report['is_consolidated'] ?? false;
-    $entityScopeLabel = $isConsolidated
-        ? 'Consolidated — ' . $entities->pluck('legal_name')->implode(', ')
-        : null;
+    $entityScopeLabel = ReportEntityScopeLabel::forConsolidatedReport($report, $businessEntities);
     $startDate = \Carbon\Carbon::parse($report['period']['start_date']);
     $endDate = \Carbon\Carbon::parse($report['period']['end_date']);
     $subtitle = $startDate->format('j M Y') . ' – ' . $endDate->format('j M Y');

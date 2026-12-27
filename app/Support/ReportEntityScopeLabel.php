@@ -46,4 +46,22 @@ class ReportEntityScopeLabel
 
         return "{$count} entities: {$names}";
     }
+
+    /**
+     * Consolidated report header label, or null for a single-entity report.
+     *
+     * @param  array<string, mixed>  $report
+     */
+    public static function forConsolidatedReport(array $report, Collection $allReportingEntities): ?string
+    {
+        if (! ($report['is_consolidated'] ?? false)) {
+            return null;
+        }
+
+        return self::format(
+            $report['forms_scope'] ?? 'all',
+            $report['forms_entity_ids'] ?? [],
+            $allReportingEntities
+        );
+    }
 }

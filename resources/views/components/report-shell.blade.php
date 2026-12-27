@@ -5,6 +5,18 @@
     'entityScopeLabel' => null,
 ])
 
+@php
+    $reportsHubScope = request('scope') === 'selected' ? 'selected' : 'all';
+    $reportsHubEntityIds = $reportsHubScope === 'selected' ? (array) request('entity_ids', []) : [];
+
+    if ($entity && $reportsHubScope !== 'selected') {
+        $reportsHubScope = 'selected';
+        $reportsHubEntityIds = [(int) $entity->id];
+    }
+
+    $reportsHubUrl = \App\Support\ReportScopeQuery::hubUrl($reportsHubScope, $reportsHubEntityIds);
+@endphp
+
 <x-app-layout>
 
     {{-- ── Breadcrumb ──────────────────────────────────────────────── --}}
@@ -21,7 +33,7 @@
                     <span class="text-gray-600 font-medium truncate max-w-md">{{ $entityScopeLabel }}</span>
                     <x-lucide-chevron-right class="h-3.5 w-3.5 text-gray-400 shrink-0" />
                 @endif
-                <a href="{{ route('financial-reports.index') }}"
+                <a href="{{ $reportsHubUrl }}"
                    class="text-blue-600 hover:underline font-medium shrink-0">Reports</a>
                 <x-lucide-chevron-right class="h-3.5 w-3.5 text-gray-400 shrink-0" />
                 <span class="text-gray-600 truncate">{{ $title }}</span>

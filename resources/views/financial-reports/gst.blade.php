@@ -3,21 +3,13 @@
     use App\Support\ReportScopeQuery;
 
     $entity = $report['business_entity'];
-    $entities = $report['business_entities'];
-    $isConsolidated = $report['is_consolidated'] ?? false;
     $fyStart = \Carbon\Carbon::parse($report['financial_year']['start_date']);
     $fyEnd = \Carbon\Carbon::parse($report['financial_year']['end_date']);
     $fyLabel = $report['financial_year']['label'];
     $layout = $report['layout'];
     $subtitle = $fyStart->format('j M Y') . ' – ' . $fyEnd->format('j M Y');
     $explicitLayout = in_array(request()->query('layout'), ['quarterly', 'annual'], true);
-    $entityScopeLabel = $isConsolidated
-        ? ReportEntityScopeLabel::format(
-            $report['forms_scope'] ?? 'all',
-            $report['forms_entity_ids'] ?? [],
-            $businessEntities
-        )
-        : null;
+    $entityScopeLabel = ReportEntityScopeLabel::forConsolidatedReport($report, $businessEntities);
     $reportQuery = function (array $merge = []) use ($report, $explicitLayout) {
         $merge['fy'] = $report['financial_year']['start_date'];
         if ($report['include_unregistered']) {

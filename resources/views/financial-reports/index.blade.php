@@ -138,6 +138,8 @@
     ];
 
     $entityCount = $businessEntities->count();
+    $formsScope = $formsScope ?? 'all';
+    $formsEntityIds = $formsEntityIds ?? [];
 @endphp
 
 <x-app-layout :skip-workspace-panels="true">
@@ -216,6 +218,8 @@
                         <div class="p-5 sm:p-6">
                             <x-report-entity-scope-picker
                                 :business-entities="$businessEntities"
+                                :forms-scope="$formsScope"
+                                :forms-entity-ids="$formsEntityIds"
                                 layout="card"
                                 scope-style="radio"
                                 entity-select-mode="search"

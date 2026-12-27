@@ -22,4 +22,14 @@ class ReportScopeQuery
 
         return $q;
     }
+
+    /**
+     * Reports hub URL that preserves the current entity scope.
+     *
+     * @param  array<int>  $entityIds
+     */
+    public static function hubUrl(string $scope, array $entityIds = []): string
+    {
+        return route('financial-reports.index', self::build($scope, $entityIds));
+    }
 }
