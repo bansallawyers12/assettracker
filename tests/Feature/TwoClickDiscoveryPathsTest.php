@@ -18,7 +18,7 @@ it('includes all 2-click report cards in the reports hub', function () {
         ->and($hub)->toContain("'route' => 'financial-reports.asset-summary'")
         ->and($hub)->toContain("'route' => 'financial-reports.car-register'")
         ->and($hub)->not->toContain("'route' => 'financial-reports.commitments'")
-        ->and($hub)->toContain("'route' => 'financial-reports.compliance-gaps'")
+        ->and($hub)->not->toContain("'route' => 'financial-reports.compliance-gaps'")
         ->and($hub)->toContain("'route' => 'financial-reports.ato-lodgements'")
         ->and($hub)->toContain("'route' => 'portfolio.index'");
 });

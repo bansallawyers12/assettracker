@@ -36,6 +36,8 @@ class FinancialReportsHubPageTest extends TestCase
         $this->assertStringContainsString('data-report-url="'.route('financial-reports.gst').'"', $html);
         $this->assertStringContainsString('data-report-url="'.route('financial-reports.ato-lodgements').'"', $html);
         $this->assertStringContainsString('ATO / ASIC lodgements', $html);
+        $this->assertStringNotContainsString('Compliance gaps', $html);
+        $this->assertStringNotContainsString('/financial-reports/compliance-gaps', $html);
         $this->assertStringContainsString('type="button"', $html);
         $this->assertStringNotContainsString('formaction=', $html);
         $this->assertStringNotContainsString('<form id="financial-reports-hub-form"', $html);

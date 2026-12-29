@@ -81,3 +81,11 @@ it('limits the lodgement report to the selected year preset', function () {
         ->assertSuccessful()
         ->assertSee('FY 2017-2018');
 });
+
+it('redirects the retired compliance gaps report to ATO lodgements', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get('/financial-reports/compliance-gaps')
+        ->assertRedirect('/financial-reports/ato-lodgements');
+});

@@ -116,15 +116,6 @@
                     'hoverBorder' => 'hover:border-sky-300 dark:hover:border-sky-600',
                 ],
                 [
-                    'route' => 'financial-reports.compliance-gaps',
-                    'title' => 'Compliance gaps',
-                    'description' => 'Entities missing ITR for selected FY',
-                    'icon' => 'lucide-shield-check',
-                    'iconBg' => 'bg-violet-100 dark:bg-violet-950/50',
-                    'iconColor' => 'text-violet-600 dark:text-violet-400',
-                    'hoverBorder' => 'hover:border-violet-300 dark:hover:border-violet-600',
-                ],
-                [
                     'route' => 'financial-reports.ato-lodgements',
                     'title' => 'ATO / ASIC lodgements',
                     'description' => 'Multi-year ITR, BAS, accounts & ASIC fee status',

@@ -45,10 +45,10 @@
                             </div>
                         </x-dropdown-link>
                         <div class="border-t border-gray-100 dark:border-gray-700 my-1"></div>
-                        <x-dropdown-link :href="route('financial-reports.compliance-gaps')" :active="request()->routeIs('financial-reports.compliance-gaps')">
+                        <x-dropdown-link :href="route('financial-reports.ato-lodgements')" :active="request()->routeIs('financial-reports.ato-lodgements')">
                             <div class="flex items-center gap-2">
-                                <x-lucide-shield-check class="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
-                                <span>{{ __('Compliance gaps') }}</span>
+                                <x-lucide-file-check-2 class="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
+                                <span>{{ __('ATO lodgements') }}</span>
                             </div>
                         </x-dropdown-link>
                     </x-slot>
@@ -239,8 +239,8 @@
             <x-responsive-nav-link :href="route('persons.index')" :active="request()->routeIs('persons.*')">
                 {{ __('Persons') }}
             </x-responsive-nav-link>
-            <x-responsive-nav-link :href="route('financial-reports.compliance-gaps')" :active="request()->routeIs('financial-reports.compliance-gaps')">
-                {{ __('Compliance gaps') }}
+            <x-responsive-nav-link :href="route('financial-reports.ato-lodgements')" :active="request()->routeIs('financial-reports.ato-lodgements')">
+                {{ __('ATO lodgements') }}
             </x-responsive-nav-link>
 
             {{-- Accounting & Finance Section --}}
