@@ -142,7 +142,6 @@ it('keeps explicit director loan types on account 2500 despite a stale chart acc
 it('ignores chart_of_account_id overrides that flip P&L types onto balance-sheet accounts', function () {
     $service = app(TransactionPostingService::class);
     $method = (new ReflectionClass($service))->getMethod('chartOverrideCompatibleWithMappedAccount');
-    $method->setAccessible(true);
 
     $expense = new ChartOfAccount(['account_type' => 'expense']);
     $asset = new ChartOfAccount(['account_type' => 'asset']);

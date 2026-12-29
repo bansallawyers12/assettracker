@@ -174,7 +174,6 @@ class AtoDueDateServiceTest extends TestCase
     {
         $reportService = new ComplianceReportService($this->service);
         $method = new ReflectionMethod(ComplianceReportService::class, 'classifyLodgementRow');
-        $method->setAccessible(true);
 
         $result = $method->invoke(
             $reportService,
@@ -191,7 +190,6 @@ class AtoDueDateServiceTest extends TestCase
     {
         $reportService = new ComplianceReportService($this->service);
         $method = new ReflectionMethod(ComplianceReportService::class, 'classifyLodgementRow');
-        $method->setAccessible(true);
 
         $file = new ComplianceDocumentFile([
             'status' => 'not_started',
@@ -214,7 +212,6 @@ class AtoDueDateServiceTest extends TestCase
     {
         $reportService = new ComplianceReportService($this->service);
         $method = new ReflectionMethod(ComplianceReportService::class, 'classifyLodgementRow');
-        $method->setAccessible(true);
 
         $file = new ComplianceDocumentFile([
             'status' => 'paid',
@@ -237,7 +234,6 @@ class AtoDueDateServiceTest extends TestCase
     {
         $reportService = new ComplianceReportService($this->service);
         $method = new ReflectionMethod(ComplianceReportService::class, 'candidateCodesForKeys');
-        $method->setAccessible(true);
 
         $codes = $method->invoke($reportService, [ComplianceReportService::OBLIGATION_ASIC]);
 
@@ -250,7 +246,6 @@ class AtoDueDateServiceTest extends TestCase
     {
         $reportService = new ComplianceReportService($this->service);
         $method = new ReflectionMethod(ComplianceReportService::class, 'filterTypesForEntity');
-        $method->setAccessible(true);
 
         $types = collect([
             new ComplianceDocumentType(['code' => 'asic_annual_fees_receipt', 'label' => 'ASIC Annual Fees Receipt']),

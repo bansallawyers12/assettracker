@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
+use Pdo\Mysql;
 
 class SecurityAudit extends Command
 {
@@ -208,7 +209,7 @@ class SecurityAudit extends Command
         // Check if database connection uses SSL
         $connection = config('database.default');
         $sslOptions = config("database.connections.{$connection}.options", []);
-        if (empty($sslOptions[\PDO::MYSQL_ATTR_SSL_CA])) {
+        if (empty($sslOptions[Mysql::ATTR_SSL_CA])) {
             $issues[] = 'Database connection does not use SSL';
             $fixes[] = 'Configure SSL for database connection';
         }

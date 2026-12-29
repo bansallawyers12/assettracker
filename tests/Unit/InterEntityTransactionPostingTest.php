@@ -10,7 +10,6 @@ uses(TestCase::class);
 it('treats only a different be:{id} payer as cross-entity', function () {
     $service = app(TransactionPostingService::class);
     $method = (new ReflectionClass($service))->getMethod('payerEntityIdFromPaidBy');
-    $method->setAccessible(true);
 
     $same = new Transaction(['business_entity_id' => 10, 'paid_by' => 'be:10']);
     $other = new Transaction(['business_entity_id' => 10, 'paid_by' => 'be:22']);
@@ -26,9 +25,7 @@ it('uses booking and payer journal reference suffixes for cross-entity cash', fu
     $ref = new ReflectionClass($service);
 
     $booking = $ref->getMethod('bookingJournalReference');
-    $booking->setAccessible(true);
     $payer = $ref->getMethod('payerJournalReference');
-    $payer->setAccessible(true);
 
     $transaction = new Transaction;
     $transaction->id = 42;

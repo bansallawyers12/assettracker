@@ -19,7 +19,6 @@ it('treats director_funds and cash channels as director-loan funding', function 
 it('builds funding side on director loan for director_funds and cash channels', function () {
     $service = app(TransactionPostingService::class);
     $method = (new ReflectionClass($service))->getMethod('fundingSideLine');
-    $method->setAccessible(true);
 
     $directorLoan = new ChartOfAccount;
     $directorLoan->id = 2500;

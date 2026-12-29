@@ -12,7 +12,6 @@ uses(TestCase::class);
 it('funds loan interest and fees to long term loans not cash', function () {
     $service = app(TransactionPostingService::class);
     $method = (new ReflectionClass($service))->getMethod('fundingSideLine');
-    $method->setAccessible(true);
 
     $directorLoan = new ChartOfAccount;
     $directorLoan->id = 2500;
@@ -96,7 +95,6 @@ it('funds loan interest and fees to long term loans not cash', function () {
 it('does not capitalise a loan-named charge on a non-loan account', function () {
     $service = app(TransactionPostingService::class);
     $method = (new ReflectionClass($service))->getMethod('fundingSideLine');
-    $method->setAccessible(true);
 
     $cash = new ChartOfAccount;
     $cash->id = 1100;
@@ -157,7 +155,6 @@ it('documents capitalised loan charge posting in TransactionPostingService', fun
 it('does not build transfer journals on the loan ledger side or cash-to-cash moves', function () {
     $service = app(TransactionPostingService::class);
     $method = (new ReflectionClass($service))->getMethod('buildLoanOffsetTransferLines');
-    $method->setAccessible(true);
 
     $offset = new BankAccount(['account_purpose' => BankAccount::PURPOSE_OFFSET]);
     $loan = new BankAccount(['account_purpose' => BankAccount::PURPOSE_LOAN]);
@@ -197,7 +194,6 @@ it('does not build transfer journals on the loan ledger side or cash-to-cash mov
 it('uses the linked statement sign for internal transfer cash direction', function () {
     $service = app(TransactionPostingService::class);
     $method = (new ReflectionClass($service))->getMethod('internalTransferLeavesCashAccount');
-    $method->setAccessible(true);
 
     $outflow = new Transaction([
         'transaction_type' => Transaction::TYPE_INTERNAL_TRANSFER,

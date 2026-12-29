@@ -72,7 +72,6 @@ it('maps every postable transaction type to a counter GL account', function () {
 
     $service = app(TransactionPostingService::class);
     $method = (new ReflectionClass($service))->getMethod('counterAccountMapping');
-    $method->setAccessible(true);
     $mapping = $method->invoke($service);
 
     // Internal transfers post from bank purposes, not the type => account map.
@@ -754,7 +753,6 @@ it('refuses to persist an unbalanced journal and leaves no partial entry', funct
 
     $service = app(TransactionPostingService::class);
     $method = (new ReflectionClass($service))->getMethod('persistJournalEntry');
-    $method->setAccessible(true);
 
     $entry = new JournalEntry;
     $entry->business_entity_id = $entity->id;
