@@ -53,7 +53,7 @@ Laravel-based **Australian business entity, asset, and accounting portal**. It h
 ### Stack
 | Layer | Choice |
 |-------|--------|
-| Backend | Laravel 13, PHP 8.3+ |
+| Backend | Laravel 13, PHP 8.4+ |
 | Frontend | Blade, Tailwind CSS 4, Alpine.js, Vite 8 |
 | UI libs | Tom Select, Flatpickr (`<x-date-input>` only — no jQuery date pickers), Tiptap, Lucide Blade icons |
 | Database | PostgreSQL |
@@ -85,7 +85,7 @@ Further frontend notes: [`docs/TECH_UPDATE.md`](docs/TECH_UPDATE.md). ATO lodgem
 
 ## Requirements
 
-- PHP 8.3+
+- PHP 8.4+
 - Composer 2+
 - Node.js **22+** (recommended) and npm
 - PostgreSQL 13+

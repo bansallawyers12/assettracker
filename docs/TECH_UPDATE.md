@@ -33,7 +33,7 @@ This document is the source of truth for what remains and how to apply it.
 
 | Tool | Version / location |
 |------|-------------------|
-| PHP | 8.3+ |
+| PHP | 8.4+ |
 | Laravel | 13.x |
 | Node | 22+ recommended (aligned with README) |
 | Vite | 8.x (`vite.config.js`) |

@@ -261,9 +261,9 @@ class ComplianceReportController extends Controller
 
         return response()->streamDownload(function () use ($report) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['Entity', 'Financial year', 'Status']);
+            fputcsv($out, ['Entity', 'Financial year', 'Status'], escape: '');
             foreach ($report['rows'] as $row) {
-                fputcsv($out, [$row['entity_name'], $row['fy_label'], 'ITR missing']);
+                fputcsv($out, [$row['entity_name'], $row['fy_label'], 'ITR missing'], escape: '');
             }
             fclose($out);
         }, $filename, [
@@ -280,7 +280,7 @@ class ComplianceReportController extends Controller
 
         return response()->streamDownload(function () use ($report) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['Entity', 'Financial year', 'Obligation', 'Due date', 'Lodged', 'Paid', 'Status', 'Document']);
+            fputcsv($out, ['Entity', 'Financial year', 'Obligation', 'Due date', 'Lodged', 'Paid', 'Status', 'Document'], escape: '');
             foreach ($report['rows'] as $row) {
                 fputcsv($out, [
                     $row['entity_name'],
@@ -291,7 +291,7 @@ class ComplianceReportController extends Controller
                     $row['paid_date'] ?? '',
                     $row['status_label'],
                     $row['has_document'] ? 'Yes' : 'No',
-                ]);
+                ], escape: '');
             }
             fclose($out);
         }, $filename, [

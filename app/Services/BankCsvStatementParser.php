@@ -375,7 +375,7 @@ class BankCsvStatementParser
             rewind($handle);
         }
 
-        $headerRow = fgetcsv($handle);
+        $headerRow = fgetcsv($handle, escape: '');
         if ($headerRow === false) {
             fclose($handle);
 
@@ -388,7 +388,7 @@ class BankCsvStatementParser
         $headerCount = count($headers);
 
         $rows = [];
-        while (($row = fgetcsv($handle)) !== false) {
+        while (($row = fgetcsv($handle, escape: '')) !== false) {
             if ($row === [null] || $row === []) {
                 continue;
             }

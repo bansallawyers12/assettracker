@@ -405,7 +405,7 @@ it('lists only the paid transactions that make up each gst worksheet figure', fu
     ]));
     $csv->assertOk();
 
-    $rows = array_map('str_getcsv', preg_split('/\r\n|\n|\r/', trim($csv->streamedContent())) ?: []);
+    $rows = array_map(fn (string $line): array => str_getcsv($line, escape: ''), preg_split('/\r\n|\n|\r/', trim($csv->streamedContent())) ?: []);
     $supporting = [];
     $inSupporting = false;
     foreach ($rows as $row) {
@@ -948,7 +948,7 @@ it('adds paid invoice expense lines to expenses and keeps their gst in credits',
         'format' => 'csv',
     ]));
     $csv->assertOk();
-    $rows = array_map('str_getcsv', preg_split('/\r\n|\n|\r/', trim($csv->streamedContent())) ?: []);
+    $rows = array_map(fn (string $line): array => str_getcsv($line, escape: ''), preg_split('/\r\n|\n|\r/', trim($csv->streamedContent())) ?: []);
     $purchaseSummary = collect($rows)->first(fn (array $row) => ($row[3] ?? '') === 'Expenses');
     $repair = collect($rows)->first(fn (array $row) => ($row[5] ?? '') === 'September repair');
     $invoiceRow = collect($rows)->first(fn (array $row) => ($row[5] ?? '') === 'Invoice with fee gst');
@@ -1486,7 +1486,7 @@ it('shows the positive income line gross when an invoice has a negative gst line
         'format' => 'csv',
     ]));
     $csv->assertOk();
-    $rows = array_map('str_getcsv', preg_split('/\r\n|\n|\r/', trim($csv->streamedContent())) ?: []);
+    $rows = array_map(fn (string $line): array => str_getcsv($line, escape: ''), preg_split('/\r\n|\n|\r/', trim($csv->streamedContent())) ?: []);
     $full = collect($rows)->first(fn (array $row) => ($row[5] ?? '') === 'Full negative receipt');
     $half = collect($rows)->first(fn (array $row) => ($row[5] ?? '') === 'Half negative receipt');
     $plain = collect($rows)->first(fn (array $row) => ($row[5] ?? '') === 'Plain receipt');
@@ -1674,7 +1674,7 @@ it('shows the invoice line gross when the receipt gst is the whole bank amount',
         'format' => 'csv',
     ]));
     $csv->assertOk();
-    $rows = array_map('str_getcsv', preg_split('/\r\n|\n|\r/', trim($csv->streamedContent())) ?: []);
+    $rows = array_map(fn (string $line): array => str_getcsv($line, escape: ''), preg_split('/\r\n|\n|\r/', trim($csv->streamedContent())) ?: []);
     $storedRow = collect($rows)->first(fn (array $row) => ($row[5] ?? '') === 'Stored gst receipt');
     $headerRow = collect($rows)->first(fn (array $row) => ($row[5] ?? '') === 'Header gst receipt');
     $ordinaryRow = collect($rows)->first(fn (array $row) => ($row[5] ?? '') === 'Ordinary receipt');

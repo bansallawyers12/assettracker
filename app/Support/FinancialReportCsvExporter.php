@@ -1198,7 +1198,7 @@ class FinancialReportCsvExporter
      */
     private function writeRow($out, array $cells): void
     {
-        fputcsv($out, array_map(fn ($v) => $v === null ? '' : (string) $v, $cells));
+        fputcsv($out, array_map(fn ($v) => $v === null ? '' : (string) $v, $cells), escape: '');
     }
 
     /**
@@ -1206,7 +1206,7 @@ class FinancialReportCsvExporter
      */
     private function writeBlank($out): void
     {
-        fputcsv($out, []);
+        fputcsv($out, [], escape: '');
     }
 
     /**
