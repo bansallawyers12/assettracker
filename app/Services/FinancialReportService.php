@@ -509,48 +509,50 @@ class FinancialReportService
      */
     private function accountTransactionSourceFromJournal(JournalEntry $entry): array
     {
-        $entityId = (int) $entry->business_entity_id;
-        $sourceEntityId = $entityId > 0 ? $entityId : null;
-        $sourceId = $entry->source_id !== null ? (int) $entry->source_id : 0;
+        $journalEntityId = (int) $entry->business_entity_id;
         $none = [
             'source_type' => null,
             'source_id' => null,
             'source_entity_id' => null,
         ];
 
-        if ($entry->source_type === Transaction::class && $sourceId > 0) {
-            return [
-                'source_type' => 'transaction',
-                'source_id' => $sourceId,
-                'source_entity_id' => $sourceEntityId,
-            ];
+        if ($entry->source_type === null) {
+            return (int) $entry->id > 0
+                ? [
+                    'source_type' => 'journal',
+                    'source_id' => (int) $entry->id,
+                    'source_entity_id' => $journalEntityId > 0 ? $journalEntityId : null,
+                ]
+                : $none;
         }
 
-        if ($entry->source_type === Invoice::class && $sourceId > 0) {
-            return [
-                'source_type' => 'invoice',
-                'source_id' => $sourceId,
-                'source_entity_id' => $sourceEntityId,
-            ];
+        $type = match ($entry->source_type) {
+            Transaction::class => 'transaction',
+            Invoice::class => 'invoice',
+            Asset::class => 'asset',
+            default => null,
+        };
+        $sourceId = (int) ($entry->source_id ?? 0);
+
+        if ($type === null || $sourceId < 1) {
+            return $none;
         }
 
-        if ($entry->source_type === Asset::class && $sourceId > 0) {
-            return [
-                'source_type' => 'asset',
-                'source_id' => $sourceId,
-                'source_entity_id' => $sourceEntityId,
-            ];
+        // The invoice and asset pages 404 unless the URL entity owns the record, so prefer the
+        // loaded source's entity, and give no link when the source row no longer exists.
+        $sourceLoaded = $entry->relationLoaded('source');
+        $source = $sourceLoaded ? $entry->source : null;
+        if ($sourceLoaded && $source === null) {
+            return $none;
         }
 
-        if ($entry->source_type === null && (int) $entry->id > 0) {
-            return [
-                'source_type' => 'journal',
-                'source_id' => (int) $entry->id,
-                'source_entity_id' => $sourceEntityId,
-            ];
-        }
+        $sourceEntityId = (int) ($source?->business_entity_id ?? $journalEntityId);
 
-        return $none;
+        return [
+            'source_type' => $type,
+            'source_id' => $sourceId,
+            'source_entity_id' => $sourceEntityId > 0 ? $sourceEntityId : null,
+        ];
     }
 
     private function transactionBankAccountLabel(Transaction $transaction, ?int $journalBusinessEntityId = null): string
