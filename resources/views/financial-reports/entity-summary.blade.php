@@ -388,7 +388,7 @@
                                                 @php
                                                     $val = $col[$row['key']] ?? null;
                                                     $formatted = $formatValue($val, $row['format']);
-                                                    $reportUrl = $metricReportUrl($row['key'], $entity);
+                                                    $reportUrl = $val !== null ? $metricReportUrl($row['key'], $entity) : null;
                                                 @endphp
                                                 <div class="mt-2 flex items-baseline justify-between gap-3 {{ ($row['bold'] ?? false) ? 'font-semibold' : '' }}">
                                                     <dd class="text-xs text-gray-600 dark:text-gray-400">{{ $row['label'] }}</dd>
@@ -400,7 +400,10 @@
                                                             <a href="{{ $gstLineUrl($entity) }}" class="text-blue-600 hover:underline dark:text-blue-400" data-entity-summary-gst-link>{{ $formatted['display'] }}</a>
                                                         @elseif($reportUrl)
                                                             <a href="{{ $reportUrl }}"
-                                                               class="text-blue-600 hover:underline dark:text-blue-400"
+                                                               @class([
+                                                                   'hover:underline',
+                                                                   'text-blue-600 dark:text-blue-400' => ! $formatted['negative'],
+                                                               ])
                                                                data-entity-summary-report-link
                                                                title="{{ $metricReportTitle($row['key']) }}">{{ $formatted['display'] }}</a>
                                                         @else
@@ -447,7 +450,7 @@
                                                     $col = $report['columns'][$entity->id] ?? [];
                                                     $val = $col[$row['key']] ?? null;
                                                     $formatted = $formatValue($val, $row['format']);
-                                                    $reportUrl = $metricReportUrl($row['key'], $entity);
+                                                    $reportUrl = $val !== null ? $metricReportUrl($row['key'], $entity) : null;
                                                 @endphp
                                                 <td class="{{ $cellBg($isBold) }} text-right">
                                                     @if(in_array($row['key'], ['gst_period', 'gst_fy'], true))
@@ -462,7 +465,8 @@
                                                            data-entity-summary-report-link
                                                            title="{{ $metricReportTitle($row['key']) }}"
                                                            @class([
-                                                               'entity-summary-money text-blue-600 hover:underline dark:text-blue-400',
+                                                               'entity-summary-money hover:underline',
+                                                               'text-blue-600 dark:text-blue-400' => ! $formatted['negative'],
                                                                'entity-summary-money--negative' => $formatted['negative'],
                                                            ])>{{ $formatted['display'] }}</a>
                                                     @else

@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\BankAccount;
 use App\Models\BusinessEntity;
 use App\Models\ChartOfAccount;
 use App\Models\Invoice;
@@ -10,6 +11,7 @@ use App\Models\User;
 use App\Services\GstWorksheetService;
 use App\Support\ReportScopeQuery;
 use Carbon\Carbon;
+use Database\Seeders\ChartOfAccountSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -392,6 +394,52 @@ it('shows the gst worksheet with quarter links, em dashes, and the reports index
     $gst = strpos($hub, "'route' => 'financial-reports.gst'");
     expect($profitLoss)->not->toBeFalse()
         ->and($gst)->toBeGreaterThan($profitLoss);
+});
+
+it('keeps a loss red on the entity summary profit link', function () {
+    $this->seed(ChartOfAccountSeeder::class);
+    $user = User::factory()->create();
+    $entity = gstWorksheetEntity('Screen Loss Pty Ltd', ['user_id' => $user->id]);
+    $bank = BankAccount::create([
+        'business_entity_id' => $entity->id,
+        'bank_name' => 'Test Bank',
+        'bsb' => '123456',
+        'account_number' => '33334444',
+        'account_name' => 'Operating',
+        'account_purpose' => BankAccount::PURPOSE_GENERAL,
+    ]);
+    Transaction::create([
+        'business_entity_id' => $entity->id,
+        'bank_account_id' => $bank->id,
+        'date' => '2025-09-10',
+        'paid_at' => '2025-09-10',
+        'amount' => 220,
+        'gst_amount' => 20,
+        'gst_basis' => 'inclusive',
+        'description' => 'Water rates',
+        'transaction_type' => 'water_service_expenses',
+        'payment_status' => 'paid',
+        'payment_channel' => Transaction::PAYMENT_CHANNEL_BANK_ACCOUNT,
+    ]);
+
+    $html = $this->actingAs($user)->get(route('financial-reports.entity-summary', [
+        'scope' => 'selected',
+        'entity_ids' => [$entity->id],
+        'fy_from' => '2025-07-01',
+        'fy_to' => '2025-07-01',
+        'period_end_date' => '2025-09-30',
+    ]))->assertOk()->getContent();
+
+    preg_match_all('/<tr[^>]*>.*?<\/tr>/s', $html, $rows);
+    $profitRow = collect($rows[0])->first(fn (string $row) => str_contains($row, 'Profit FY'));
+    $salesRow = collect($rows[0])->first(fn (string $row) => str_contains($row, 'Sales —'));
+    preg_match('/<a[^>]*data-entity-summary-report-link[^>]*>/s', (string) $profitRow, $profitLink);
+    preg_match('/<a[^>]*data-entity-summary-report-link[^>]*>/s', (string) $salesRow, $salesLink);
+
+    expect($profitRow)->toContain('-200.00')
+        ->and($profitLink[0] ?? '')->toContain('entity-summary-money--negative')
+        ->and($profitLink[0] ?? '')->not->toContain('text-blue-600')
+        ->and($salesLink[0] ?? '')->toContain('text-blue-600');
 });
 
 it('lists only the paid transactions that make up each gst worksheet figure', function () {
