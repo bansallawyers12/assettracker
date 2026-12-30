@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Asset;
 use App\Models\BusinessEntity;
 use App\Models\ChartOfAccount;
 use App\Models\Invoice;
@@ -425,7 +426,10 @@ class FinancialReportService
      *   bank_account: string,
      *   transaction_type: string,
      *   vendor_name: string,
-     *   asset_name: string
+     *   asset_name: string,
+     *   source_type: 'transaction'|'invoice'|'journal'|'asset'|null,
+     *   source_id: int|null,
+     *   source_entity_id: int|null
      * }
      */
     private function accountTransactionLineDetails(JournalEntry $entry): array
@@ -441,14 +445,14 @@ class FinancialReportService
         ];
 
         $source = $entry->relationLoaded('source') ? $entry->source : null;
-        if ($source instanceof Transaction) {
-            return $this->accountTransactionDetailsFromTransaction(
+        $details = $source instanceof Transaction
+            ? $this->accountTransactionDetailsFromTransaction(
                 $source,
                 (int) $entry->business_entity_id
-            );
-        }
+            )
+            : $defaults;
 
-        return $defaults;
+        return array_merge($details, $this->accountTransactionSourceFromJournal($entry));
     }
 
     /**
@@ -459,7 +463,10 @@ class FinancialReportService
      *   bank_account: string,
      *   transaction_type: string,
      *   vendor_name: string,
-     *   asset_name: string
+     *   asset_name: string,
+     *   source_type: 'transaction',
+     *   source_id: int,
+     *   source_entity_id: int|null
      * }
      */
     private function accountTransactionDetailsFromTransaction(
@@ -477,6 +484,8 @@ class FinancialReportService
             : (Transaction::allTypes()[(string) $transaction->transaction_type]
                 ?? (string) $transaction->transaction_type);
 
+        $sourceEntityId = (int) ($transaction->business_entity_id ?? 0);
+
         return [
             'booking_entity_name' => (string) ($transaction->businessEntity?->legal_name ?? '—'),
             'paid_by' => $direction === 'income' ? $vendor : $counterparty,
@@ -485,7 +494,63 @@ class FinancialReportService
             'transaction_type' => $typeLabel,
             'vendor_name' => $vendor,
             'asset_name' => (string) ($transaction->asset?->name ?? '—'),
+            'source_type' => 'transaction',
+            'source_id' => (int) $transaction->id,
+            'source_entity_id' => $sourceEntityId > 0 ? $sourceEntityId : null,
         ];
+    }
+
+    /**
+     * @return array{
+     *   source_type: 'transaction'|'invoice'|'journal'|'asset'|null,
+     *   source_id: int|null,
+     *   source_entity_id: int|null
+     * }
+     */
+    private function accountTransactionSourceFromJournal(JournalEntry $entry): array
+    {
+        $entityId = (int) $entry->business_entity_id;
+        $sourceEntityId = $entityId > 0 ? $entityId : null;
+        $sourceId = $entry->source_id !== null ? (int) $entry->source_id : 0;
+        $none = [
+            'source_type' => null,
+            'source_id' => null,
+            'source_entity_id' => null,
+        ];
+
+        if ($entry->source_type === Transaction::class && $sourceId > 0) {
+            return [
+                'source_type' => 'transaction',
+                'source_id' => $sourceId,
+                'source_entity_id' => $sourceEntityId,
+            ];
+        }
+
+        if ($entry->source_type === Invoice::class && $sourceId > 0) {
+            return [
+                'source_type' => 'invoice',
+                'source_id' => $sourceId,
+                'source_entity_id' => $sourceEntityId,
+            ];
+        }
+
+        if ($entry->source_type === Asset::class && $sourceId > 0) {
+            return [
+                'source_type' => 'asset',
+                'source_id' => $sourceId,
+                'source_entity_id' => $sourceEntityId,
+            ];
+        }
+
+        if ($entry->source_type === null && (int) $entry->id > 0) {
+            return [
+                'source_type' => 'journal',
+                'source_id' => (int) $entry->id,
+                'source_entity_id' => $sourceEntityId,
+            ];
+        }
+
+        return $none;
     }
 
     private function transactionBankAccountLabel(Transaction $transaction, ?int $journalBusinessEntityId = null): string

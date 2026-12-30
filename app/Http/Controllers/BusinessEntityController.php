@@ -3120,7 +3120,7 @@ class BusinessEntityController extends Controller
             abort(404); // Or abort(403) if preferred
         }
 
-        $transaction->load(['asset', 'bankAccount', 'counterpartBankAccount', 'lines.vendor', 'lines.relatedEntity', 'receiptDocument', 'paymentDocument', 'receiptDocuments', 'paymentDocuments']);
+        $transaction->load(['asset', 'bankAccount', 'counterpartBankAccount', 'lines.vendor', 'lines.relatedEntity', 'receiptDocument', 'paymentDocument', 'receiptDocuments', 'paymentDocuments', 'invoicePaymentAllocations.invoice']);
 
         return view('business-entities.bank-accounts.transactions.show', [
             'businessEntity' => $businessEntity,
@@ -3148,7 +3148,7 @@ class BusinessEntityController extends Controller
 
         $this->authorize('view', $businessEntity);
 
-        $transaction->load(['asset', 'bankAccount', 'counterpartBankAccount', 'lines.vendor', 'lines.relatedEntity', 'receiptDocument', 'paymentDocument', 'receiptDocuments', 'paymentDocuments', 'businessEntity']);
+        $transaction->load(['asset', 'bankAccount', 'counterpartBankAccount', 'lines.vendor', 'lines.relatedEntity', 'receiptDocument', 'paymentDocument', 'receiptDocuments', 'paymentDocuments', 'businessEntity', 'invoicePaymentAllocations.invoice']);
 
         $returnTo = $request->query('return_to') === 'transactions-list' ? 'transactions-list' : null;
         $returnQuery = $returnTo === 'transactions-list' ? (string) $request->query('return_query', '') : null;

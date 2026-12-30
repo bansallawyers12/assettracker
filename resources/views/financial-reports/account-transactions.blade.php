@@ -1,4 +1,5 @@
 @php
+    use App\Support\AccountTransactionSourceUrl;
     use App\Support\ReportEntityScopeLabel;
     use App\Support\ReportScopeQuery;
 
@@ -249,6 +250,11 @@
 
                         @if($hasLines)
                             @foreach($accountGroup['lines'] as $line)
+                                @php
+                                    $sourceUrl = AccountTransactionSourceUrl::forLine($line, $report);
+                                    $referenceLabel = $line['reference'] ?? '–';
+                                    $descriptionLabel = $line['description'] ?? '–';
+                                @endphp
                                 <tr class="border-b border-gray-50 hover:bg-gray-50 transition-colors">
                                     <td class="px-6 py-2 text-gray-600 whitespace-nowrap">
                                         {{ \Carbon\Carbon::parse($line['date'])->format('j M Y') }}
@@ -259,10 +265,22 @@
                                         </td>
                                     @endif
                                     <td class="px-4 py-2 text-gray-600">
-                                        {{ $line['reference'] ?? '–' }}
+                                        @if($sourceUrl)
+                                            <a href="{{ $sourceUrl }}"
+                                               class="text-gray-600 hover:underline print:text-inherit print:no-underline"
+                                               data-account-transaction-source-link>{{ $referenceLabel }}</a>
+                                        @else
+                                            {{ $referenceLabel }}
+                                        @endif
                                     </td>
                                     <td class="px-4 py-2 text-gray-700">
-                                        {{ $line['description'] ?? '–' }}
+                                        @if($sourceUrl)
+                                            <a href="{{ $sourceUrl }}"
+                                               class="text-gray-700 hover:underline print:text-inherit print:no-underline"
+                                               data-account-transaction-source-link>{{ $descriptionLabel }}</a>
+                                        @else
+                                            {{ $descriptionLabel }}
+                                        @endif
                                     </td>
                                     @include('financial-reports.partials.account-transaction-line-details', ['line' => $line])
                                     <td class="px-4 py-2 text-right text-gray-700">

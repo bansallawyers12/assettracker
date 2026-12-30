@@ -87,6 +87,31 @@
                     <p class="text-sm text-gray-900 dark:text-gray-100">{{ $transaction->invoice_number ?? '—' }}</p>
                 </div>
 
+                @if ($transaction->invoicePaymentAllocations->isNotEmpty())
+                    <div class="sm:col-span-2" data-applied-to-invoice>
+                        <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Applied to invoice</p>
+                        <ul class="space-y-1">
+                            @foreach ($transaction->invoicePaymentAllocations as $allocation)
+                                @php $appliedInvoice = $allocation->invoice; @endphp
+                                <li class="text-sm text-gray-900 dark:text-gray-100">
+                                    @if ($appliedInvoice)
+                                        <a href="{{ route('business-entities.invoices.show', [$appliedInvoice->business_entity_id, $appliedInvoice]) }}"
+                                           class="text-blue-600 hover:underline dark:text-blue-400"
+                                           data-transaction-invoice-link>
+                                            {{ $appliedInvoice->invoice_number }}
+                                        </a>
+                                        <span class="text-gray-500 dark:text-gray-400">
+                                            · ${{ number_format((float) $allocation->amount, 2) }}
+                                        </span>
+                                    @else
+                                        —
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
                 @if ($transaction->relatedEntity)
                     <div>
                         <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Director / Related Entity</p>
