@@ -355,6 +355,15 @@ it('offers export csv from the account transactions more menu', function () {
         ->and($controller)->toContain('csvExporter->accountTransactions');
 });
 
+it('keeps comparative amount links out of csv export views', function () {
+    $cells = file_get_contents(resource_path('views/financial-reports/partials/comparative-amount-cells.blade.php'));
+    $exporter = file_get_contents(app_path('Support/FinancialReportCsvExporter.php'));
+
+    expect($cells)->toContain('currentUrl')
+        ->and($cells)->toContain('priorUrl')
+        ->and($exporter)->not->toContain('data-report-account-amount-link');
+});
+
 it('exposes export csv links on profit and loss and balance sheet views', function () {
     $controller = file_get_contents(app_path('Http/Controllers/FinancialReportController.php'));
     $pl = file_get_contents(resource_path('views/financial-reports/profit-loss.blade.php'));

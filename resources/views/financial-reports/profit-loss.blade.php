@@ -43,6 +43,15 @@
             'account_ids' => [$accountId],
         ]));
     };
+    $priorPeriod = null;
+    if ($comparing) {
+        $priorPeriod = isset($comparison['prior_period']['start_date'], $comparison['prior_period']['end_date'])
+            ? [
+                \Carbon\Carbon::parse($comparison['prior_period']['start_date'])->toDateString(),
+                \Carbon\Carbon::parse($comparison['prior_period']['end_date'])->toDateString(),
+            ]
+            : ComparativeFinancialReport::priorYearPeriod($startDate->toDateString(), $endDate->toDateString());
+    }
 @endphp
 
 <x-report-shell
@@ -188,9 +197,16 @@
                         </td>
                     </tr>
                     @foreach($catGroup['accounts'] as $row)
+                        @php
+                            $accountId = (int) $row['account']->id;
+                            $currentAccountUrl = $accountTransactionsUrl($accountId);
+                            $priorAccountUrl = $priorPeriod
+                                ? $accountTransactionsUrl($accountId, $priorPeriod[0], $priorPeriod[1])
+                                : null;
+                        @endphp
                         <tr class="hover:bg-gray-50 transition-colors">
                             <td class="px-8 py-1.5 text-gray-700">
-                                <a href="{{ $accountTransactionsUrl((int) $row['account']->id) }}"
+                                <a href="{{ $currentAccountUrl }}"
                                    class="text-blue-600 hover:underline"
                                    title="View account transactions (current period)">
                                     {{ $row['account']->account_code }}
@@ -203,10 +219,17 @@
                                     'prior' => $row['prior_balance'] ?? 0,
                                     'variance' => $row['variance'] ?? 0,
                                     'isIncome' => true,
+                                    'currentUrl' => $currentAccountUrl,
+                                    'priorUrl' => $priorAccountUrl,
                                 ])
                             @else
                                 <td class="px-6 py-1.5 text-right text-gray-800 tabular-nums w-36">
-                                    {{ number_format(abs($row['balance']), 2) }}
+                                    <a href="{{ $currentAccountUrl }}"
+                                       class="hover:underline"
+                                       data-report-account-amount-link
+                                       title="View account transactions (current period)">
+                                        {{ number_format(abs($row['balance']), 2) }}
+                                    </a>
                                 </td>
                             @endif
                         </tr>
@@ -269,9 +292,16 @@
                         </td>
                     </tr>
                     @foreach($catGroup['accounts'] as $row)
+                        @php
+                            $accountId = (int) $row['account']->id;
+                            $currentAccountUrl = $accountTransactionsUrl($accountId);
+                            $priorAccountUrl = $priorPeriod
+                                ? $accountTransactionsUrl($accountId, $priorPeriod[0], $priorPeriod[1])
+                                : null;
+                        @endphp
                         <tr class="hover:bg-gray-50 transition-colors">
                             <td class="px-8 py-1.5 text-gray-700">
-                                <a href="{{ $accountTransactionsUrl((int) $row['account']->id) }}"
+                                <a href="{{ $currentAccountUrl }}"
                                    class="text-blue-600 hover:underline"
                                    title="View account transactions (current period)">
                                     {{ $row['account']->account_code }}
@@ -283,10 +313,17 @@
                                     'current' => $row['balance'],
                                     'prior' => $row['prior_balance'] ?? 0,
                                     'variance' => $row['variance'] ?? 0,
+                                    'currentUrl' => $currentAccountUrl,
+                                    'priorUrl' => $priorAccountUrl,
                                 ])
                             @else
                                 <td class="px-6 py-1.5 text-right text-gray-800 tabular-nums w-36">
-                                    {{ number_format($row['balance'], 2) }}
+                                    <a href="{{ $currentAccountUrl }}"
+                                       class="hover:underline"
+                                       data-report-account-amount-link
+                                       title="View account transactions (current period)">
+                                        {{ number_format($row['balance'], 2) }}
+                                    </a>
                                 </td>
                             @endif
                         </tr>

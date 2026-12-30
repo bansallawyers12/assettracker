@@ -4,6 +4,8 @@
     'variance',
     'format' => 'money', // money | signed | profit_loss
     'isIncome' => false,
+    'currentUrl' => null,
+    'priorUrl' => null,
 ])
 
 @php
@@ -58,8 +60,26 @@
     };
 @endphp
 
-<td class="px-4 py-1.5 text-right tabular-nums text-gray-800">{{ $formatCurrent() }}</td>
-<td class="px-4 py-1.5 text-right tabular-nums text-gray-600">{{ $formatPrior() }}</td>
+<td class="px-4 py-1.5 text-right tabular-nums text-gray-800">
+    @if($currentUrl)
+        <a href="{{ $currentUrl }}"
+           class="hover:underline"
+           data-report-account-amount-link
+           title="View account transactions">{{ $formatCurrent() }}</a>
+    @else
+        {{ $formatCurrent() }}
+    @endif
+</td>
+<td class="px-4 py-1.5 text-right tabular-nums text-gray-600">
+    @if($priorUrl)
+        <a href="{{ $priorUrl }}"
+           class="hover:underline"
+           data-report-account-amount-link
+           title="View account transactions (prior year)">{{ $formatPrior() }}</a>
+    @else
+        {{ $formatPrior() }}
+    @endif
+</td>
 <td class="px-6 py-1.5 text-right tabular-nums font-medium {{ $varianceClass }}">
     {{ ComparativeFinancialReport::formatVariance((float) $variance, $format === 'profit_loss') }}
 </td>

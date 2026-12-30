@@ -15,6 +15,13 @@
             $merge
         );
     };
+    $accountTransactionsUrl = function (int $accountId) use ($reportQuery, $startDate, $endDate) {
+        return route('financial-reports.account-transactions', $reportQuery([
+            'start_date' => $startDate->toDateString(),
+            'end_date' => $endDate->toDateString(),
+            'account_ids' => [$accountId],
+        ]));
+    };
     $today = \Carbon\Carbon::now();
     $shortcuts = array_merge(
         ['This month' => \App\Support\FinancialYear::monthShortcuts($today)['This month']],
@@ -95,16 +102,42 @@
                     @foreach($report['operating_activities']['income']['accounts'] as $row)
                         @if(abs($row['balance']) > 0.00001)
                             <tr class="border-t border-gray-100">
-                                <td class="py-1.5 text-gray-700">{{ $row['account']->account_code }} {{ $row['account']->account_name }}</td>
-                                <td class="py-1.5 text-right tabular-nums w-36">{{ number_format($row['balance'], 2) }}</td>
+                                <td class="py-1.5 text-gray-700">
+                                    <a href="{{ $accountTransactionsUrl((int) $row['account']->id) }}"
+                                       class="text-blue-600 hover:underline"
+                                       title="View account transactions">
+                                        {{ $row['account']->account_code }} {{ $row['account']->account_name }}
+                                    </a>
+                                </td>
+                                <td class="py-1.5 text-right tabular-nums w-36">
+                                    <a href="{{ $accountTransactionsUrl((int) $row['account']->id) }}"
+                                       class="hover:underline"
+                                       data-report-account-amount-link
+                                       title="View account transactions">
+                                        {{ number_format($row['balance'], 2) }}
+                                    </a>
+                                </td>
                             </tr>
                         @endif
                     @endforeach
                     @foreach($report['operating_activities']['expenses']['accounts'] as $row)
                         @if(abs($row['balance']) > 0.00001)
                             <tr class="border-t border-gray-100">
-                                <td class="py-1.5 text-gray-700">{{ $row['account']->account_code }} {{ $row['account']->account_name }}</td>
-                                <td class="py-1.5 text-right tabular-nums w-36">{{ number_format($row['balance'], 2) }}</td>
+                                <td class="py-1.5 text-gray-700">
+                                    <a href="{{ $accountTransactionsUrl((int) $row['account']->id) }}"
+                                       class="text-blue-600 hover:underline"
+                                       title="View account transactions">
+                                        {{ $row['account']->account_code }} {{ $row['account']->account_name }}
+                                    </a>
+                                </td>
+                                <td class="py-1.5 text-right tabular-nums w-36">
+                                    <a href="{{ $accountTransactionsUrl((int) $row['account']->id) }}"
+                                       class="hover:underline"
+                                       data-report-account-amount-link
+                                       title="View account transactions">
+                                        {{ number_format($row['balance'], 2) }}
+                                    </a>
+                                </td>
                             </tr>
                         @endif
                     @endforeach
@@ -123,8 +156,21 @@
                     @foreach($report['investing_activities']['fixed_assets']['accounts'] as $row)
                         @if(abs($row['balance']) > 0.00001)
                             <tr class="border-t border-gray-100">
-                                <td class="py-1.5 text-gray-700">{{ $row['account']->account_code }} {{ $row['account']->account_name }}</td>
-                                <td class="py-1.5 text-right tabular-nums w-36">{{ number_format($row['balance'], 2) }}</td>
+                                <td class="py-1.5 text-gray-700">
+                                    <a href="{{ $accountTransactionsUrl((int) $row['account']->id) }}"
+                                       class="text-blue-600 hover:underline"
+                                       title="View account transactions">
+                                        {{ $row['account']->account_code }} {{ $row['account']->account_name }}
+                                    </a>
+                                </td>
+                                <td class="py-1.5 text-right tabular-nums w-36">
+                                    <a href="{{ $accountTransactionsUrl((int) $row['account']->id) }}"
+                                       class="hover:underline"
+                                       data-report-account-amount-link
+                                       title="View account transactions">
+                                        {{ number_format($row['balance'], 2) }}
+                                    </a>
+                                </td>
                             </tr>
                         @endif
                     @endforeach
@@ -143,16 +189,42 @@
                     @foreach($report['financing_activities']['liabilities']['accounts'] as $row)
                         @if(abs($row['balance']) > 0.00001)
                             <tr class="border-t border-gray-100">
-                                <td class="py-1.5 text-gray-700">{{ $row['account']->account_code }} {{ $row['account']->account_name }}</td>
-                                <td class="py-1.5 text-right tabular-nums w-36">{{ number_format($row['balance'], 2) }}</td>
+                                <td class="py-1.5 text-gray-700">
+                                    <a href="{{ $accountTransactionsUrl((int) $row['account']->id) }}"
+                                       class="text-blue-600 hover:underline"
+                                       title="View account transactions">
+                                        {{ $row['account']->account_code }} {{ $row['account']->account_name }}
+                                    </a>
+                                </td>
+                                <td class="py-1.5 text-right tabular-nums w-36">
+                                    <a href="{{ $accountTransactionsUrl((int) $row['account']->id) }}"
+                                       class="hover:underline"
+                                       data-report-account-amount-link
+                                       title="View account transactions">
+                                        {{ number_format($row['balance'], 2) }}
+                                    </a>
+                                </td>
                             </tr>
                         @endif
                     @endforeach
                     @foreach($report['financing_activities']['long_term_liabilities']['accounts'] as $row)
                         @if(abs($row['balance']) > 0.00001)
                             <tr class="border-t border-gray-100">
-                                <td class="py-1.5 text-gray-700">{{ $row['account']->account_code }} {{ $row['account']->account_name }}</td>
-                                <td class="py-1.5 text-right tabular-nums w-36">{{ number_format($row['balance'], 2) }}</td>
+                                <td class="py-1.5 text-gray-700">
+                                    <a href="{{ $accountTransactionsUrl((int) $row['account']->id) }}"
+                                       class="text-blue-600 hover:underline"
+                                       title="View account transactions">
+                                        {{ $row['account']->account_code }} {{ $row['account']->account_name }}
+                                    </a>
+                                </td>
+                                <td class="py-1.5 text-right tabular-nums w-36">
+                                    <a href="{{ $accountTransactionsUrl((int) $row['account']->id) }}"
+                                       class="hover:underline"
+                                       data-report-account-amount-link
+                                       title="View account transactions">
+                                        {{ number_format($row['balance'], 2) }}
+                                    </a>
+                                </td>
                             </tr>
                         @endif
                     @endforeach

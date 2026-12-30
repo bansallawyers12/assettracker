@@ -50,6 +50,13 @@
             'account_ids' => [$accountId],
         ]));
     };
+    $priorAsOf = $comparing
+        ? ($comparison['prior_as_of_date'] ?? ComparativeFinancialReport::priorYearAsOf($asOfDate->toDateString()))
+        : null;
+    $priorFyStart = $priorAsOf
+        ? \App\Support\FinancialYear::forDate(\Carbon\Carbon::parse($priorAsOf))['start']
+        : null;
+    $priorAsOfDate = $priorAsOf ? \Carbon\Carbon::parse($priorAsOf) : null;
     $signedBalanceClass = function (float $v, string $section = 'asset'): string {
         if ($section === 'asset') {
             return $v < 0 ? 'text-rose-700' : 'text-gray-800';
@@ -190,9 +197,16 @@
                         </td>
                     </tr>
                     @foreach($catGroup['accounts'] as $row)
+                        @php
+                            $accountId = (int) $row['account']->id;
+                            $currentAccountUrl = $accountTransactionsUrl($accountId);
+                            $priorAccountUrl = $priorAsOfDate
+                                ? $accountTransactionsUrl($accountId, $priorFyStart, $priorAsOfDate)
+                                : null;
+                        @endphp
                         <tr class="hover:bg-gray-50 transition-colors">
                             <td class="px-8 py-1.5 text-gray-700">
-                                <a href="{{ $accountTransactionsUrl((int) $row['account']->id) }}"
+                                <a href="{{ $currentAccountUrl }}"
                                    class="text-blue-600 hover:underline"
                                    title="View account transactions (current FY to date)">
                                     {{ $row['account']->account_code }}&nbsp;{{ $row['account']->account_name }}
@@ -209,10 +223,17 @@
                                     'prior' => $row['prior_balance'] ?? 0,
                                     'variance' => $row['variance'] ?? 0,
                                     'format' => 'signed',
+                                    'currentUrl' => $currentAccountUrl,
+                                    'priorUrl' => $priorAccountUrl,
                                 ])
                             @else
                                 <td class="px-6 py-1.5 text-right tabular-nums w-40 font-medium {{ $signedBalanceClass((float) ($row['balance'] ?? 0), 'asset') }}">
-                                    {{ $formatSignedGl((float) ($row['balance'] ?? 0)) }}
+                                    <a href="{{ $currentAccountUrl }}"
+                                       class="hover:underline"
+                                       data-report-account-amount-link
+                                       title="View account transactions (current FY to date)">
+                                        {{ $formatSignedGl((float) ($row['balance'] ?? 0)) }}
+                                    </a>
                                 </td>
                             @endif
                         </tr>
@@ -331,9 +352,16 @@
                         </td>
                     </tr>
                     @foreach($catGroup['accounts'] as $row)
+                        @php
+                            $accountId = (int) $row['account']->id;
+                            $currentAccountUrl = $accountTransactionsUrl($accountId);
+                            $priorAccountUrl = $priorAsOfDate
+                                ? $accountTransactionsUrl($accountId, $priorFyStart, $priorAsOfDate)
+                                : null;
+                        @endphp
                         <tr class="hover:bg-gray-50 transition-colors">
                             <td class="px-8 py-1.5 text-gray-700">
-                                <a href="{{ $accountTransactionsUrl((int) $row['account']->id) }}"
+                                <a href="{{ $currentAccountUrl }}"
                                    class="text-blue-600 hover:underline"
                                    title="View account transactions (current FY to date)">
                                     {{ $row['account']->account_code }}&nbsp;{{ $row['account']->account_name }}
@@ -350,10 +378,17 @@
                                     'prior' => $row['prior_balance'] ?? 0,
                                     'variance' => $row['variance'] ?? 0,
                                     'format' => 'signed',
+                                    'currentUrl' => $currentAccountUrl,
+                                    'priorUrl' => $priorAccountUrl,
                                 ])
                             @else
                                 <td class="px-6 py-1.5 text-right tabular-nums w-40 font-medium {{ $signedBalanceClass((float) ($row['balance'] ?? 0), 'liability') }}">
-                                    {{ $formatSignedGl((float) ($row['balance'] ?? 0)) }}
+                                    <a href="{{ $currentAccountUrl }}"
+                                       class="hover:underline"
+                                       data-report-account-amount-link
+                                       title="View account transactions (current FY to date)">
+                                        {{ $formatSignedGl((float) ($row['balance'] ?? 0)) }}
+                                    </a>
                                 </td>
                             @endif
                         </tr>
@@ -419,12 +454,20 @@
                         </td>
                     </tr>
                     @foreach($catGroup['accounts'] as $row)
+                        @php
+                            $isComputedEquity = (bool) ($row['is_computed'] ?? false);
+                            $accountId = $isComputedEquity ? 0 : (int) $row['account']->id;
+                            $currentAccountUrl = $isComputedEquity ? null : $accountTransactionsUrl($accountId);
+                            $priorAccountUrl = (! $isComputedEquity && $priorAsOfDate)
+                                ? $accountTransactionsUrl($accountId, $priorFyStart, $priorAsOfDate)
+                                : null;
+                        @endphp
                         <tr class="hover:bg-gray-50 transition-colors">
-                            <td class="px-8 py-1.5 text-gray-700 {{ ($row['is_computed'] ?? false) ? 'italic' : '' }}">
-                                @if($row['is_computed'] ?? false)
+                            <td class="px-8 py-1.5 text-gray-700 {{ $isComputedEquity ? 'italic' : '' }}">
+                                @if($isComputedEquity)
                                     {{ $row['label'] }}
                                 @else
-                                    <a href="{{ $accountTransactionsUrl((int) $row['account']->id) }}"
+                                    <a href="{{ $currentAccountUrl }}"
                                        class="text-blue-600 hover:underline"
                                        title="View account transactions (current FY to date)">
                                         {{ $row['account']->account_code }}&nbsp;{{ $row['account']->account_name }}
@@ -437,10 +480,21 @@
                                     'prior' => $row['prior_balance'] ?? 0,
                                     'variance' => $row['variance'] ?? 0,
                                     'format' => 'signed',
+                                    'currentUrl' => $currentAccountUrl,
+                                    'priorUrl' => $priorAccountUrl,
                                 ])
                             @else
                                 <td class="px-6 py-1.5 text-right tabular-nums w-40 font-medium {{ $signedBalanceClass((float) ($row['balance'] ?? 0), 'liability') }}">
-                                    {{ $formatSignedGl((float) ($row['balance'] ?? 0)) }}
+                                    @if($currentAccountUrl)
+                                        <a href="{{ $currentAccountUrl }}"
+                                           class="hover:underline"
+                                           data-report-account-amount-link
+                                           title="View account transactions (current FY to date)">
+                                            {{ $formatSignedGl((float) ($row['balance'] ?? 0)) }}
+                                        </a>
+                                    @else
+                                        {{ $formatSignedGl((float) ($row['balance'] ?? 0)) }}
+                                    @endif
                                 </td>
                             @endif
                         </tr>

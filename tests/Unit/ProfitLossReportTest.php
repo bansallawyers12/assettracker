@@ -59,6 +59,19 @@ it('defaults profit and loss to hide zero balances unless show_zeros is set', fu
         ->and($view)->toContain('Paid basis');
 });
 
+it('links profit and loss account amounts to account transactions for current and prior periods', function () {
+    $view = file_get_contents(resource_path('views/financial-reports/profit-loss.blade.php'));
+    $cells = file_get_contents(resource_path('views/financial-reports/partials/comparative-amount-cells.blade.php'));
+
+    expect($view)->toContain('data-report-account-amount-link')
+        ->and($view)->toContain('ComparativeFinancialReport::priorYearPeriod')
+        ->and($view)->toContain("'currentUrl' => \$currentAccountUrl")
+        ->and($view)->toContain("'priorUrl' => \$priorAccountUrl")
+        ->and($cells)->toContain("'currentUrl' => null")
+        ->and($cells)->toContain("'priorUrl' => null")
+        ->and($cells)->toContain('data-report-account-amount-link');
+});
+
 it('supports consolidated profit and loss drill-down', function () {
     $service = file_get_contents(app_path('Services/FinancialReportService.php'));
     $controller = file_get_contents(app_path('Http/Controllers/FinancialReportController.php'));

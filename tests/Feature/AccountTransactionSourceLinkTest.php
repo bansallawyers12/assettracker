@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Asset;
 use App\Models\BankAccount;
 use App\Models\BusinessEntity;
 use App\Models\ChartOfAccount;
@@ -7,8 +8,10 @@ use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\FinancialReportService;
 use App\Services\InvoicePostingService;
 use App\Services\ManualJournalEntryService;
+use App\Support\AccountTransactionSourceUrl;
 use Database\Seeders\ChartOfAccountSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -155,6 +158,61 @@ it('links a manual journal line on account transactions to the journal page', fu
         ->assertSee('MAN-SOURCE001', false)
         ->assertSee('data-account-transaction-source-link', false)
         ->assertSee($journalUrl);
+});
+
+it('links a depreciation line to its asset and leaves a line with a deleted source unlinked', function () {
+    config(['security.headers.force_https' => false]);
+    $this->seed(ChartOfAccountSeeder::class);
+    $user = sourceLinkUser();
+    $entity = sourceLinkEntity($user, 'Depreciation Source Pty Ltd');
+    $bank = ChartOfAccount::query()->where('account_code', '1100')->firstOrFail();
+    $equity = ChartOfAccount::query()->where('account_code', '3190')->firstOrFail();
+    $asset = Asset::create([
+        'business_entity_id' => $entity->id,
+        'asset_type' => 'House Owned',
+        'name' => 'Depreciating property',
+        'acquisition_date' => '2025-01-01',
+        'acquisition_cost' => 500000,
+        'current_value' => 500000,
+        'status' => 'Active',
+    ]);
+
+    $postSystemJournal = function (string $reference, int $sourceId) use ($entity, $bank, $equity): void {
+        $entry = app(ManualJournalEntryService::class)->post(
+            $entity,
+            '2026-08-20',
+            'System journal '.$reference,
+            [
+                ['chart_of_account_id' => $bank->id, 'debit' => 40.0, 'credit' => 0.0],
+                ['chart_of_account_id' => $equity->id, 'debit' => 0.0, 'credit' => 40.0],
+            ],
+            $reference
+        );
+        $entry->source_type = Asset::class;
+        $entry->source_id = $sourceId;
+        $entry->save();
+    };
+
+    $postSystemJournal('DEP-LINKED', (int) $asset->id);
+
+    $this->actingAs($user)
+        ->get(sourceLinkAccountTransactionsUrl($entity, '2026-08-01', '2026-08-31', $bank->id))
+        ->assertOk()
+        ->assertSee('DEP-LINKED', false)
+        ->assertSee(route('business-entities.assets.show', [$entity, $asset]).'"', false);
+
+    $postSystemJournal('DEP-ORPHAN', (int) $asset->id + 999);
+
+    $report = app(FinancialReportService::class)->generateAccountTransactions(
+        $entity->id,
+        '2026-08-01',
+        '2026-08-31',
+        [$bank->id]
+    );
+    $orphan = collect($report['accounts'][0]['lines'])->firstWhere('reference', 'DEP-ORPHAN');
+
+    expect($orphan['source_type'])->toBeNull()
+        ->and(AccountTransactionSourceUrl::forLine($orphan, $report))->toBeNull();
 });
 
 it('keeps account transactions csv free of source urls', function () {

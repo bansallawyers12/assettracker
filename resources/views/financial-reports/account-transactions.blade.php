@@ -267,7 +267,7 @@
                                     <td class="px-4 py-2 text-gray-600">
                                         @if($sourceUrl)
                                             <a href="{{ $sourceUrl }}"
-                                               class="text-gray-600 hover:underline print:text-inherit print:no-underline"
+                                               class="hover:underline"
                                                data-account-transaction-source-link>{{ $referenceLabel }}</a>
                                         @else
                                             {{ $referenceLabel }}
@@ -276,7 +276,7 @@
                                     <td class="px-4 py-2 text-gray-700">
                                         @if($sourceUrl)
                                             <a href="{{ $sourceUrl }}"
-                                               class="text-gray-700 hover:underline print:text-inherit print:no-underline"
+                                               class="hover:underline"
                                                data-account-transaction-source-link>{{ $descriptionLabel }}</a>
                                         @else
                                             {{ $descriptionLabel }}

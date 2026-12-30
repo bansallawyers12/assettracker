@@ -48,6 +48,26 @@ it('includes director loan transaction GL on balance sheet manual 2500 balance',
         ->and($source)->toContain('isBankReceivedOperatingIncomeForDirectorLoanReport');
 });
 
+it('links balance sheet account amounts and leaves computed earnings and bank memo rows unlinked', function () {
+    $view = file_get_contents(resource_path('views/financial-reports/balance-sheet.blade.php'));
+
+    expect($view)->toContain('data-report-account-amount-link')
+        ->and($view)->toContain('ComparativeFinancialReport::priorYearAsOf')
+        ->and($view)->toContain("'currentUrl' => \$currentAccountUrl")
+        ->and($view)->toContain("'priorUrl' => \$priorAccountUrl")
+        ->and($view)->toContain('data-bs-director-loan-gl-hint')
+        ->and($view)->toContain('$isComputedEquity')
+        ->and($view)->toContain('Unallocated / reconciliation difference');
+});
+
+it('links cash flow account names and amounts to account transactions', function () {
+    $view = file_get_contents(resource_path('views/financial-reports/cash-flow.blade.php'));
+
+    expect($view)->toContain('$accountTransactionsUrl')
+        ->and($view)->toContain('data-report-account-amount-link')
+        ->and($view)->toContain('financial-reports.account-transactions');
+});
+
 it('explains cash flow is GL-derived and capitalised loan charges are non-cash', function () {
     $view = file_get_contents(resource_path('views/financial-reports/cash-flow.blade.php'));
     $service = file_get_contents(app_path('Services/FinancialReportService.php'));
