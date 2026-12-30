@@ -27,6 +27,30 @@
 
         return route('financial-reports.gst', ReportScopeQuery::build('selected', [(int) $entity->id], $query));
     };
+    $metricReportUrl = function (string $key, $entity) use ($periodStart, $periodEnd, $fyStart, $fyEnd): ?string {
+        $scope = ReportScopeQuery::build('selected', [(int) $entity->id]);
+
+        return match ($key) {
+            'period_sales' => route('financial-reports.profit-loss', array_merge($scope, [
+                'start_date' => $periodStart->toDateString(),
+                'end_date' => $periodEnd->toDateString(),
+            ])),
+            'profit_fy' => route('financial-reports.profit-loss', array_merge($scope, [
+                'start_date' => $fyStart->toDateString(),
+                'end_date' => $fyEnd->toDateString(),
+            ])),
+            'director_loan_asset', 'director_loan_liability', 'director_loan_net', 'balance' => route(
+                'financial-reports.balance-sheet',
+                array_merge($scope, ['as_of_date' => $periodEnd->toDateString()])
+            ),
+            default => null,
+        };
+    };
+    $metricReportTitle = function (string $key): string {
+        return in_array($key, ['period_sales', 'profit_fy'], true)
+            ? 'View profit and loss'
+            : 'View balance sheet';
+    };
 
     $sumMetric = function (string $key) use ($entities, $report): float {
         return (float) $entities->sum(fn ($entity) => (float) ($report['columns'][$entity->id][$key] ?? 0));
@@ -364,6 +388,7 @@
                                                 @php
                                                     $val = $col[$row['key']] ?? null;
                                                     $formatted = $formatValue($val, $row['format']);
+                                                    $reportUrl = $metricReportUrl($row['key'], $entity);
                                                 @endphp
                                                 <div class="mt-2 flex items-baseline justify-between gap-3 {{ ($row['bold'] ?? false) ? 'font-semibold' : '' }}">
                                                     <dd class="text-xs text-gray-600 dark:text-gray-400">{{ $row['label'] }}</dd>
@@ -373,6 +398,11 @@
                                                     ])>
                                                         @if(in_array($row['key'], ['gst_period', 'gst_fy'], true))
                                                             <a href="{{ $gstLineUrl($entity) }}" class="text-blue-600 hover:underline dark:text-blue-400" data-entity-summary-gst-link>{{ $formatted['display'] }}</a>
+                                                        @elseif($reportUrl)
+                                                            <a href="{{ $reportUrl }}"
+                                                               class="text-blue-600 hover:underline dark:text-blue-400"
+                                                               data-entity-summary-report-link
+                                                               title="{{ $metricReportTitle($row['key']) }}">{{ $formatted['display'] }}</a>
                                                         @else
                                                             {{ $formatted['display'] }}
                                                         @endif
@@ -417,11 +447,20 @@
                                                     $col = $report['columns'][$entity->id] ?? [];
                                                     $val = $col[$row['key']] ?? null;
                                                     $formatted = $formatValue($val, $row['format']);
+                                                    $reportUrl = $metricReportUrl($row['key'], $entity);
                                                 @endphp
                                                 <td class="{{ $cellBg($isBold) }} text-right">
                                                     @if(in_array($row['key'], ['gst_period', 'gst_fy'], true))
                                                         <a href="{{ $gstLineUrl($entity) }}"
                                                            data-entity-summary-gst-link
+                                                           @class([
+                                                               'entity-summary-money text-blue-600 hover:underline dark:text-blue-400',
+                                                               'entity-summary-money--negative' => $formatted['negative'],
+                                                           ])>{{ $formatted['display'] }}</a>
+                                                    @elseif($reportUrl)
+                                                        <a href="{{ $reportUrl }}"
+                                                           data-entity-summary-report-link
+                                                           title="{{ $metricReportTitle($row['key']) }}"
                                                            @class([
                                                                'entity-summary-money text-blue-600 hover:underline dark:text-blue-400',
                                                                'entity-summary-money--negative' => $formatted['negative'],

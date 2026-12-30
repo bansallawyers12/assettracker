@@ -8,6 +8,7 @@ use App\Models\InvoicePaymentAllocation;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\GstWorksheetService;
+use App\Support\ReportScopeQuery;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -335,10 +336,44 @@ it('shows the gst worksheet with quarter links, em dashes, and the reports index
         'entity_ids' => [$quarterly->id],
         'fy_from' => '2025-07-01',
         'fy_to' => '2025-07-01',
+        'period_end_date' => '2025-09-30',
     ]));
     $summary->assertOk();
     $summary->assertSee('data-entity-summary-gst-link', false);
     $summary->assertSee('/financial-reports/gst', false);
+
+    $summaryHtml = $summary->getContent();
+    $entityScope = ReportScopeQuery::build('selected', [$quarterly->id]);
+    $periodSalesUrl = route('financial-reports.profit-loss', array_merge($entityScope, [
+        'start_date' => '2025-07-01',
+        'end_date' => '2025-09-30',
+    ]));
+    $fyProfitUrl = route('financial-reports.profit-loss', array_merge($entityScope, [
+        'start_date' => '2025-07-01',
+        'end_date' => '2026-06-30',
+    ]));
+    $balanceSheetUrl = route('financial-reports.balance-sheet', array_merge($entityScope, [
+        'as_of_date' => '2025-09-30',
+    ]));
+
+    $summary->assertSee('data-entity-summary-report-link', false)
+        ->assertSee($periodSalesUrl)
+        ->assertSee($fyProfitUrl)
+        ->assertSee($balanceSheetUrl);
+
+    $this->actingAs($user)->get($periodSalesUrl)->assertOk();
+    $this->actingAs($user)->get($fyProfitUrl)->assertOk();
+    $this->actingAs($user)->get($balanceSheetUrl)->assertOk();
+
+    expect(substr_count($summaryHtml, 'data-entity-summary-report-link'))->toBe(12);
+
+    preg_match_all('/<tr[^>]*>.*?<\/tr>/s', $summaryHtml, $tableRows);
+    foreach (['Total sales (cumulative)', 'Profit %', 'Super paid (FY)'] as $unlinkedLabel) {
+        $unlinkedRow = collect($tableRows[0])->first(fn (string $row) => str_contains($row, $unlinkedLabel));
+        expect($unlinkedRow)->not->toBeNull()
+            ->and($unlinkedRow)->not->toContain('data-entity-summary-report-link')
+            ->and($unlinkedRow)->not->toContain('data-entity-summary-gst-link');
+    }
 
     $annualCsv = $this->actingAs($user)->get(route('financial-reports.gst', array_merge($query, [
         'layout' => 'annual',
