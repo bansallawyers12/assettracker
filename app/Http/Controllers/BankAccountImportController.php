@@ -114,6 +114,7 @@ class BankAccountImportController extends Controller
             'column_mapping.debit' => 'nullable|string|max:255',
             'column_mapping.credit' => 'nullable|string|max:255',
             'column_mapping.reference' => 'nullable|string|max:255',
+            'column_mapping.payee' => 'nullable|string|max:255',
             'column_mapping.balance' => 'nullable|string|max:255',
         ]);
 
@@ -145,6 +146,7 @@ class BankAccountImportController extends Controller
             'debit' => $validated['column_mapping']['debit'] ?? null,
             'credit' => $validated['column_mapping']['credit'] ?? null,
             'reference' => $validated['column_mapping']['reference'] ?? null,
+            'payee' => $validated['column_mapping']['payee'] ?? null,
             'balance' => $validated['column_mapping']['balance'] ?? null,
         ];
 

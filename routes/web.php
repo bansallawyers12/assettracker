@@ -477,6 +477,7 @@ Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
     Route::get('/bank-accounts/rules', [BankReconciliationRuleController::class, 'index'])->name('bank-accounts.rules.index');
     Route::post('/bank-accounts/rules', [BankReconciliationRuleController::class, 'store'])->name('bank-accounts.rules.store');
     Route::put('/bank-accounts/rules/{bankReconciliationRule}', [BankReconciliationRuleController::class, 'update'])->name('bank-accounts.rules.update');
+    Route::post('/bank-accounts/rules/{bankReconciliationRule}/move', [BankReconciliationRuleController::class, 'move'])->name('bank-accounts.rules.move');
     Route::delete('/bank-accounts/rules/{bankReconciliationRule}', [BankReconciliationRuleController::class, 'destroy'])->name('bank-accounts.rules.destroy');
     Route::get('/bank-accounts/workspace', [BankAccountPanelController::class, 'portfolioWorkspace'])->name('bank-accounts.workspace');
     Route::get('/bank-accounts/form/create', [BankAccountPanelController::class, 'portfolioCreateForm'])->name('bank-accounts.form.create');

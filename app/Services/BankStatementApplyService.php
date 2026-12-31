@@ -126,6 +126,8 @@ class BankStatementApplyService
                     ]);
                 }
 
+                $this->persistStatementLineNotes($bankEntry, $match);
+
                 if ($transactionId !== null) {
                     $this->matchExisting(
                         $bankEntry,
@@ -133,6 +135,7 @@ class BankStatementApplyService
                         $businessEntity,
                         $transactionId
                     );
+                    $this->copyStatementNotesToLinkedTransaction($bankEntry);
                     $claimedTransactionIds[$transactionId] = true;
                     $matchedExisting++;
 
@@ -147,6 +150,7 @@ class BankStatementApplyService
                         $invoiceId,
                         $allocations
                     );
+                    $this->copyStatementNotesToLinkedTransaction($bankEntry);
                     $invoicesMatched++;
 
                     continue;
@@ -205,10 +209,7 @@ class BankStatementApplyService
                     ) ?? (string) Str::uuid();
                 }
 
-                $comments = ! empty($match['comments']) ? (string) $match['comments'] : null;
-                if ($comments === null && filled($bankEntry->notes)) {
-                    $comments = (string) $bankEntry->notes;
-                }
+                $comments = filled($bankEntry->notes) ? (string) $bankEntry->notes : null;
 
                 $transaction = Transaction::create([
                     'business_entity_id' => $businessEntity->id,
@@ -233,6 +234,7 @@ class BankStatementApplyService
                 ]);
 
                 $bankEntry->update(['transaction_id' => $transaction->id]);
+                $this->copyStatementNotesToLinkedTransaction($bankEntry);
                 $this->postAfterStatementLinked($transaction);
                 $this->codingMemory->remember($bankAccount, $businessEntity, $bankEntry, $transaction);
                 if (! empty($match['save_as_rule'])) {
@@ -425,6 +427,50 @@ class BankStatementApplyService
             throw ValidationException::withMessages([
                 'matches' => 'Statement line direction does not match the selected transaction.',
             ]);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $match
+     */
+    private function persistStatementLineNotes(BankStatementEntry $bankEntry, array $match): void
+    {
+        $note = isset($match['comments']) ? trim((string) $match['comments']) : '';
+        if ($note !== '') {
+            $bankEntry->notes = $note;
+        }
+
+        if (! empty($match['is_flagged'])) {
+            $bankEntry->discuss_with_accountant = true;
+        }
+
+        if ($bankEntry->isDirty(['notes', 'discuss_with_accountant'])) {
+            $bankEntry->save();
+        }
+    }
+
+    private function copyStatementNotesToLinkedTransaction(BankStatementEntry $bankEntry): void
+    {
+        $bankEntry->refresh();
+        if ($bankEntry->transaction_id === null) {
+            return;
+        }
+
+        $transaction = Transaction::query()->find($bankEntry->transaction_id);
+        if ($transaction === null) {
+            return;
+        }
+
+        $updates = [];
+        if (filled($bankEntry->notes) && blank($transaction->comments)) {
+            $updates['comments'] = (string) $bankEntry->notes;
+        }
+        if ($bankEntry->discuss_with_accountant && ! $transaction->is_flagged) {
+            $updates['is_flagged'] = true;
+        }
+
+        if ($updates !== []) {
+            $transaction->update($updates);
         }
     }
 

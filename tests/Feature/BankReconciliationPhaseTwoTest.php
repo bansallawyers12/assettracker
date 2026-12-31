@@ -298,6 +298,15 @@ it('matches a bank rule when the statement description has extra spaces', functi
 
     expect($rule->matchesDescription('Direct debit  south   east  water 1234'))->toBeTrue()
         ->and($rule->matchesDescription('YARRA VALLEY WATER'))->toBeFalse();
+
+    $entry = new BankStatementEntry([
+        'amount' => -84.20,
+        'description' => 'Direct debit  south   east  water 1234',
+    ]);
+    $rule->direction = BankReconciliationRule::DIRECTION_ANY;
+    $rule->match_mode = BankReconciliationRule::MATCH_ALL;
+
+    expect($rule->matchesEntry($entry))->toBeTrue();
 });
 
 it('rejects a bank rule for an account the entity cannot use', function () {

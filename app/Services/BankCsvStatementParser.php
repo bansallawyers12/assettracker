@@ -48,6 +48,11 @@ class BankCsvStatementParser
     ];
 
     /** @var list<string> */
+    private const PAYEE_COLUMNS = [
+        'payee', 'payer', 'payee name', 'payer name',
+    ];
+
+    /** @var list<string> */
     private const BALANCE_COLUMNS = [
         'balance', 'running balance', 'account balance', 'available balance', 'closing balance',
     ];
@@ -82,7 +87,7 @@ class BankCsvStatementParser
     private const SUPPORTED_EXTENSIONS = ['csv', 'txt', 'xlsx'];
 
     /** @var list<string> */
-    public const MAPPING_FIELDS = ['date', 'description', 'amount', 'debit', 'credit', 'reference', 'balance'];
+    public const MAPPING_FIELDS = ['date', 'description', 'amount', 'debit', 'credit', 'payee', 'reference', 'balance'];
 
     public function __construct(
         private BankStatementXlsxReader $xlsxReader = new BankStatementXlsxReader
@@ -216,8 +221,13 @@ class BankCsvStatementParser
             'debit' => $this->findColumn($headers, self::DEBIT_COLUMNS),
             'credit' => $this->findColumn($headers, self::CREDIT_COLUMNS),
             'reference' => $this->findColumn($headers, self::REFERENCE_COLUMNS),
+            'payee' => $this->findColumn($headers, self::PAYEE_COLUMNS),
             'balance' => $this->findColumn($headers, self::BALANCE_COLUMNS),
         ];
+
+        if ($byName['description'] !== null && $byName['payee'] === $byName['description']) {
+            $byName['payee'] = null;
+        }
 
         $sample = array_slice($rows, 0, 25);
         $scores = [];
@@ -265,7 +275,7 @@ class BankCsvStatementParser
     {
         $headerSet = array_fill_keys($headers, true);
 
-        foreach (['date', 'description', 'amount', 'debit', 'credit', 'reference', 'balance'] as $field) {
+        foreach (['date', 'description', 'amount', 'debit', 'credit', 'payee', 'reference', 'balance'] as $field) {
             $column = $mapping[$field] ?? null;
             if ($column === null || $column === '') {
                 continue;
@@ -469,6 +479,7 @@ class BankCsvStatementParser
         $creditCol = $mapping['credit'] ?? null;
         $amountCol = $mapping['amount'] ?? null;
         $refCol = $mapping['reference'] ?? null;
+        $payeeCol = $mapping['payee'] ?? null;
         $balanceCol = $mapping['balance'] ?? null;
         $categoryCol = $this->findColumn($headers, self::CATEGORY_COLUMNS);
         $subcategoryCol = $this->findColumn($headers, self::SUBCATEGORY_COLUMNS);
@@ -493,6 +504,11 @@ class BankCsvStatementParser
                 $reference = null;
             }
 
+            $payee = $payeeCol !== null ? trim((string) ($row[$payeeCol] ?? '')) : null;
+            if ($payee === null || $payee === '' || in_array(strtolower($payee), ['nan', 'none'], true)) {
+                $payee = null;
+            }
+
             $amount = $this->resolveAmount(
                 $row,
                 $headers,
@@ -504,6 +520,7 @@ class BankCsvStatementParser
                     $descCol,
                     $originalDescCol,
                     $refCol,
+                    $payeeCol,
                     $balanceCol,
                     $categoryCol,
                     $subcategoryCol,
@@ -552,6 +569,7 @@ class BankCsvStatementParser
                 'description' => $description !== '' ? $description : 'Transaction',
                 'transaction_type' => $amount >= 0 ? 'credit' : 'debit',
                 'reference' => $reference,
+                'payee' => $payee,
                 'meta' => $meta,
             ];
         }

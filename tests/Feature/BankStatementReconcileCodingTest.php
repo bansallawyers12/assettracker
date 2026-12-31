@@ -113,6 +113,44 @@ it('saves a note on an unmatched statement line and keeps it after accept', func
         ->and($entry->fresh()->notes)->toBe('Ask accountant about this bill');
 });
 
+it('keeps a typed note on the statement line when the line is accepted', function () {
+    $this->seed(ChartOfAccountSeeder::class);
+
+    $user = User::factory()->create();
+    $entity = codingEntity($user);
+    $account = codingAccount($entity, $user);
+    $water = ChartOfAccount::query()->where('account_code', '5100')->firstOrFail();
+
+    $entry = BankStatementEntry::create([
+        'bank_account_id' => $account->id,
+        'date' => '2026-08-09',
+        'amount' => -84.20,
+        'description' => 'SOUTH EAST WATER',
+        'transaction_type' => 'debit',
+    ]);
+
+    $this->actingAs($user)
+        ->postJson(route('bank-accounts.import.apply', $account), [
+            'business_entity_id' => $entity->id,
+            'matches' => [[
+                'bank_entry_id' => $entry->id,
+                'action' => 'create_transaction',
+                'chart_account_id' => $water->id,
+                'comments' => 'Check the meter reading',
+                'is_flagged' => true,
+            ]],
+        ])
+        ->assertOk();
+
+    $entry->refresh();
+    $transaction = Transaction::query()->findOrFail($entry->transaction_id);
+
+    expect($entry->notes)->toBe('Check the meter reading')
+        ->and($entry->discuss_with_accountant)->toBeTrue()
+        ->and($transaction->comments)->toBe('Check the meter reading')
+        ->and($transaction->is_flagged)->toBeTrue();
+});
+
 it('recodes account and gst on a reconciled line without unmatching', function () {
     $this->seed(ChartOfAccountSeeder::class);
 

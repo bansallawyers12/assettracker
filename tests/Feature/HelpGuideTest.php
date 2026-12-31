@@ -106,6 +106,33 @@ it('covers draft bills and aged payables in the guide', function () {
         ->assertSee('unpaid approved bills');
 });
 
+it('covers the current reconcile tools in the bank help', function () {
+    $viewer = User::factory()->viewer()->create();
+
+    $this->actingAs($viewer)
+        ->get(route('help.panel', ['route' => 'bank-accounts.unmatched-lines.page']))
+        ->assertOk()
+        ->assertSee('data-help-current="bank-reconciliation"', false)
+        ->assertSee('Apply to selected')
+        ->assertSee('Save coding')
+        ->assertSee('Discuss with accountant')
+        ->assertSee('Paired with Loan repayment')
+        ->assertSee('Payee, Reference and Balance are optional')
+        ->assertDontSee('href="#cash-coding"', false);
+});
+
+it('covers amount order and transfer rules in the bank rules help', function () {
+    $viewer = User::factory()->viewer()->create();
+
+    $this->actingAs($viewer)
+        ->get(route('help.panel', ['route' => 'bank-accounts.rules.index']))
+        ->assertOk()
+        ->assertSee('data-help-current="bank-rules"', false)
+        ->assertSee('Amount equals')
+        ->assertSee('The first matching rule in the list wins')
+        ->assertSee('Add a transfer rule');
+});
+
 it('hides the shortcut to the page the user is already on', function () {
     $this->actingAs(User::factory()->create());
 
@@ -152,6 +179,8 @@ it('keeps every link and page mapping in the guide valid', function () {
             $resolves = $scheme === 'help' ? $topics->has($target) : $guide->routeUrl($target) !== null;
             expect($resolves)->toBeTrue("{$topic['slug']}: broken link {$scheme}:{$target}");
         }
+
+        expect($topic['body'])->not->toContain('](#', "{$topic['slug']}: in-page hash links do not resolve in the help panel");
     }
 });
 

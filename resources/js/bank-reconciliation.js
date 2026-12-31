@@ -232,7 +232,7 @@ function bindStatementLineNotes(panel, importPanel, signal) {
         }
     };
 
-    importPanel.addEventListener('change', (event) => {
+    const saveNoteFromEvent = (event) => {
         const field = event.target.closest('[data-bank-import-note], [data-bank-import-discuss]');
         if (!field || !importPanel.contains(field)) {
             return;
@@ -241,7 +241,10 @@ function bindStatementLineNotes(panel, importPanel, signal) {
         if (entryEl) {
             saveNote(entryEl);
         }
-    }, { signal });
+    };
+
+    importPanel.addEventListener('change', saveNoteFromEvent, { signal });
+    importPanel.addEventListener('focusout', saveNoteFromEvent, { signal });
 }
 
 function unmatchedEntryIsVisible(entryEl) {
@@ -281,7 +284,7 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
     let importPreviewRows = [];
     let selectedSourceColumn = null;
 
-    const MAPPING_FIELDS = ['date', 'description', 'amount', 'debit', 'credit', 'reference', 'balance'];
+    const MAPPING_FIELDS = ['date', 'description', 'amount', 'debit', 'credit', 'payee', 'reference', 'balance'];
     const PRIMARY_FIELDS = ['date', 'description', 'amount'];
     const FIELD_LABELS = {
         date: 'Date',
@@ -289,6 +292,7 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
         amount: 'Amount',
         debit: 'Debit',
         credit: 'Credit',
+        payee: 'Payee',
         reference: 'Reference',
         balance: 'Balance',
     };
@@ -1536,6 +1540,8 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
                     transaction_type: null,
                     chart_account_id: null,
                     asset_id: null,
+                    is_flagged: Boolean(isFlaggedCheckbox?.checked) || discuss,
+                    comments: commentsInput?.value?.trim() || noteValue || null,
                 };
                 if (allocations.length) {
                     payload.allocations = allocations;
@@ -1553,6 +1559,8 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
                     transaction_type: null,
                     chart_account_id: null,
                     asset_id: null,
+                    is_flagged: Boolean(isFlaggedCheckbox?.checked) || discuss,
+                    comments: commentsInput?.value?.trim() || noteValue || null,
                 });
                 return;
             }
@@ -1772,7 +1780,7 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
             }
         });
 
-        ['debit', 'credit', 'reference', 'balance'].forEach((field) => {
+        ['debit', 'credit', 'payee', 'reference', 'balance'].forEach((field) => {
             const header = mapping[field];
             if (header && !used.has(header)) {
                 columns.push({ role: field, header, label: FIELD_LABELS[field] });
@@ -1985,6 +1993,7 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
             amount: 'Amount',
             debit: 'Debit',
             credit: 'Credit',
+            payee: 'Payee',
             reference: 'Reference',
             balance: 'Balance',
         })[field] || field;

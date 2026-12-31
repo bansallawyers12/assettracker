@@ -39,7 +39,9 @@ Select **Add allocation line** for each part of the payment. Check that **Net to
 
 Open **Accounting → Transactions** and select **Edit**. The list starts on the current financial year, so select **Show all dates** to find older entries.
 
-If the transaction is matched to a bank statement line, its date, amount and bank account are locked. You can still change the chart account, GST, vendor and attachments. To change a locked field, use **Unmatch**.
+If the transaction is matched to a bank statement line, its date, amount and bank account are locked. You can still change the chart account, GST, vendor and attachments. GST on a matched line can be **No GST**, **Inclusive**, or **Manual**. To change a locked field, use **Unmatch**.
+
+On the bank account **Transactions** list, a reconciled line can also be recoded in place: change **Account / GST** and select **Save coding**. That keeps the bank match. Invoice payments keep the invoice GST.
 
 ## When to use something else
 

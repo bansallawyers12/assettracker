@@ -19,6 +19,8 @@
     $suggestedAllocationCount = count($suggestedAllocations);
     $typeLabel = $suggestedType ? ($allTypes[$suggestedType] ?? $suggestedType) : null;
     $balanceAfter = is_array($entry->meta) ? ($entry->meta['balance_after'] ?? null) : null;
+    $entryPayee = is_array($entry->meta) ? trim((string) ($entry->meta['payee'] ?? '')) : '';
+    $entryReference = is_array($entry->meta) ? trim((string) ($entry->meta['reference'] ?? '')) : '';
     $hasSuggestion = in_array($confidence, ['high', 'medium'], true) && $action !== 'none';
     $suggestedAllocationIds = collect($suggestedAllocations)
         ->pluck('invoice_id')
@@ -31,6 +33,8 @@
     $suggestedAlternates = is_array($suggestion['alternates'] ?? null) ? $suggestion['alternates'] : [];
     $entrySearchText = strtolower(implode(' ', array_filter([
         $entry->description,
+        $entryPayee,
+        $entryReference,
         $entry->date?->format('d/m/Y'),
         $entry->date?->format('Y-m-d'),
         (string) $entry->amount,
@@ -63,6 +67,12 @@
                     <div class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{{ $entry->description ?: '—' }}</div>
                     <div class="text-xs text-gray-500 dark:text-gray-400">
                         {{ $entry->date?->format('d/m/Y') ?? '—' }}
+                        @if($entryPayee !== '')
+                            · Payee {{ $entryPayee }}
+                        @endif
+                        @if($entryReference !== '')
+                            · Ref {{ $entryReference }}
+                        @endif
                         @if($balanceAfter !== null)
                             · Bal ${{ number_format((float) $balanceAfter, 2) }}
                         @endif

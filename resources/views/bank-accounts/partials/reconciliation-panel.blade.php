@@ -252,6 +252,7 @@
                         'amount' => ['label' => 'Amount', 'help' => 'Or use Debit/Credit below', 'required' => true],
                         'debit' => ['label' => 'Debit', 'help' => 'Optional', 'required' => false],
                         'credit' => ['label' => 'Credit', 'help' => 'Optional', 'required' => false],
+                        'payee' => ['label' => 'Payee', 'help' => 'Optional', 'required' => false],
                         'reference' => ['label' => 'Reference', 'help' => 'Optional', 'required' => false],
                         'balance' => ['label' => 'Balance', 'help' => 'Optional', 'required' => false],
                     ];

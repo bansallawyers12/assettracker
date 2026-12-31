@@ -121,6 +121,12 @@ class BankStatementParseService
             ]);
         }
 
+        if (! empty($entryData['payee'])) {
+            $meta = array_merge($meta ?? [], [
+                'payee' => (string) $entryData['payee'],
+            ]);
+        }
+
         return $meta;
     }
 

@@ -27,15 +27,17 @@ class BankStatementCodingMemory
     ): ?array {
         $rule = $this->matchingRule($entry, $bankAccount, $businessEntityId);
         if ($rule !== null) {
-            $suggestion = $this->createSuggestionFromCoding(
-                $bankAccount,
-                $entry,
-                $rule->transaction_type,
-                $rule->chart_account_id ? (int) $rule->chart_account_id : null,
-                $rule->asset_id ? (int) $rule->asset_id : $defaultAssetId,
-                'high',
-                'Bank rule: '.$rule->name
-            );
+            $suggestion = $rule->isTransfer()
+                ? $this->transferSuggestionFromRule($rule, $bankAccount, $entry, $defaultAssetId)
+                : $this->createSuggestionFromCoding(
+                    $bankAccount,
+                    $entry,
+                    $rule->transaction_type,
+                    $rule->chart_account_id ? (int) $rule->chart_account_id : null,
+                    $rule->asset_id ? (int) $rule->asset_id : $defaultAssetId,
+                    'high',
+                    'Bank rule: '.$rule->name
+                );
             if ($suggestion !== null) {
                 return $suggestion;
             }
@@ -103,20 +105,50 @@ class BankStatementCodingMemory
             return;
         }
 
-        BankReconciliationRule::query()->updateOrCreate(
-            [
-                'business_entity_id' => $businessEntity->id,
-                'bank_account_id' => $bankAccount->id,
-                'match_text' => $matchText,
-            ],
-            [
-                'name' => $matchText,
-                'transaction_type' => $transaction->transaction_type,
-                'chart_account_id' => $transaction->chart_of_account_id,
-                'asset_id' => $transaction->asset_id,
-                'is_active' => true,
-            ]
-        );
+        $direction = (float) $entry->amount < 0
+            ? BankReconciliationRule::DIRECTION_OUT
+            : ((float) $entry->amount > 0 ? BankReconciliationRule::DIRECTION_IN : BankReconciliationRule::DIRECTION_ANY);
+
+        $existing = BankReconciliationRule::query()
+            ->where('business_entity_id', $businessEntity->id)
+            ->where('bank_account_id', $bankAccount->id)
+            ->where('match_text', $matchText)
+            ->first();
+
+        $payload = [
+            'name' => $matchText,
+            'rule_type' => Transaction::isInternalTransfer((string) $transaction->transaction_type)
+                || $transaction->transaction_type === 'loan_repayments'
+                ? BankReconciliationRule::TYPE_TRANSFER
+                : BankReconciliationRule::TYPE_CODING,
+            'direction' => $direction,
+            'transaction_type' => $transaction->transaction_type,
+            'chart_account_id' => $transaction->chart_of_account_id,
+            'asset_id' => $transaction->asset_id,
+            'counterpart_bank_account_id' => $transaction->counterpart_bank_account_id,
+            'is_active' => true,
+        ];
+
+        if ($existing !== null) {
+            $existing->update($payload);
+
+            return;
+        }
+
+        BankReconciliationRule::query()->create(array_merge($payload, [
+            'business_entity_id' => $businessEntity->id,
+            'bank_account_id' => $bankAccount->id,
+            'match_text' => $matchText,
+            'match_mode' => BankReconciliationRule::MATCH_ALL,
+            'sort_order' => $this->nextSortOrder((int) $businessEntity->id),
+        ]));
+    }
+
+    public function nextSortOrder(int $businessEntityId): int
+    {
+        return ((int) BankReconciliationRule::query()
+            ->where('business_entity_id', $businessEntityId)
+            ->max('sort_order')) + 1;
     }
 
     private function matchingRule(
@@ -131,14 +163,56 @@ class BankStatementCodingMemory
                 $query->whereNull('bank_account_id')
                     ->orWhere('bank_account_id', $bankAccount->id);
             })
-            ->orderByRaw('bank_account_id is null')
-            ->orderByRaw('length(match_text) desc')
+            ->orderBy('sort_order')
             ->orderBy('id')
             ->get();
 
         return $rules->first(
-            fn (BankReconciliationRule $rule): bool => $rule->matchesDescription($entry->description)
+            fn (BankReconciliationRule $rule): bool => $rule->matchesEntry($entry)
         );
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function transferSuggestionFromRule(
+        BankReconciliationRule $rule,
+        BankAccount $bankAccount,
+        BankStatementEntry $entry,
+        ?int $defaultAssetId
+    ): ?array {
+        $counterpartId = $rule->counterpart_bank_account_id ? (int) $rule->counterpart_bank_account_id : null;
+        if ($counterpartId === null || $counterpartId === (int) $bankAccount->id) {
+            return null;
+        }
+
+        $resolvedType = $bankAccount->isLoanLedgerAccount()
+            ? 'loan_repayments'
+            : Transaction::TYPE_INTERNAL_TRANSFER;
+
+        if (! Transaction::isAllowedOnBankAccount($bankAccount, $resolvedType)) {
+            return null;
+        }
+
+        if ($bankAccount->account_purpose === BankAccount::PURPOSE_OFFSET
+            && in_array($resolvedType, LoanOffsetTransactionGuard::LOAN_ECONOMIC_TYPES, true)) {
+            $resolvedType = Transaction::TYPE_INTERNAL_TRANSFER;
+        }
+
+        return [
+            'action' => 'create_transaction',
+            'confidence' => 'high',
+            'reason' => 'Bank rule: '.$rule->name,
+            'transaction_id' => null,
+            'transaction_type' => $resolvedType,
+            'chart_account_id' => null,
+            'asset_id' => $rule->asset_id ? (int) $rule->asset_id : $defaultAssetId,
+            'invoice_id' => null,
+            'invoice_number' => null,
+            'allocations' => [],
+            'alternates' => [],
+            'counterpart_bank_account_id' => $counterpartId,
+        ];
     }
 
     /**
@@ -191,6 +265,7 @@ class BankStatementCodingMemory
                 'invoice_number' => null,
                 'allocations' => [],
                 'alternates' => [],
+                'counterpart_bank_account_id' => null,
             ];
         }
 
@@ -206,6 +281,7 @@ class BankStatementCodingMemory
             'invoice_number' => null,
             'allocations' => [],
             'alternates' => [],
+            'counterpart_bank_account_id' => null,
         ];
     }
 
