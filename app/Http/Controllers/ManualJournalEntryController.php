@@ -11,6 +11,7 @@ use App\Models\TrackingSubCategory;
 use App\Services\ManualJournalEntryService;
 use App\Support\FinancialYear;
 use App\Support\ManualJournalRegister;
+use App\Support\WorkingEntityScope;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -76,6 +77,8 @@ class ManualJournalEntryController extends Controller
     public function showHub(JournalEntry $journalEntry, Request $request): View|RedirectResponse
     {
         $this->authorize('viewAny', BusinessEntity::class);
+
+        $this->scopeToJournalEntityWhenScopeMissing($request, $journalEntry);
 
         $entityIds = $this->resolveReportEntityIds($request);
         if ($entityIds === null) {
@@ -243,6 +246,8 @@ class ManualJournalEntryController extends Controller
     {
         $this->authorize('viewAny', BusinessEntity::class);
 
+        $this->scopeToJournalEntityWhenScopeMissing($request, $journalEntry);
+
         $entityIds = $this->requireReportEntityIds($request);
         if ($entityIds instanceof RedirectResponse) {
             return $entityIds;
@@ -276,6 +281,8 @@ class ManualJournalEntryController extends Controller
 
     public function updateHub(JournalEntry $journalEntry, Request $request): RedirectResponse
     {
+        $this->scopeToJournalEntityWhenScopeMissing($request, $journalEntry);
+
         $entityIds = $this->requireReportEntityIds($request);
         if ($entityIds instanceof RedirectResponse) {
             return $entityIds;
@@ -297,6 +304,8 @@ class ManualJournalEntryController extends Controller
 
     public function reverseHub(JournalEntry $journalEntry, Request $request): RedirectResponse
     {
+        $this->scopeToJournalEntityWhenScopeMissing($request, $journalEntry);
+
         $entityIds = $this->requireReportEntityIds($request);
         if ($entityIds instanceof RedirectResponse) {
             return $entityIds;
@@ -318,6 +327,8 @@ class ManualJournalEntryController extends Controller
 
     public function voidHub(JournalEntry $journalEntry, Request $request): RedirectResponse
     {
+        $this->scopeToJournalEntityWhenScopeMissing($request, $journalEntry);
+
         $entityIds = $this->requireReportEntityIds($request);
         if ($entityIds instanceof RedirectResponse) {
             return $entityIds;
@@ -666,6 +677,23 @@ class ManualJournalEntryController extends Controller
         }
 
         return $entry;
+    }
+
+    /**
+     * A journal opened by its own link belongs to one entity. When the link carries no
+     * report scope, use that entity, so the header choice cannot hide the journal.
+     */
+    private function scopeToJournalEntityWhenScopeMissing(Request $request, JournalEntry $journalEntry): void
+    {
+        if ($this->reportScopeIsInRequest($request)) {
+            return;
+        }
+
+        if (app(WorkingEntityScope::class)->selectedId() === null) {
+            return;
+        }
+
+        $this->applyImplicitReportScope($request, [(int) $journalEntry->business_entity_id]);
     }
 
     /**

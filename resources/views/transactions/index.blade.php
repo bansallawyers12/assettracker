@@ -5,9 +5,15 @@
                 <h2 class="text-2xl font-bold text-gray-900 dark:text-white">
                     All Transactions
                 </h2>
-                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400" data-global-transactions-scope-hint>
-                    Portfolio-wide income and expenses. Open a row for the full details.
-                </p>
+                @if (! empty($workingEntityName))
+                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400" data-global-transactions-scope-hint data-working-entity-hint="{{ $workingEntityId }}">
+                        Income and expenses for {{ $workingEntityName }}. Open a row for the full details.
+                    </p>
+                @else
+                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400" data-global-transactions-scope-hint>
+                        Portfolio-wide income and expenses. Open a row for the full details.
+                    </p>
+                @endif
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 <a href="{{ route('dashboard', array_filter([
@@ -238,7 +244,13 @@
                         @empty
                             <tr>
                                 <td colspan="{{ $tableColspan }}" class="px-4 py-10 text-center text-gray-500 dark:text-gray-400">
-                                    {{ $listIsFiltered ? 'No transactions match these filters.' : 'No transactions found.' }}
+                                    @if ($listIsFiltered)
+                                        No transactions match these filters.
+                                    @elseif (! empty($workingEntityName))
+                                        No transactions found for {{ $workingEntityName }}.
+                                    @else
+                                        No transactions found.
+                                    @endif
                                 </td>
                             </tr>
                         @endforelse

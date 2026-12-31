@@ -48,6 +48,10 @@
                     <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                         {{ $businessEntity->legal_name }}
                     </p>
+                @elseif (! empty($workingEntityName))
+                    <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400" data-working-entity-hint="{{ $entityIdFilter }}">
+                        {{ $workingEntityName }}
+                    </p>
                 @else
                     <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Portfolio</p>
                 @endisset
@@ -349,8 +353,13 @@
                                         <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800">
                                             <x-lucide-file-text class="h-6 w-6 text-gray-400" aria-hidden="true" />
                                         </div>
-                                        <p class="text-sm font-semibold text-gray-900 dark:text-white">No Invoices Found</p>
-                                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Try clearing filters{{ isset($businessEntity) ? ' or create a new invoice' : '' }}.</p>
+                                        @if (! isset($businessEntity) && ! empty($workingEntityName) && ! $hasFilters)
+                                            <p class="text-sm font-semibold text-gray-900 dark:text-white">No invoices for {{ $workingEntityName }}</p>
+                                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Choose All entities in the top bar to see every entity's invoices.</p>
+                                        @else
+                                            <p class="text-sm font-semibold text-gray-900 dark:text-white">No Invoices Found</p>
+                                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Try clearing filters{{ isset($businessEntity) ? ' or create a new invoice' : '' }}.</p>
+                                        @endif
                                         @isset($businessEntity)
                                             @unless ($businessEntity->isClosed() || $businessEntity->isInactive() || $businessEntity->isTenancyContactOnly())
                                                 <a href="{{ route('business-entities.invoices.create', $businessEntity) }}" class="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-500">

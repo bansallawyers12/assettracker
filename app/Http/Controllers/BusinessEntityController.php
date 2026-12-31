@@ -4084,6 +4084,8 @@ class BusinessEntityController extends Controller
             'allDates' => $allDates,
             'listReturnQuery' => $listReturnQuery,
             'showAllDatesQuery' => $showAllDatesQuery,
+            'workingEntityId' => $filters['entity_id'],
+            'workingEntityName' => $filters['entity_id'] ? $workingEntity->selectedEntity()?->legal_name : null,
         ]);
     }
 

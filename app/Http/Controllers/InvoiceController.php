@@ -142,9 +142,11 @@ class InvoiceController extends Controller
         $invoices = $query->paginate(30)->withQueryString();
         $filterAssets = collect();
         $filterEntities = collect();
+        $workingEntityName = $filters['entity_id'] ? $workingEntity->selectedEntity()?->legal_name : null;
 
         return view('invoices.index', compact(
             'invoices',
+            'workingEntityName',
             'tableSort',
             'statusFilter',
             'receivableOnly',

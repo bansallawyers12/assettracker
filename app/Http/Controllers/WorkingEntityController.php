@@ -28,6 +28,8 @@ class WorkingEntityController extends Controller
             return back()->with('error', 'That entity is not available.');
         }
 
+        $request->session()->forget(FinancialReportController::REPORT_ENTITY_SCOPE_SESSION_KEY);
+
         return redirect()->to($this->returnUrlWithoutPageEntityFilter());
     }
 

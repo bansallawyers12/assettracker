@@ -11,6 +11,8 @@ trait ResolvesReportEntityScope
 {
     public const REPORT_ENTITY_SCOPE_SESSION_KEY = 'reports.entity_scope';
 
+    public const IMPLICIT_REPORT_SCOPE_ATTRIBUTE = 'report_scope_is_implicit';
+
     /**
      * @return array<int>|null null = invalid “selected” with no entities
      */
@@ -68,6 +70,10 @@ trait ResolvesReportEntityScope
      */
     protected function rememberReportEntityScope(Request $request, array $resolvedEntityIds): void
     {
+        if ($request->attributes->get(self::IMPLICIT_REPORT_SCOPE_ATTRIBUTE) === true) {
+            return;
+        }
+
         $request->session()->put(
             self::REPORT_ENTITY_SCOPE_SESSION_KEY,
             ReportEntityScopeResolver::formState($request->input('scope'), $resolvedEntityIds)
@@ -102,10 +108,30 @@ trait ResolvesReportEntityScope
         $formState = ReportEntityScopeResolver::formState($scope, $resolved);
 
         if ($resolved !== []) {
-            $request->session()->put(self::REPORT_ENTITY_SCOPE_SESSION_KEY, $formState);
+            $this->rememberReportEntityScope($request, $resolved);
         }
 
         return $formState;
+    }
+
+    /**
+     * Scope this request to the given entities without saving it as the user's report choice.
+     * Only an entity picked on a report itself is remembered for the Reports page.
+     *
+     * @param  array<int>  $entityIds
+     */
+    protected function applyImplicitReportScope(Request $request, array $entityIds): void
+    {
+        $request->merge([
+            'scope' => 'selected',
+            'entity_ids' => array_values($entityIds),
+        ]);
+        $request->attributes->set(self::IMPLICIT_REPORT_SCOPE_ATTRIBUTE, true);
+    }
+
+    protected function reportScopeIsInRequest(Request $request): bool
+    {
+        return $request->exists('scope') || $request->exists('entity_ids');
     }
 
     /**
@@ -114,19 +140,16 @@ trait ResolvesReportEntityScope
      */
     protected function applyWorkingEntityWhenReportScopeMissing(Request $request): void
     {
-        if ($request->exists('scope') || $request->exists('entity_ids')) {
+        if ($this->reportScopeIsInRequest($request)) {
             return;
         }
 
         $entityId = app(WorkingEntityScope::class)->selectedId();
 
-        if ($entityId === null) {
+        if ($entityId === null || ! in_array($entityId, $this->allowedReportEntityIds($request), true)) {
             return;
         }
 
-        $request->merge([
-            'scope' => 'selected',
-            'entity_ids' => [$entityId],
-        ]);
+        $this->applyImplicitReportScope($request, [$entityId]);
     }
 }
