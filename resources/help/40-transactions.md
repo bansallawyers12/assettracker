@@ -9,6 +9,8 @@ link: dashboard?open_add_transaction=1
 link_label: Add a transaction
 ---
 
+The transactions list follows the entity chosen in the top bar. Choose **All entities** to see every transaction again.
+
 ## Add a transaction
 
 1. Select **Add Transaction** on the dashboard, or **Add transaction** under **Accounting → Transactions**.

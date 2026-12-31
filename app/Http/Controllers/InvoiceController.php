@@ -26,6 +26,7 @@ use App\Support\DocumentUploadValidation;
 use App\Support\InvoiceEmailMessage;
 use App\Support\InvoicePaymentDetails;
 use App\Support\TableSort;
+use App\Support\WorkingEntityScope;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
@@ -46,7 +47,7 @@ class InvoiceController extends Controller
         private DocumentUploadService $documentUploadService,
     ) {}
 
-    public function index(Request $request, ?BusinessEntity $businessEntity = null)
+    public function index(Request $request, WorkingEntityScope $workingEntity, ?BusinessEntity $businessEntity = null)
     {
         $tableSort = TableSort::resolve(
             $request,
@@ -56,6 +57,10 @@ class InvoiceController extends Controller
         );
 
         $filters = $this->invoiceListFiltersFromRequest($request);
+
+        if (! $businessEntity) {
+            $filters['entity_id'] = $workingEntity->idFromRequest($request, 'entity_id');
+        }
         $statusFilter = $filters['status'];
         $receivableOnly = $filters['receivable'];
         $overdueOnly = $filters['overdue'];
@@ -108,6 +113,11 @@ class InvoiceController extends Controller
 
         $operationalEntityIds = BusinessEntity::query()->operationalEntities()->pluck('id');
         $baseQuery = Invoice::query()->whereIn('business_entity_id', $operationalEntityIds);
+
+        if ($filters['entity_id']) {
+            $baseQuery->where('business_entity_id', $filters['entity_id']);
+        }
+
         $arSummary = Invoice::unpaidPostedSummary($baseQuery);
 
         $query = (clone $baseQuery)->with(['asset', 'businessEntity', 'lease', 'attachmentDocuments']);

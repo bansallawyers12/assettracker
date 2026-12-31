@@ -33,12 +33,12 @@
             <p class="mt-2 text-2xl font-bold tabular-nums text-gray-900 dark:text-white">{{ $money($kpis['cash']) }}</p>
             <p class="mt-1 text-xs text-gray-500">Across operating, rent, and offset accounts</p>
         </a>
-        <a href="{{ route('invoices.index') }}" class="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-700 dark:bg-gray-800">
+        <a href="{{ route('invoices.index', array_filter(['entity_id' => $selectedEntityId])) }}" class="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-700 dark:bg-gray-800">
             <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Invoices owed</p>
             <p class="mt-2 text-2xl font-bold tabular-nums text-gray-900 dark:text-white">{{ $money($kpis['invoices_owed']) }}</p>
             <p class="mt-1 text-xs text-red-600">{{ $money($kpis['invoices_overdue']) }} overdue</p>
         </a>
-        <a href="{{ route('bills-tasks.index', ['tab' => 'unpaid']) }}" class="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-700 dark:bg-gray-800">
+        <a href="{{ route('bills-tasks.index', array_filter(['tab' => 'unpaid', 'entity_id' => $selectedEntityId])) }}" class="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-700 dark:bg-gray-800">
             <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Bills to pay</p>
             <p class="mt-2 text-2xl font-bold tabular-nums text-gray-900 dark:text-white">{{ $money($kpis['bills_to_pay']) }}</p>
             <p class="mt-1 text-xs text-red-600">{{ $money($kpis['bills_overdue']) }} overdue</p>
@@ -182,7 +182,7 @@
                     <h2 class="text-base font-bold text-gray-900 dark:text-white">Invoices owed to you</h2>
                     <p class="mt-0.5 text-xs text-gray-500">{{ $money($invoices['owed']) }} outstanding</p>
                 </div>
-                <a href="{{ route('invoices.index') }}" class="text-xs font-semibold text-indigo-600 hover:underline">View invoices</a>
+                <a href="{{ route('invoices.index', array_filter(['entity_id' => $selectedEntityId])) }}" class="text-xs font-semibold text-indigo-600 hover:underline">View invoices</a>
             </div>
             <div class="mt-4 flex h-3 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700">
                 <div class="bg-amber-400" style="width: {{ ($invoices['due'] / $invoiceTotal) * 100 }}%"></div>

@@ -3,11 +3,12 @@
 namespace App\Support;
 
 use App\Models\BusinessEntity;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
 /**
  * Remembers the entity chosen in the header switcher.
- * Phase 1 stores the choice only; pages still show their own filters.
+ * Dashboard, invoices, and transactions follow this choice.
  */
 final class WorkingEntityScope
 {
@@ -69,6 +70,37 @@ final class WorkingEntityScope
         session([self::SESSION_KEY => $entityId]);
 
         return true;
+    }
+
+    /**
+     * Use an explicit page filter when present, otherwise the remembered header choice.
+     * Choosing All entities or one entity on the page also updates the header.
+     */
+    public function idFromRequest(Request $request, string $key): ?int
+    {
+        if (! $request->exists($key)) {
+            return $this->selectedId();
+        }
+
+        $raw = $request->input($key);
+
+        if ($raw === null || $raw === '') {
+            $this->forget();
+
+            return null;
+        }
+
+        if (! is_numeric($raw) || (int) $raw < 1) {
+            return $this->selectedId();
+        }
+
+        $entityId = (int) $raw;
+
+        if (! $this->remember($entityId)) {
+            return $this->selectedId();
+        }
+
+        return $entityId;
     }
 
     public function forget(): void

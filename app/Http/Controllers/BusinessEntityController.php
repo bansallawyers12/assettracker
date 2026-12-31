@@ -43,6 +43,7 @@ use App\Support\TransactionCashParts;
 use App\Support\TransactionGstResolver;
 use App\Support\TransactionListFilters;
 use App\Support\TransactionPayerResolver; // Added for handling validation exceptions
+use App\Support\WorkingEntityScope;
 use Carbon\Carbon;
 // Add this at the top with other use statements
 
@@ -757,7 +758,7 @@ class BusinessEntityController extends Controller
      *
      * @return View
      */
-    public function dashboard(Request $request, DashboardOverviewService $dashboardOverview)
+    public function dashboard(Request $request, DashboardOverviewService $dashboardOverview, WorkingEntityScope $workingEntity)
     {
         $this->authorize('viewAny', BusinessEntity::class);
 
@@ -885,7 +886,7 @@ class BusinessEntityController extends Controller
         $payerOptions = TransactionPayerResolver::payerOptions();
         $vendors = Vendor::orderedForSelect();
 
-        $selectedEntityId = $request->integer('entity') ?: null;
+        $selectedEntityId = $workingEntity->idFromRequest($request, 'entity');
         $period = (string) $request->query('period', 'month');
         $overview = $dashboardOverview->build($businessEntities, $selectedEntityId, $period);
 
@@ -3878,7 +3879,7 @@ class BusinessEntityController extends Controller
      *
      * @return View
      */
-    public function transactionsIndex(Request $request)
+    public function transactionsIndex(Request $request, WorkingEntityScope $workingEntity)
     {
         $this->authorize('viewAny', BusinessEntity::class);
 
@@ -3890,6 +3891,7 @@ class BusinessEntityController extends Controller
         );
 
         $filters = TransactionListFilters::fromRequest($request);
+        $filters['entity_id'] = $workingEntity->idFromRequest($request, 'entity_id');
         $allDates = $request->boolean('all_dates');
         $defaultedFinancialYear = false;
 

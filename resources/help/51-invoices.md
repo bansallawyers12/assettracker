@@ -9,6 +9,8 @@ link: invoices.index
 link_label: Open Invoices
 ---
 
+The invoice list follows the entity chosen in the top bar. Choose **All entities** to see every invoice again.
+
 ## Create an invoice
 
 1. Open **Accounting → Invoices**, select **New Invoice** and choose the issuing entity.

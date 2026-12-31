@@ -34,10 +34,10 @@
         $formAction = $clearUrl;
         $unpaidArUrl = isset($businessEntity)
             ? route('business-entities.invoices.index', [$businessEntity, 'receivable' => 1])
-            : route('invoices.index', ['receivable' => 1]);
+            : route('invoices.index', array_filter(['receivable' => 1, 'entity_id' => $entityIdFilter ?? null]));
         $overdueUrl = isset($businessEntity)
             ? route('business-entities.invoices.index', [$businessEntity, 'overdue' => 1])
-            : route('invoices.index', ['overdue' => 1]);
+            : route('invoices.index', array_filter(['overdue' => 1, 'entity_id' => $entityIdFilter ?? null]));
         $arSummary = $arSummary ?? ['count' => 0, 'overdue_count' => 0, 'total' => 0];
         $statusLocked = ! empty($receivableOnly) || ! empty($overdueOnly);
     @endphp

@@ -32,7 +32,7 @@ Everything here belongs to a **business entity**, such as a company or trust. As
 
 Use the search box in the top bar to jump straight to an entity, asset or person by name.
 
-The entity menu beside Help remembers **All entities** or one entity while you move between pages. In this first step it only remembers the choice. Pages still use their own filters.
+The entity menu beside Help remembers **All entities** or one entity while you move between pages. Dashboard, Invoices, and Transactions follow that choice. Other pages still use their own filters.
 
 ## Where each kind of contact goes
 

@@ -193,7 +193,7 @@
                                 <x-tom-select name="business_entity_id" id="business_entity_id" class="{{ $txnSelect }}" required>
                                     <option value="">Select Entity</option>
                                     @foreach ($businessEntities as $entity)
-                                        <option value="{{ $entity->id }}" {{ old('business_entity_id', session('transactionData.business_entity_id', request('business_entity_id'))) == $entity->id ? 'selected' : '' }}>{{ $entity->legal_name }}</option>
+                                        <option value="{{ $entity->id }}" {{ old('business_entity_id', session('transactionData.business_entity_id', request('business_entity_id', $selectedEntityId))) == $entity->id ? 'selected' : '' }}>{{ $entity->legal_name }}</option>
                                     @endforeach
                                 </x-tom-select>
                                 @error('business_entity_id') <span class="text-rose-500 text-xs mt-1 block">{{ $message }}</span> @enderror

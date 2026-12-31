@@ -101,7 +101,7 @@ it('rejects an entity that is not available', function () {
     expect(session()->has(WorkingEntityScope::SESSION_KEY))->toBeFalse();
 });
 
-it('does not filter invoice lists in phase 1', function () {
+it('filters invoice lists to the working entity', function () {
     $user = User::factory()->create();
     $alpha = workingEntity('Switcher Alpha Pty Ltd');
     $beta = workingEntity('Switcher Beta Pty Ltd');
@@ -141,7 +141,7 @@ it('does not filter invoice lists in phase 1', function () {
         ->get(route('invoices.index'))
         ->assertOk()
         ->assertSee('INV-ALPHA-SWITCH')
-        ->assertSee('INV-BETA-SWITCH');
+        ->assertDontSee('INV-BETA-SWITCH');
 });
 
 it('requires sign in to change the working entity', function () {

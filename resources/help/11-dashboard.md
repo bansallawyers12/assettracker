@@ -8,11 +8,11 @@ link: dashboard
 link_label: Open Dashboard
 ---
 
-The dashboard summarises money, tasks and due dates across all your entities.
+The dashboard summarises money, tasks and due dates across all your entities, or for the entity chosen in the top bar.
 
 ## Focus on one entity
 
-Choose an entity under **View entity**. The figures update when you change the list, or you can select **Apply**. Choose **All entities** to see everything again.
+Choose **All entities** or one entity in the top bar. The dashboard figures follow that choice, and **Invoices owed** opens the matching invoice list. You can also use **View entity** on the dashboard. Choose **All entities** to see everything again.
 
 ## What the figures mean
 
