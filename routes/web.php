@@ -15,6 +15,7 @@ use App\Http\Controllers\BankAccountStatementController;
 use App\Http\Controllers\BankAccountsWorkspaceController;
 use App\Http\Controllers\BankAccountTransactionClearController;
 use App\Http\Controllers\BankAccountTransactionController;
+use App\Http\Controllers\BankReconciliationRuleController;
 use App\Http\Controllers\BillsTasksController;
 use App\Http\Controllers\BusinessEntityController;
 use App\Http\Controllers\CarReportController;
@@ -471,6 +472,10 @@ Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
     Route::post('vendors/{vendor}/merge', [VendorController::class, 'merge'])->name('vendors.merge');
     Route::get('/bank-accounts', [BusinessEntityController::class, 'bankAccountsIndex'])->name('bank-accounts.index');
     Route::get('/bank-accounts/overview', [BankAccountsOverviewController::class, 'show'])->name('bank-accounts.overview');
+    Route::get('/bank-accounts/rules', [BankReconciliationRuleController::class, 'index'])->name('bank-accounts.rules.index');
+    Route::post('/bank-accounts/rules', [BankReconciliationRuleController::class, 'store'])->name('bank-accounts.rules.store');
+    Route::put('/bank-accounts/rules/{bankReconciliationRule}', [BankReconciliationRuleController::class, 'update'])->name('bank-accounts.rules.update');
+    Route::delete('/bank-accounts/rules/{bankReconciliationRule}', [BankReconciliationRuleController::class, 'destroy'])->name('bank-accounts.rules.destroy');
     Route::get('/bank-accounts/workspace', [BankAccountPanelController::class, 'portfolioWorkspace'])->name('bank-accounts.workspace');
     Route::get('/bank-accounts/form/create', [BankAccountPanelController::class, 'portfolioCreateForm'])->name('bank-accounts.form.create');
     Route::get('/bank-accounts/{bankAccount}/form/edit', [BankAccountPanelController::class, 'portfolioEditForm'])->name('bank-accounts.form.edit');

@@ -18,6 +18,7 @@ class BankStatementApplyService
     public function __construct(
         private TransactionPostingService $postingService,
         private InvoicePaymentService $invoicePaymentService,
+        private BankStatementCodingMemory $codingMemory,
     ) {}
 
     /**
@@ -151,7 +152,7 @@ class BankStatementApplyService
                 }
 
                 $resolvedType = $transactionType;
-                if ($resolvedType === null && $chartAccount !== null) {
+                if ($chartAccount !== null) {
                     $resolvedType = $this->mapTransactionType(
                         $chartAccount,
                         (float) $bankEntry->amount
@@ -209,6 +210,10 @@ class BankStatementApplyService
 
                 $bankEntry->update(['transaction_id' => $transaction->id]);
                 $this->postAfterStatementLinked($transaction);
+                $this->codingMemory->remember($bankAccount, $businessEntity, $bankEntry, $transaction);
+                if (! empty($match['save_as_rule'])) {
+                    $this->codingMemory->saveRuleFromCreate($bankAccount, $businessEntity, $bankEntry, $transaction);
+                }
                 $created++;
             }
 
@@ -424,6 +429,11 @@ class BankStatementApplyService
 
         if (trim((string) $chartAccount->account_code) === '0510') {
             return ChartAccountTransactionTypeMapper::typeFor($chartAccount, $isIncome ? 'income' : 'expense');
+        }
+
+        $mapped = ChartAccountTransactionTypeMapper::codeTypeMap()[trim((string) $chartAccount->account_code)] ?? null;
+        if ($mapped !== null) {
+            return $mapped;
         }
 
         return match ($chartAccount->account_type) {

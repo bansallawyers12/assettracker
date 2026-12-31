@@ -35,9 +35,10 @@ If the loan account warns that repayments are missing their cash side, import th
 
 ## Importing a loan statement
 
-On a loan account the import is called **Update loan activity**, and waiting lines are counted as **to apply**. The steps are the same as for [other statements](help:bank-reconciliation), with two differences:
+On a loan account the import is called **Update loan activity**, and waiting lines are counted as **to apply**. **Apply** on **Bank overview** opens those waiting lines. The steps are the same as for [other statements](help:bank-reconciliation), with two differences:
 
 - **Match invoice(s)** is not available.
+- **Cash coding** is not shown. Waiting lines stay on the loan activity list.
 - Anything you create from a chart account is charged to the loan (account 4000) and does not touch Bank/Cash.
 
 Interest and fees charged to a loan appear as expenses and increase the loan balance, even though no cash left your bank.

@@ -237,7 +237,8 @@ class BankAccountImportController extends Controller
             $bankAccount,
             $candidates,
             $defaultAssetId,
-            $invoiceCandidates
+            $invoiceCandidates,
+            $businessEntityId
         );
 
         $entryPayloads = $entries->map(function (BankStatementEntry $entry) use ($suggestions) {
@@ -302,6 +303,7 @@ class BankAccountImportController extends Controller
             'matches.*.subject_to_bas' => 'nullable|boolean',
             'matches.*.is_flagged' => 'nullable|boolean',
             'matches.*.comments' => 'nullable|string',
+            'matches.*.save_as_rule' => 'nullable|boolean',
         ]);
 
         $businessEntity = BusinessEntity::query()->findOrFail((int) $validated['business_entity_id']);

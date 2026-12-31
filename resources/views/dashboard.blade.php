@@ -416,525 +416,275 @@
 
             @include('partials.dashboard-overview')
 
-            {{-- Record counts kept for portfolio navigation --}}
-            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-                <a href="{{ route('business-entities.index') }}" class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs p-5 border border-gray-100 dark:border-gray-700 hover:shadow-md hover:border-blue-200 dark:hover:border-blue-800 transition-all block group">
-                    <div class="text-2xl font-bold text-gray-900 dark:text-white">{{ $businessEntities->count() }}</div>
-                    <div class="text-xs font-medium text-gray-500 dark:text-gray-400 mt-0.5">Entities</div>
-                </a>
-                <a href="{{ route('assets.index') }}" class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs p-5 border border-gray-100 dark:border-gray-700 hover:shadow-md hover:border-emerald-200 dark:hover:border-emerald-800 transition-all block group">
-                    <div class="text-2xl font-bold text-gray-900 dark:text-white">{{ $assets->count() }}</div>
-                    <div class="text-xs font-medium text-gray-500 dark:text-gray-400 mt-0.5">Assets</div>
-                </a>
-                <a href="{{ route('persons.index') }}" class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs p-5 border border-gray-100 dark:border-gray-700 hover:shadow-md hover:border-violet-200 dark:hover:border-violet-800 transition-all block group">
-                    <div class="text-2xl font-bold text-gray-900 dark:text-white">{{ $uniquePersons->count() }}</div>
-                    <div class="text-xs font-medium text-gray-500 dark:text-gray-400 mt-0.5">Persons</div>
-                </a>
-                <a href="{{ route('bills-tasks.index', ['tab' => 'reminders']) }}" class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs p-5 border border-gray-100 dark:border-gray-700 hover:shadow-md hover:border-amber-200 dark:hover:border-amber-800 transition-all block group">
-                    <div class="text-2xl font-bold text-gray-900 dark:text-white">{{ $allReminders->count() }}</div>
-                    <div class="text-xs font-medium text-gray-500 dark:text-gray-400 mt-0.5">Reminders</div>
-                </a>
-                <a href="{{ route('bills-tasks.index', ['tab' => 'due']) }}" class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs p-5 border border-gray-100 dark:border-gray-700 hover:shadow-md hover:border-red-200 dark:hover:border-red-800 transition-all block group">
-                    <div class="text-2xl font-bold text-gray-900 dark:text-white">{{ $assetDueDateItems->count() + $entityDueDates->count() + $asicRenewalDueDates->count() + $companiesMissingAsicRenewalDate->count() }}</div>
-                    <div class="text-xs font-medium text-gray-500 dark:text-gray-400 mt-0.5">Due Soon</div>
-                </a>
-            </div>
+            <div class="space-y-6">
 
-            {{-- Main Content: Two-Column Layout --}}
-            <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
-
-                {{-- Left Column (2/3 width) --}}
-                <div class="xl:col-span-2 space-y-6">
-
-                    {{-- Reminders --}}
-                    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-700 overflow-hidden">
-                        <div class="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700">
-                            <h3 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                                <x-lucide-bell class="w-5 h-5 text-amber-500" />
-                                Reminders
-                                <span class="text-xs font-normal text-gray-500 dark:text-gray-400">Overdue/Next 15 days</span>
-                            </h3>
-                            <div class="flex items-center gap-2">
-                            <a href="{{ route('bills-tasks.index', ['tab' => 'due']) }}" class="inline-flex text-xs font-semibold text-amber-700 dark:text-amber-300 hover:underline shrink-0">Full list</a>
-                            <button type="button" id="toggle-reminder-form" class="inline-flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-900/20 dark:hover:bg-amber-900/30 dark:text-amber-300 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">
-                                <x-lucide-plus class="w-3.5 h-3.5" />
-                                Add Reminder
-                            </button>
-                            </div>
-                        </div>
-
-                        {{-- Reminder Form --}}
-                        <form id="reminder-form" class="{{ $isReminderError ? '' : 'hidden' }} p-5 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-100 dark:border-gray-700" method="POST" action="{{ route('reminders.store') }}">
-                            @csrf
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Business Entity</label>
-                                    <x-tom-select name="business_entity_id" id="reminder_business_entity_id" class="rounded-xl focus:ring-amber-500 focus:border-amber-500">
-                                        <option value="">Select Entity (Optional)</option>
-                                        @foreach ($businessEntities as $entity)
-                                            <option value="{{ $entity->id }}" @selected(old('business_entity_id') == $entity->id)>{{ $entity->legal_name }}</option>
-                                        @endforeach
-                                    </x-tom-select>
-                                    @error('business_entity_id') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
-                                </div>
-                                <div>
-                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Asset</label>
-                                    <x-tom-select name="asset_id" id="reminder_asset_id" class="rounded-xl focus:ring-amber-500 focus:border-amber-500" :disabled="!old('business_entity_id')">
-                                        <option value="">Select Asset (Optional)</option>
-                                        @foreach ($assets as $asset)
-                                            <option value="{{ $asset->id }}" data-entity-id="{{ $asset->business_entity_id }}" @selected(old('asset_id') == $asset->id)>{{ $asset->name }} ({{ $asset->asset_type }})</option>
-                                        @endforeach
-                                    </x-tom-select>
-                                    @error('asset_id') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
-                                </div>
-                                <div class="md:col-span-2">
-                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Reminder</label>
-                                    <textarea name="content" class="block w-full border-gray-300 dark:border-gray-600 rounded-xl shadow-xs focus:ring-amber-500 focus:border-amber-500 dark:bg-gray-700 dark:text-white text-sm" rows="2" required>{{ old('content') }}</textarea>
-                                    @error('content') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
-                                </div>
-                                <div>
-                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Due Date</label>
-                                    <x-date-input  name="reminder_date" class="block w-full border-gray-300 dark:border-gray-600 rounded-xl shadow-xs focus:ring-amber-500 focus:border-amber-500 dark:bg-gray-700 dark:text-white text-sm" min="{{ now()->format('Y-m-d') }}" value="{{ old('reminder_date', old('next_due_date')) }}" required />
-                                    @error('reminder_date') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
-                                </div>
-                                <div>
-                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Repeat</label>
-                                    <select name="repeat_type" id="repeat_type" class="block w-full border-gray-300 dark:border-gray-600 rounded-xl shadow-xs focus:ring-amber-500 focus:border-amber-500 dark:bg-gray-700 dark:text-white text-sm">
-                                        <option value="none" @selected(old('repeat_type', 'none') === 'none')>One-off (No repeat)</option>
-                                        <option value="monthly" @selected(old('repeat_type') === 'monthly')>Monthly</option>
-                                        <option value="quarterly" @selected(old('repeat_type') === 'quarterly')>Quarterly</option>
-                                        <option value="annual" @selected(old('repeat_type') === 'annual')>Annual</option>
-                                    </select>
-                                    @error('repeat_type') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
-                                </div>
-                                <div id="repeat_end_date_container" style="{{ in_array(old('repeat_type'), ['monthly', 'quarterly', 'annual'], true) ? '' : 'display: none;' }}">
-                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">End Date (Optional)</label>
-                                    <x-date-input  name="repeat_end_date" class="block w-full border-gray-300 dark:border-gray-600 rounded-xl shadow-xs focus:ring-amber-500 focus:border-amber-500 dark:bg-gray-700 dark:text-white text-sm" min="{{ now()->format('Y-m-d') }}" value="{{ old('repeat_end_date') }}" />
-                                    @error('repeat_end_date') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
-                                </div>
-                            </div>
-                            <div class="flex justify-end mt-4">
-                                <button type="submit" class="inline-flex items-center gap-2 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-semibold shadow-xs transition-colors">
-                                    <x-lucide-check class="w-4 h-4" />
-                                    Save Reminder
-                                </button>
-                            </div>
-                        </form>
-
-                        <div class="p-5">
-                            @if ($allReminders->isEmpty())
-                                <div class="text-center py-6">
-                                    <x-lucide-bell class="w-10 h-10 text-gray-300 dark:text-gray-600 mx-auto mb-2" />
-                                    <p class="text-sm text-gray-500 dark:text-gray-400">No overdue reminders and nothing due in the next 15 days.</p>
-                                </div>
-                            @else
-                                <div class="space-y-3">
-                                    @foreach ($allReminders as $reminder)
-                                        <div class="flex items-start gap-4 p-4 rounded-xl bg-gray-50 dark:bg-gray-700/50 border border-gray-100 dark:border-gray-600 hover:border-amber-200 dark:hover:border-amber-700 transition-colors">
-                                            <div class="shrink-0 w-2 h-2 mt-2 rounded-full bg-amber-400"></div>
-                                            <div class="flex-1 min-w-0">
-                                                <p class="text-sm font-medium text-gray-900 dark:text-gray-100 flex items-center gap-2">
-                                                    {{ $reminder->content }}
-                                                    @if (!empty($reminder->is_transaction))
-                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-semibold bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300 shrink-0">BILL DUE</span>
-                                                    @elseif (!empty($reminder->is_note))
-                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-semibold bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300 shrink-0">NOTE</span>
-                                                    @endif
-                                                </p>
-                                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                                                    {{ $reminder->asset?->name ?? ($reminder->businessEntity?->legal_name ?? 'Unknown') }}
-                                                    &middot; {{ $reminder->user?->name ?? 'Unknown' }}
-                                                </p>
-                                                <div class="mt-2 flex flex-wrap items-center gap-2">
-                                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                                                        <x-lucide-clock class="w-3 h-3" />
-                                                        {{ $reminder->next_due_date ? \Carbon\Carbon::parse($reminder->next_due_date)->format('d/m/Y') : 'N/A' }}
-                                                    </span>
-                                                    @if($reminder->repeat_type && $reminder->repeat_type !== 'none')
-                                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                                                            <x-lucide-refresh-cw class="w-3 h-3" />
-                                                            {{ ucfirst($reminder->repeat_type) }}
-                                                        </span>
-                                                    @endif
-                                                </div>
-                                            </div>
-                                            <div class="shrink-0 flex gap-1.5">
-                                                @if (!empty($reminder->is_transaction))
-                                                    <a href="{{ route('business-entities.show', [$reminder->business_entity_id, 'transaction_id' => $reminder->transaction_id]) }}#tab_transactions" class="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-600 dark:bg-indigo-900/20 dark:hover:bg-indigo-900/30 dark:text-indigo-400 transition-colors text-xs font-medium px-2" title="Open transaction">View</a>
-                                                @else
-                                                    <form action="{{ !empty($reminder->is_note) ? route('notes.finalize', $reminder->id) : route('reminders.complete', $reminder->id) }}" method="POST">
-                                                        @csrf
-                                                        <button type="submit" class="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 dark:bg-emerald-900/20 dark:hover:bg-emerald-900/30 dark:text-emerald-400 transition-colors" title="Finalize">
-                                                            <x-lucide-check class="w-4 h-4" />
-                                                        </button>
-                                                    </form>
-                                                    <form action="{{ !empty($reminder->is_note) ? route('notes.extend', $reminder->id) : route('reminders.extend', $reminder->id) }}" method="POST">
-                                                        @csrf
-                                                        @if (empty($reminder->is_note))
-                                                            <input type="hidden" name="days" value="3">
-                                                        @endif
-                                                        <button type="submit" class="p-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 dark:bg-blue-900/20 dark:hover:bg-blue-900/30 dark:text-blue-400 transition-colors" title="Extend">
-                                                            <x-lucide-plus class="w-4 h-4" />
-                                                        </button>
-                                                    </form>
-                                                @endif
-                                            </div>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            @endif
+                {{-- Reminders --}}
+                <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-700 overflow-hidden">
+                    <div class="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700">
+                        <h3 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                            <x-lucide-bell class="w-5 h-5 text-amber-500" />
+                            Reminders
+                            <span class="text-xs font-normal text-gray-500 dark:text-gray-400">Overdue/Next 15 days</span>
+                        </h3>
+                        <div class="flex items-center gap-2">
+                        <a href="{{ route('bills-tasks.index', ['tab' => 'due']) }}" class="inline-flex text-xs font-semibold text-amber-700 dark:text-amber-300 hover:underline shrink-0">Full list</a>
+                        <button type="button" id="toggle-reminder-form" class="inline-flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-900/20 dark:hover:bg-amber-900/30 dark:text-amber-300 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">
+                            <x-lucide-plus class="w-3.5 h-3.5" />
+                            Add Reminder
+                        </button>
                         </div>
                     </div>
 
-                    {{-- Due Dates --}}
-                    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-700 overflow-hidden">
-                        <div class="p-5 border-b border-gray-100 dark:border-gray-700 flex flex-wrap items-center justify-between gap-2">
-                            <h3 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                                <x-lucide-calendar class="w-5 h-5 text-red-500" />
-                                Upcoming Due Dates
-                                <span class="text-xs font-normal text-gray-500 dark:text-gray-400">Next 15 days</span>
-                            </h3>
-                            <a href="{{ route('bills-tasks.index', ['tab' => 'due']) }}" class="text-xs font-semibold text-red-600 dark:text-red-400 hover:underline">Full list</a>
+                    {{-- Reminder Form --}}
+                    <form id="reminder-form" class="{{ $isReminderError ? '' : 'hidden' }} p-5 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-100 dark:border-gray-700" method="POST" action="{{ route('reminders.store') }}">
+                        @csrf
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Business Entity</label>
+                                <x-tom-select name="business_entity_id" id="reminder_business_entity_id" class="rounded-xl focus:ring-amber-500 focus:border-amber-500">
+                                    <option value="">Select Entity (Optional)</option>
+                                    @foreach ($businessEntities as $entity)
+                                        <option value="{{ $entity->id }}" @selected(old('business_entity_id') == $entity->id)>{{ $entity->legal_name }}</option>
+                                    @endforeach
+                                </x-tom-select>
+                                @error('business_entity_id') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Asset</label>
+                                <x-tom-select name="asset_id" id="reminder_asset_id" class="rounded-xl focus:ring-amber-500 focus:border-amber-500" :disabled="!old('business_entity_id')">
+                                    <option value="">Select Asset (Optional)</option>
+                                    @foreach ($assets as $asset)
+                                        <option value="{{ $asset->id }}" data-entity-id="{{ $asset->business_entity_id }}" @selected(old('asset_id') == $asset->id)>{{ $asset->name }} ({{ $asset->asset_type }})</option>
+                                    @endforeach
+                                </x-tom-select>
+                                @error('asset_id') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Reminder</label>
+                                <textarea name="content" class="block w-full border-gray-300 dark:border-gray-600 rounded-xl shadow-xs focus:ring-amber-500 focus:border-amber-500 dark:bg-gray-700 dark:text-white text-sm" rows="2" required>{{ old('content') }}</textarea>
+                                @error('content') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Due Date</label>
+                                <x-date-input  name="reminder_date" class="block w-full border-gray-300 dark:border-gray-600 rounded-xl shadow-xs focus:ring-amber-500 focus:border-amber-500 dark:bg-gray-700 dark:text-white text-sm" min="{{ now()->format('Y-m-d') }}" value="{{ old('reminder_date', old('next_due_date')) }}" required />
+                                @error('reminder_date') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Repeat</label>
+                                <select name="repeat_type" id="repeat_type" class="block w-full border-gray-300 dark:border-gray-600 rounded-xl shadow-xs focus:ring-amber-500 focus:border-amber-500 dark:bg-gray-700 dark:text-white text-sm">
+                                    <option value="none" @selected(old('repeat_type', 'none') === 'none')>One-off (No repeat)</option>
+                                    <option value="monthly" @selected(old('repeat_type') === 'monthly')>Monthly</option>
+                                    <option value="quarterly" @selected(old('repeat_type') === 'quarterly')>Quarterly</option>
+                                    <option value="annual" @selected(old('repeat_type') === 'annual')>Annual</option>
+                                </select>
+                                @error('repeat_type') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
+                            </div>
+                            <div id="repeat_end_date_container" style="{{ in_array(old('repeat_type'), ['monthly', 'quarterly', 'annual'], true) ? '' : 'display: none;' }}">
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">End Date (Optional)</label>
+                                <x-date-input  name="repeat_end_date" class="block w-full border-gray-300 dark:border-gray-600 rounded-xl shadow-xs focus:ring-amber-500 focus:border-amber-500 dark:bg-gray-700 dark:text-white text-sm" min="{{ now()->format('Y-m-d') }}" value="{{ old('repeat_end_date') }}" />
+                                @error('repeat_end_date') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
+                            </div>
                         </div>
-                        <div class="p-5">
-                            @if ($assetDueDateItems->isNotEmpty() || $entityDueDates->isNotEmpty() || $asicRenewalDueDates->isNotEmpty() || $companiesMissingAsicRenewalDate->isNotEmpty())
-                                <div class="space-y-3">
-                                    @if ($companiesMissingAsicRenewalDate->isNotEmpty())
-                                        <div class="rounded-xl border border-amber-200 bg-amber-50/80 dark:border-amber-900/40 dark:bg-amber-900/10 p-4">
-                                            <p class="text-sm font-semibold text-amber-900 dark:text-amber-200">
-                                                {{ $companiesMissingAsicRenewalDate->count() }} {{ Str::plural('company', $companiesMissingAsicRenewalDate->count()) }} missing {{ \App\Models\BusinessEntity::asicRenewalDateLabel() }}
-                                            </p>
-                                            <p class="mt-1 text-xs text-amber-800 dark:text-amber-300">Add the anniversary so ASIC annual review reminders can track correctly.</p>
-                                        </div>
-                                    @endif
+                        <div class="flex justify-end mt-4">
+                            <button type="submit" class="inline-flex items-center gap-2 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-semibold shadow-xs transition-colors">
+                                <x-lucide-check class="w-4 h-4" />
+                                Save Reminder
+                            </button>
+                        </div>
+                    </form>
 
-                                    @foreach ($assetDueDateItems as $item)
-                                        @php
-                                            $asset = $item->asset;
-                                            $dashboardColorClasses = [
-                                                'red' => 'bg-red-50/50 dark:bg-red-900/10 border-red-100 dark:border-red-900/30',
-                                                'orange' => 'bg-orange-50/50 dark:bg-orange-900/10 border-orange-100 dark:border-orange-900/30',
-                                                'blue' => 'bg-blue-50/50 dark:bg-blue-900/10 border-blue-100 dark:border-blue-900/30',
-                                                'purple' => 'bg-purple-50/50 dark:bg-purple-900/10 border-purple-100 dark:border-purple-900/30',
-                                                'green' => 'bg-green-50/50 dark:bg-green-900/10 border-green-100 dark:border-green-900/30',
-                                                'yellow' => 'bg-yellow-50/50 dark:bg-yellow-900/10 border-yellow-100 dark:border-yellow-900/30',
-                                            ];
-                                            $dotColorClasses = [
-                                                'red' => 'bg-red-400',
-                                                'orange' => 'bg-orange-400',
-                                                'blue' => 'bg-blue-400',
-                                                'purple' => 'bg-purple-400',
-                                                'green' => 'bg-green-400',
-                                                'yellow' => 'bg-yellow-400',
-                                            ];
-                                        @endphp
-                                        <div class="flex items-start gap-4 p-4 rounded-xl border {{ $dashboardColorClasses[$item->color] ?? 'bg-gray-50/50 dark:bg-gray-900/10 border-gray-100 dark:border-gray-700' }}">
-                                            <div class="shrink-0 w-2 h-2 mt-2 rounded-full {{ $dotColorClasses[$item->color] ?? 'bg-gray-400' }}"></div>
-                                            <div class="flex-1 min-w-0">
-                                                <p class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ $item->label }} Due &mdash; {{ $asset->name }} ({{ $asset->asset_type }})</p>
-                                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ $asset->businessEntity->legal_name ?? 'Unknown Entity' }} &middot; {{ $item->date->format('d/m/Y') }}</p>
-                                                @if ($asset->business_entity_id && $asset->businessEntity)
-                                                    <div class="mt-2 flex gap-2">
-                                                        <form action="{{ route('assets.finalize-due-date', [$asset->business_entity_id, $asset->id, $item->finalize_type]) }}" method="POST">
-                                                            @csrf
-                                                            <button type="submit" class="text-xs font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 underline underline-offset-2">Finalize</button>
-                                                        </form>
-                                                        <form action="{{ route('assets.extend-due-date', [$asset->business_entity_id, $asset->id, $item->finalize_type]) }}" method="POST">
-                                                            @csrf
-                                                            <button type="submit" class="text-xs font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 underline underline-offset-2">Extend (3 days)</button>
-                                                        </form>
-                                                    </div>
+                    <div class="p-5">
+                        @if ($allReminders->isEmpty())
+                            <div class="text-center py-6">
+                                <x-lucide-bell class="w-10 h-10 text-gray-300 dark:text-gray-600 mx-auto mb-2" />
+                                <p class="text-sm text-gray-500 dark:text-gray-400">No overdue reminders and nothing due in the next 15 days.</p>
+                            </div>
+                        @else
+                            <div class="space-y-3">
+                                @foreach ($allReminders as $reminder)
+                                    <div class="flex items-start gap-4 p-4 rounded-xl bg-gray-50 dark:bg-gray-700/50 border border-gray-100 dark:border-gray-600 hover:border-amber-200 dark:hover:border-amber-700 transition-colors">
+                                        <div class="shrink-0 w-2 h-2 mt-2 rounded-full bg-amber-400"></div>
+                                        <div class="flex-1 min-w-0">
+                                            <p class="text-sm font-medium text-gray-900 dark:text-gray-100 flex items-center gap-2">
+                                                {{ $reminder->content }}
+                                                @if (!empty($reminder->is_transaction))
+                                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-semibold bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300 shrink-0">BILL DUE</span>
+                                                @elseif (!empty($reminder->is_note))
+                                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-semibold bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300 shrink-0">NOTE</span>
+                                                @endif
+                                            </p>
+                                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                                {{ $reminder->asset?->name ?? ($reminder->businessEntity?->legal_name ?? 'Unknown') }}
+                                                &middot; {{ $reminder->user?->name ?? 'Unknown' }}
+                                            </p>
+                                            <div class="mt-2 flex flex-wrap items-center gap-2">
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                                    <x-lucide-clock class="w-3 h-3" />
+                                                    {{ $reminder->next_due_date ? \Carbon\Carbon::parse($reminder->next_due_date)->format('d/m/Y') : 'N/A' }}
+                                                </span>
+                                                @if($reminder->repeat_type && $reminder->repeat_type !== 'none')
+                                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                                        <x-lucide-refresh-cw class="w-3 h-3" />
+                                                        {{ ucfirst($reminder->repeat_type) }}
+                                                    </span>
                                                 @endif
                                             </div>
                                         </div>
-                                    @endforeach
+                                        <div class="shrink-0 flex gap-1.5">
+                                            @if (!empty($reminder->is_transaction))
+                                                <a href="{{ route('business-entities.show', [$reminder->business_entity_id, 'transaction_id' => $reminder->transaction_id]) }}#tab_transactions" class="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-600 dark:bg-indigo-900/20 dark:hover:bg-indigo-900/30 dark:text-indigo-400 transition-colors text-xs font-medium px-2" title="Open transaction">View</a>
+                                            @else
+                                                <form action="{{ !empty($reminder->is_note) ? route('notes.finalize', $reminder->id) : route('reminders.complete', $reminder->id) }}" method="POST">
+                                                    @csrf
+                                                    <button type="submit" class="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 dark:bg-emerald-900/20 dark:hover:bg-emerald-900/30 dark:text-emerald-400 transition-colors" title="Finalize">
+                                                        <x-lucide-check class="w-4 h-4" />
+                                                    </button>
+                                                </form>
+                                                <form action="{{ !empty($reminder->is_note) ? route('notes.extend', $reminder->id) : route('reminders.extend', $reminder->id) }}" method="POST">
+                                                    @csrf
+                                                    @if (empty($reminder->is_note))
+                                                        <input type="hidden" name="days" value="3">
+                                                    @endif
+                                                    <button type="submit" class="p-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 dark:bg-blue-900/20 dark:hover:bg-blue-900/30 dark:text-blue-400 transition-colors" title="Extend">
+                                                        <x-lucide-plus class="w-4 h-4" />
+                                                    </button>
+                                                </form>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+                </div>
 
-                                    @foreach ($companiesMissingAsicRenewalDate as $missingCompany)
-                                        <div class="flex items-start gap-4 p-4 rounded-xl bg-amber-50/50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-900/30">
-                                            <div class="shrink-0 w-2 h-2 mt-2 rounded-full bg-amber-400"></div>
+                {{-- Due Dates --}}
+                <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-700 overflow-hidden">
+                    <div class="p-5 border-b border-gray-100 dark:border-gray-700 flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                            <x-lucide-calendar class="w-5 h-5 text-red-500" />
+                            Upcoming Due Dates
+                            <span class="text-xs font-normal text-gray-500 dark:text-gray-400">Next 15 days</span>
+                        </h3>
+                        <a href="{{ route('bills-tasks.index', ['tab' => 'due']) }}" class="text-xs font-semibold text-red-600 dark:text-red-400 hover:underline">Full list</a>
+                    </div>
+                    <div class="p-5">
+                        @if ($assetDueDateItems->isNotEmpty() || $entityDueDates->isNotEmpty() || $asicRenewalDueDates->isNotEmpty() || $companiesMissingAsicRenewalDate->isNotEmpty())
+                            <div class="space-y-3">
+                                @if ($companiesMissingAsicRenewalDate->isNotEmpty())
+                                    <div class="rounded-xl border border-amber-200 bg-amber-50/80 dark:border-amber-900/40 dark:bg-amber-900/10 p-4">
+                                        <p class="text-sm font-semibold text-amber-900 dark:text-amber-200">
+                                            {{ $companiesMissingAsicRenewalDate->count() }} {{ Str::plural('company', $companiesMissingAsicRenewalDate->count()) }} missing {{ \App\Models\BusinessEntity::asicRenewalDateLabel() }}
+                                        </p>
+                                        <p class="mt-1 text-xs text-amber-800 dark:text-amber-300">Add the anniversary so ASIC annual review reminders can track correctly.</p>
+                                    </div>
+                                @endif
+
+                                @foreach ($assetDueDateItems as $item)
+                                    @php
+                                        $asset = $item->asset;
+                                        $dashboardColorClasses = [
+                                            'red' => 'bg-red-50/50 dark:bg-red-900/10 border-red-100 dark:border-red-900/30',
+                                            'orange' => 'bg-orange-50/50 dark:bg-orange-900/10 border-orange-100 dark:border-orange-900/30',
+                                            'blue' => 'bg-blue-50/50 dark:bg-blue-900/10 border-blue-100 dark:border-blue-900/30',
+                                            'purple' => 'bg-purple-50/50 dark:bg-purple-900/10 border-purple-100 dark:border-purple-900/30',
+                                            'green' => 'bg-green-50/50 dark:bg-green-900/10 border-green-100 dark:border-green-900/30',
+                                            'yellow' => 'bg-yellow-50/50 dark:bg-yellow-900/10 border-yellow-100 dark:border-yellow-900/30',
+                                        ];
+                                        $dotColorClasses = [
+                                            'red' => 'bg-red-400',
+                                            'orange' => 'bg-orange-400',
+                                            'blue' => 'bg-blue-400',
+                                            'purple' => 'bg-purple-400',
+                                            'green' => 'bg-green-400',
+                                            'yellow' => 'bg-yellow-400',
+                                        ];
+                                    @endphp
+                                    <div class="flex items-start gap-4 p-4 rounded-xl border {{ $dashboardColorClasses[$item->color] ?? 'bg-gray-50/50 dark:bg-gray-900/10 border-gray-100 dark:border-gray-700' }}">
+                                        <div class="shrink-0 w-2 h-2 mt-2 rounded-full {{ $dotColorClasses[$item->color] ?? 'bg-gray-400' }}"></div>
+                                        <div class="flex-1 min-w-0">
+                                            <p class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ $item->label }} Due &mdash; {{ $asset->name }} ({{ $asset->asset_type }})</p>
+                                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ $asset->businessEntity->legal_name ?? 'Unknown Entity' }} &middot; {{ $item->date->format('d/m/Y') }}</p>
+                                            @if ($asset->business_entity_id && $asset->businessEntity)
+                                                <div class="mt-2 flex gap-2">
+                                                    <form action="{{ route('assets.finalize-due-date', [$asset->business_entity_id, $asset->id, $item->finalize_type]) }}" method="POST">
+                                                        @csrf
+                                                        <button type="submit" class="text-xs font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 underline underline-offset-2">Finalize</button>
+                                                    </form>
+                                                    <form action="{{ route('assets.extend-due-date', [$asset->business_entity_id, $asset->id, $item->finalize_type]) }}" method="POST">
+                                                        @csrf
+                                                        <button type="submit" class="text-xs font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 underline underline-offset-2">Extend (3 days)</button>
+                                                    </form>
+                                                </div>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @endforeach
+
+                                @foreach ($companiesMissingAsicRenewalDate as $missingCompany)
+                                    <div class="flex items-start gap-4 p-4 rounded-xl bg-amber-50/50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-900/30">
+                                        <div class="shrink-0 w-2 h-2 mt-2 rounded-full bg-amber-400"></div>
+                                        <div class="flex-1 min-w-0">
+                                            <p class="text-sm font-medium text-gray-900 dark:text-gray-100">
+                                                Missing {{ \App\Models\BusinessEntity::asicRenewalDateLabel() }} &mdash; {{ $missingCompany->legal_name }}
+                                                <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 align-middle">SETUP</span>
+                                            </p>
+                                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Required for ASIC annual review tracking</p>
+                                            <div class="mt-2">
+                                                <a href="{{ route('business-entities.edit', $missingCompany) }}" class="text-xs font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 underline underline-offset-2">Add anniversary</a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endforeach
+
+                                @foreach ($asicRenewalDueDates as $asicRow)
+                                    @php $asicEntity = $asicRow->entity; @endphp
+                                        <div class="flex items-start gap-4 p-4 rounded-xl bg-red-50/50 dark:bg-red-900/10 border border-red-100 dark:border-red-900/30">
+                                            <div class="shrink-0 w-2 h-2 mt-2 rounded-full bg-red-400"></div>
                                             <div class="flex-1 min-w-0">
                                                 <p class="text-sm font-medium text-gray-900 dark:text-gray-100">
-                                                    Missing {{ \App\Models\BusinessEntity::asicRenewalDateLabel() }} &mdash; {{ $missingCompany->legal_name }}
-                                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 align-middle">SETUP</span>
+                                                    {{ \App\Models\BusinessEntity::asicRenewalDateLabel() }} due &mdash; {{ $asicEntity->legal_name }}
+                                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-semibold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-200 align-middle">ASIC</span>
                                                 </p>
-                                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Required for ASIC annual review tracking</p>
+                                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ $asicRow->due_date->format('d/m/Y') }}</p>
                                                 <div class="mt-2">
-                                                    <a href="{{ route('business-entities.edit', $missingCompany) }}" class="text-xs font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 underline underline-offset-2">Add anniversary</a>
+                                                    <a href="{{ route('business-entities.show', $asicEntity) }}" class="text-xs font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 underline underline-offset-2">View entity</a>
                                                 </div>
                                             </div>
                                         </div>
-                                    @endforeach
+                                @endforeach
 
-                                    @foreach ($asicRenewalDueDates as $asicRow)
-                                        @php $asicEntity = $asicRow->entity; @endphp
-                                            <div class="flex items-start gap-4 p-4 rounded-xl bg-red-50/50 dark:bg-red-900/10 border border-red-100 dark:border-red-900/30">
-                                                <div class="shrink-0 w-2 h-2 mt-2 rounded-full bg-red-400"></div>
-                                                <div class="flex-1 min-w-0">
-                                                    <p class="text-sm font-medium text-gray-900 dark:text-gray-100">
-                                                        {{ \App\Models\BusinessEntity::asicRenewalDateLabel() }} due &mdash; {{ $asicEntity->legal_name }}
-                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-semibold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-200 align-middle">ASIC</span>
-                                                    </p>
-                                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ $asicRow->due_date->format('d/m/Y') }}</p>
-                                                    <div class="mt-2">
-                                                        <a href="{{ route('business-entities.show', $asicEntity) }}" class="text-xs font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 underline underline-offset-2">View entity</a>
-                                                    </div>
+                                @foreach ($entityDueDates as $entityDueDate)
+                                    @if ($entityDueDate->asic_due_date)
+                                        <div class="flex items-start gap-4 p-4 rounded-xl bg-red-50/50 dark:bg-red-900/10 border border-red-100 dark:border-red-900/30">
+                                            <div class="shrink-0 w-2 h-2 mt-2 rounded-full bg-red-400"></div>
+                                            <div class="flex-1 min-w-0">
+                                                <p class="text-sm font-medium text-gray-900 dark:text-gray-100">ASIC Due &mdash; {{ $entityDueDate->businessEntity?->legal_name ?? 'Unknown Entity' }} ({{ $entityDueDate->role ?? 'Unknown Role' }})</p>
+                                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ $entityDueDate->asic_due_date->format('d/m/Y') }}</p>
+                                                <div class="mt-2 flex gap-2">
+                                                    <form action="{{ route('entity-persons.finalize-due-date', $entityDueDate->id) }}" method="POST">
+                                                        @csrf
+                                                        <button type="submit" class="text-xs font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 underline underline-offset-2">Finalize</button>
+                                                    </form>
+                                                    <form action="{{ route('entity-persons.extend-due-date', $entityDueDate->id) }}" method="POST">
+                                                        @csrf
+                                                        <button type="submit" class="text-xs font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 underline underline-offset-2">Extend (30 days)</button>
+                                                    </form>
                                                 </div>
                                             </div>
-                                    @endforeach
-
-                                    @foreach ($entityDueDates as $entityDueDate)
-                                        @if ($entityDueDate->asic_due_date)
-                                            <div class="flex items-start gap-4 p-4 rounded-xl bg-red-50/50 dark:bg-red-900/10 border border-red-100 dark:border-red-900/30">
-                                                <div class="shrink-0 w-2 h-2 mt-2 rounded-full bg-red-400"></div>
-                                                <div class="flex-1 min-w-0">
-                                                    <p class="text-sm font-medium text-gray-900 dark:text-gray-100">ASIC Due &mdash; {{ $entityDueDate->businessEntity?->legal_name ?? 'Unknown Entity' }} ({{ $entityDueDate->role ?? 'Unknown Role' }})</p>
-                                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ $entityDueDate->asic_due_date->format('d/m/Y') }}</p>
-                                                    <div class="mt-2 flex gap-2">
-                                                        <form action="{{ route('entity-persons.finalize-due-date', $entityDueDate->id) }}" method="POST">
-                                                            @csrf
-                                                            <button type="submit" class="text-xs font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 underline underline-offset-2">Finalize</button>
-                                                        </form>
-                                                        <form action="{{ route('entity-persons.extend-due-date', $entityDueDate->id) }}" method="POST">
-                                                            @csrf
-                                                            <button type="submit" class="text-xs font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 underline underline-offset-2">Extend (30 days)</button>
-                                                        </form>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        @endif
-                                    @endforeach
-                                </div>
-                            @else
-                                <div class="text-center py-6">
-                                    <x-lucide-calendar class="w-10 h-10 text-gray-300 dark:text-gray-600 mx-auto mb-2" />
-                                    <p class="text-sm text-gray-500 dark:text-gray-400">No upcoming due dates.</p>
-                                </div>
-                            @endif
-                        </div>
-                    </div>
-
-                    {{-- Recent Items --}}
-                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        {{-- Business Entities --}}
-                        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-700 overflow-hidden">
-                            <div class="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700">
-                                <h3 class="text-sm font-bold text-gray-900 dark:text-white">Entities</h3>
-                                <a href="{{ route('business-entities.index') }}" class="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline">View All</a>
+                                        </div>
+                                    @endif
+                                @endforeach
                             </div>
-                            <div class="p-4">
-                                @if ($businessEntities->isEmpty())
-                                    <div class="text-center py-4">
-                                        <p class="text-sm text-gray-500 dark:text-gray-400 mb-2">No entities yet.</p>
-                                        <a href="{{ route('business-entities.create') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
-                                            <x-lucide-plus class="w-3.5 h-3.5" />
-                                            Add Entity
-                                        </a>
-                                    </div>
-                                @else
-                                    <div class="space-y-2">
-                                        @foreach ($businessEntities->take(3) as $entity)
-                                            <a href="{{ route('business-entities.show', $entity->id) }}" class="flex items-center justify-between p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors group">
-                                                <div class="min-w-0">
-                                                    <p class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{{ $entity->legal_name }}</p>
-                                                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ $entity->entity_type ?? 'N/A' }}</p>
-                                                </div>
-                                                <x-lucide-chevron-right class="w-4 h-4 text-gray-400 group-hover:text-blue-500 shrink-0 transition-colors" />
-                                            </a>
-                                        @endforeach
-                                    </div>
-                                @endif
+                        @else
+                            <div class="text-center py-6">
+                                <x-lucide-calendar class="w-10 h-10 text-gray-300 dark:text-gray-600 mx-auto mb-2" />
+                                <p class="text-sm text-gray-500 dark:text-gray-400">No upcoming due dates.</p>
                             </div>
-                        </div>
-
-                        {{-- Assets --}}
-                        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-700 overflow-hidden">
-                            <div class="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700">
-                                <h3 class="text-sm font-bold text-gray-900 dark:text-white">Assets</h3>
-                                <a href="{{ route('assets.index') }}" class="text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline">View All</a>
-                            </div>
-                            <div class="p-4">
-                                @if ($assets->isEmpty())
-                                    <div class="text-center py-4">
-                                        <p class="text-sm text-gray-500 dark:text-gray-400 mb-2">No assets yet.</p>
-                                        <a href="{{ $businessEntities->isNotEmpty() ? route('business-entities.assets.create', $businessEntities->first()->id) : route('business-entities.create') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">
-                                            <x-lucide-plus class="w-3.5 h-3.5" />
-                                            Add Asset
-                                        </a>
-                                    </div>
-                                @else
-                                    <div class="space-y-2">
-                                        @foreach ($assets->take(3) as $asset)
-                                            <a href="{{ route('business-entities.assets.show', [$asset->business_entity_id, $asset->id]) }}" class="flex items-center justify-between p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors group">
-                                                <div class="min-w-0">
-                                                    <p class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">{{ $asset->name }}</p>
-                                                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ $asset->asset_type }}</p>
-                                                </div>
-                                                <x-lucide-chevron-right class="w-4 h-4 text-gray-400 group-hover:text-emerald-500 shrink-0 transition-colors" />
-                                            </a>
-                                        @endforeach
-                                    </div>
-                                @endif
-                            </div>
-                        </div>
-
-                        {{-- Persons --}}
-                        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-700 overflow-hidden">
-                            <div class="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700">
-                                <h3 class="text-sm font-bold text-gray-900 dark:text-white">Persons</h3>
-                                <a href="{{ route('persons.index') }}" class="text-xs font-medium text-violet-600 dark:text-violet-400 hover:underline">View All</a>
-                            </div>
-                            <div class="p-4">
-                                @if ($uniquePersons->isEmpty())
-                                    <div class="text-center py-4">
-                                        <p class="text-sm text-gray-500 dark:text-gray-400 mb-2">No persons yet.</p>
-                                        <a href="{{ route('persons.create') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-600 dark:text-violet-400 hover:underline">
-                                            <x-lucide-plus class="w-3.5 h-3.5" />
-                                            Add Person
-                                        </a>
-                                    </div>
-                                @else
-                                    <div class="space-y-2">
-                                        @foreach ($uniquePersons->take(3) as $personData)
-                                            <a href="{{ route('persons.show', $personData['person']->id) }}" class="flex items-center justify-between p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors group">
-                                                <div class="min-w-0">
-                                                    <p class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors">{{ $personData['person']->first_name }} {{ $personData['person']->last_name }}</p>
-                                                    <div class="flex gap-1.5 mt-1">
-                                                        <span class="text-xs text-gray-500 dark:text-gray-400">{{ $personData['totalRoles'] }} role{{ $personData['totalRoles'] != 1 ? 's' : '' }}</span>
-                                                        @if($personData['activeRoles'] > 0)
-                                                            &middot; <span class="text-xs text-emerald-600 dark:text-emerald-400">{{ $personData['activeRoles'] }} active</span>
-                                                        @endif
-                                                    </div>
-                                                </div>
-                                                <x-lucide-chevron-right class="w-4 h-4 text-gray-400 group-hover:text-violet-500 shrink-0 transition-colors" />
-                                            </a>
-                                        @endforeach
-                                    </div>
-                                @endif
-                            </div>
-                        </div>
+                        @endif
                     </div>
                 </div>
 
-                {{-- Right Column (1/3 width) --}}
-                <div class="space-y-6">
-
-                    {{-- Quick Actions --}}
-                    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-700 overflow-hidden">
-                        <div class="p-5 border-b border-gray-100 dark:border-gray-700">
-                            <h3 class="text-sm font-bold text-gray-900 dark:text-white">Quick Actions</h3>
-                        </div>
-                        <div class="p-4 space-y-1.5">
-                            <a href="{{ route('business-entities.create') }}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors group">
-                                <div class="w-9 h-9 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center shrink-0">
-                                    <x-lucide-plus class="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                                </div>
-                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-blue-700 dark:group-hover:text-blue-300 transition-colors">Add Entity</span>
-                            </a>
-                            <a href="{{ $businessEntities->isNotEmpty() ? route('business-entities.assets.create', $businessEntities->first()->id) : route('business-entities.create') }}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors group">
-                                <div class="w-9 h-9 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center shrink-0">
-                                    <x-lucide-package class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                                </div>
-                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors">Add Asset</span>
-                            </a>
-                            <a href="{{ route('persons.create') }}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-violet-50 dark:hover:bg-violet-900/20 transition-colors group">
-                                <div class="w-9 h-9 rounded-lg bg-violet-100 dark:bg-violet-900/30 flex items-center justify-center shrink-0">
-                                    <x-lucide-user class="w-4 h-4 text-violet-600 dark:text-violet-400" />
-                                </div>
-                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-violet-700 dark:group-hover:text-violet-300 transition-colors">Add Person</span>
-                            </a>
-                            <button type="button" onclick="document.getElementById('add-transaction-btn')?.click()" class="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors group text-left">
-                                <div class="w-9 h-9 rounded-lg bg-indigo-100 dark:bg-indigo-900/30 flex items-center justify-center shrink-0">
-                                    <x-lucide-clipboard class="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                                </div>
-                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-indigo-700 dark:group-hover:text-indigo-300 transition-colors">Add Transaction</span>
-                            </button>
-                            <a href="{{ route('emails.index') }}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-colors group">
-                                <div class="w-9 h-9 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center shrink-0">
-                                    <x-lucide-mail class="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                                </div>
-                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-purple-700 dark:group-hover:text-purple-300 transition-colors">Emails</span>
-                            </a>
-                        </div>
-                    </div>
-
-                    {{-- Entities & Portfolio --}}
-                    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-700 overflow-hidden">
-                        <div class="p-5 border-b border-gray-100 dark:border-gray-700">
-                            <h3 class="text-sm font-bold text-gray-900 dark:text-white">Entities & Portfolio</h3>
-                        </div>
-                        <div class="p-4 space-y-1.5">
-                            <a href="{{ route('business-entities.index') }}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors group">
-                                <div class="w-9 h-9 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center shrink-0">
-                                    <x-lucide-building-2 class="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                                </div>
-                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-blue-700 dark:group-hover:text-blue-300 transition-colors">Business Entities</span>
-                            </a>
-                            <a href="{{ route('assets.index') }}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors group">
-                                <div class="w-9 h-9 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center shrink-0">
-                                    <x-lucide-package class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                                </div>
-                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors">Assets</span>
-                            </a>
-                            <a href="{{ route('persons.index') }}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-violet-50 dark:hover:bg-violet-900/20 transition-colors group">
-                                <div class="w-9 h-9 rounded-lg bg-violet-100 dark:bg-violet-900/30 flex items-center justify-center shrink-0">
-                                    <x-lucide-users class="w-4 h-4 text-violet-600 dark:text-violet-400" />
-                                </div>
-                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-violet-700 dark:group-hover:text-violet-300 transition-colors">Persons</span>
-                            </a>
-                            <a href="{{ route('portfolio.index') }}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-teal-50 dark:hover:bg-teal-900/20 transition-colors group">
-                                <div class="w-9 h-9 rounded-lg bg-teal-100 dark:bg-teal-900/30 flex items-center justify-center shrink-0">
-                                    <x-lucide-bar-chart-3 class="w-4 h-4 text-teal-600 dark:text-teal-400" />
-                                </div>
-                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-teal-700 dark:group-hover:text-teal-300 transition-colors">Property Portfolio</span>
-                            </a>
-                            <a href="{{ route('financial-reports.index') }}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors group">
-                                <div class="w-9 h-9 rounded-lg bg-indigo-100 dark:bg-indigo-900/30 flex items-center justify-center shrink-0">
-                                    <x-lucide-pie-chart class="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                                </div>
-                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-indigo-700 dark:group-hover:text-indigo-300 transition-colors">Reports Hub</span>
-                            </a>
-                        </div>
-                    </div>
-
-                    {{-- Accounting & Finance --}}
-                    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-700 overflow-hidden">
-                        <div class="p-5 border-b border-gray-100 dark:border-gray-700">
-                            <h3 class="text-sm font-bold text-gray-900 dark:text-white">Accounting & Finance</h3>
-                        </div>
-                        <div class="p-4 space-y-1.5">
-                            <a href="{{ route('chart-of-accounts.index') }}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors group">
-                                <div class="w-9 h-9 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center shrink-0">
-                                    <x-lucide-calculator class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                                </div>
-                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors">Chart of Accounts</span>
-                            </a>
-                            <a href="{{ route('bank-accounts.index') }}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors group">
-                                <div class="w-9 h-9 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center shrink-0">
-                                    <x-lucide-credit-card class="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                                </div>
-                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-blue-700 dark:group-hover:text-blue-300 transition-colors">Bank Accounts</span>
-                            </a>
-                            <a href="{{ route('transactions.index') }}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-colors group">
-                                <div class="w-9 h-9 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center shrink-0">
-                                    <x-lucide-clipboard class="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                                </div>
-                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-purple-700 dark:group-hover:text-purple-300 transition-colors">Transactions</span>
-                            </a>
-                            <a href="{{ route('invoices.index') }}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-orange-50 dark:hover:bg-orange-900/20 transition-colors group">
-                                <div class="w-9 h-9 rounded-lg bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center shrink-0">
-                                    <x-lucide-file-text class="w-4 h-4 text-orange-600 dark:text-orange-400" />
-                                </div>
-                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-orange-700 dark:group-hover:text-orange-300 transition-colors">Invoices</span>
-                            </a>
-                            <a href="{{ route('vendors.index') }}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-teal-50 dark:hover:bg-teal-900/20 transition-colors group">
-                                <div class="w-9 h-9 rounded-lg bg-teal-100 dark:bg-teal-900/30 flex items-center justify-center shrink-0">
-                                    <x-lucide-truck class="w-4 h-4 text-teal-600 dark:text-teal-400" />
-                                </div>
-                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-teal-700 dark:group-hover:text-teal-300 transition-colors">Vendors</span>
-                            </a>
-                        </div>
-                    </div>
-                </div>
             </div>
         </div>
     </div>

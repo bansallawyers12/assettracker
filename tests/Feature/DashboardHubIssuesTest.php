@@ -35,48 +35,30 @@ it('preserves reminder form selections on validation redirect', function () {
         ->and($html)->toContain('syncReminderAssetSelect');
 });
 
-it('uses uniquePersons count for the persons stat card', function () {
+it('links reminders and due dates to the bills and tasks lists', function () {
     $html = file_get_contents(resource_path('views/dashboard.blade.php'));
 
-    expect($html)->toContain('{{ $uniquePersons->count() }}')
-        ->and($html)->toContain('Persons</div>');
-});
-
-it('renders interactive links on all dashboard stat cards', function () {
-    $html = file_get_contents(resource_path('views/dashboard.blade.php'));
-
-    expect($html)->toContain("route('business-entities.index')")
-        ->and($html)->toContain("route('assets.index')")
-        ->and($html)->toContain("route('persons.index')")
-        ->and($html)->toContain("route('bills-tasks.index', ['tab' => 'reminders'])")
-        ->and($html)->toContain("route('bills-tasks.index', ['tab' => 'due'])")
+    expect($html)->toContain("route('bills-tasks.index', ['tab' => 'due'])")
         ->and($html)->not->toContain("route('commitments.index')");
 });
 
-it('provides primary creation actions in hero banner and quick actions sidebar', function () {
+it('provides primary creation actions in the hero banner', function () {
     $html = file_get_contents(resource_path('views/dashboard.blade.php'));
 
-    // Hero banner actions
     expect($html)->toContain('New Entity')
         ->and($html)->toContain('New Asset')
         ->and($html)->toContain('New Person')
         ->and($html)->toContain('Add Transaction')
-        // Quick Actions sidebar
-        ->and($html)->toContain('Add Entity')
-        ->and($html)->toContain('Add Asset')
-        ->and($html)->toContain('Add Person');
+        ->and($html)->not->toContain('Quick Actions');
 });
 
-it('provides empty state creation links and accounting links', function () {
+it('does not keep directory lists or hub sidebars on the dashboard', function () {
     $html = file_get_contents(resource_path('views/dashboard.blade.php'));
 
-    expect($html)->toContain('No entities yet.')
-        ->and($html)->toContain('No assets yet.')
-        ->and($html)->toContain('No persons yet.')
-        ->and($html)->toContain("route('chart-of-accounts.index')")
-        ->and($html)->toContain("route('bank-accounts.index')")
-        ->and($html)->toContain("route('transactions.index')")
-        ->and($html)->toContain("route('invoices.index')")
-        ->and($html)->toContain("route('vendors.index')")
+    expect($html)->not->toContain('No entities yet.')
+        ->and($html)->not->toContain('No assets yet.')
+        ->and($html)->not->toContain('No persons yet.')
+        ->and($html)->not->toContain('Entities & Portfolio')
+        ->and($html)->not->toContain('Accounting & Finance')
         ->and($html)->not->toContain("route('commitments.index')");
 });

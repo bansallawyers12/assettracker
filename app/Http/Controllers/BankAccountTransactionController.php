@@ -12,6 +12,7 @@ use App\Services\BankAccountBalanceSnapshotService;
 use App\Services\BankStatementMatchSuggester;
 use App\Services\UnmatchedLoanRepaymentAuditor;
 use App\Support\TransactionListFilters;
+use App\Support\WorkingEntityScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -50,8 +51,16 @@ class BankAccountTransactionController extends Controller
         ]));
     }
 
-    public function unmatchedLinesPage(Request $request, BankAccount $bankAccount): View
+    public function unmatchedLinesPage(Request $request, BankAccount $bankAccount, WorkingEntityScope $workingEntity): View
     {
+        if (! $request->filled('business_entity_id')) {
+            $workingEntityId = $workingEntity->selectedId();
+            if ($workingEntityId !== null
+                && $bankAccount->eligibleTransactionEntities()->contains('id', $workingEntityId)) {
+                $request->merge(['business_entity_id' => $workingEntityId]);
+            }
+        }
+
         $viewData = $this->transactionsPanelViewData($request, $bankAccount);
 
         if (! $viewData['canImport']) {
@@ -165,7 +174,8 @@ class BankAccountTransactionController extends Controller
             $bankAccount,
             $matchCandidates,
             $defaultAssetId,
-            $invoiceCandidates
+            $invoiceCandidates,
+            $contextEntityId ?? $defaultEntityId
         );
 
         $filtersActive = TransactionListFilters::isActive($filters);

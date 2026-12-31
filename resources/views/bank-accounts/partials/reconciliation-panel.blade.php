@@ -90,16 +90,27 @@
             @else
                 <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">Reconcile statement</h3>
                 <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">
-                    Upload a CSV or Excel (.xlsx), confirm Date / Description / Amount columns (auto-detected; drag to remap), then accept selected rows. Nothing posts until you accept.
+                    @if ($unmatchedLinesFocus)
+                        Select OK on a line to accept its suggestion, or tick lines and select Accept selected. Simple create lines can be coded in Cash coding. Nothing posts until you accept.
+                    @else
+                        Upload a CSV or Excel (.xlsx), confirm Date / Description / Amount columns (auto-detected; drag to remap), then accept selected rows. Nothing posts until you accept.
+                    @endif
                     @if ($isOffsetCashAccount)
                         This is the offset (cash) account — book interest, fees, and repayments on the linked loan account; money moved to or from the loan is Internal transfer.
                     @endif
                 </p>
             @endif
         </div>
-        <span class="text-xs font-medium text-amber-800 dark:text-amber-200" data-bank-import-unmatched-count>
-            {{ $unmatchedEntries->count() }} {{ $pendingCountLabel }}
-        </span>
+        <div class="flex flex-col items-start gap-1 sm:items-end">
+            <span class="text-xs font-medium text-amber-800 dark:text-amber-200" data-bank-import-unmatched-count>
+                {{ $unmatchedEntries->count() }} {{ $pendingCountLabel }}
+            </span>
+            @unless($isLoanActivityImport)
+                <a href="{{ route('bank-accounts.rules.index') }}" class="text-xs font-medium text-indigo-700 hover:text-indigo-500 dark:text-indigo-300">
+                    Bank rules
+                </a>
+            @endunless
+        </div>
     </div>
 
     @php
@@ -121,39 +132,39 @@
         </div>
     @endif
 
+    <div
+        data-bank-import-errors
+        class="mt-4 hidden rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300"
+    ></div>
+
+    @if($importEntities->count() > 1)
+        <div class="mt-4">
+            <label for="bank_import_entity_id" class="block text-xs font-medium text-gray-700 dark:text-gray-300">
+                Booking entity <span class="text-red-500">*</span>
+            </label>
+            <x-tom-select
+                id="bank_import_entity_id"
+                name="business_entity_id"
+                data-bank-import-entity
+                required
+                class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+            >
+                <option value="">Select entity…</option>
+                @foreach($importEntities as $entity)
+                    <option value="{{ $entity->id }}" @selected((int) ($defaultImportEntityId ?? 0) === (int) $entity->id)>
+                        {{ $entity->legal_name }}
+                    </option>
+                @endforeach
+            </x-tom-select>
+        </div>
+    @elseif($importEntities->count() === 1)
+        <input type="hidden" name="business_entity_id" data-bank-import-entity value="{{ $importEntities->first()->id }}">
+    @endif
+
     @if (! $unmatchedLinesFocus)
     <form class="mt-4 space-y-3" data-bank-import-upload-form enctype="multipart/form-data">
-        <div
-            data-bank-import-errors
-            class="hidden rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300"
-        ></div>
-
         <div class="grid gap-3 sm:grid-cols-2">
-            @if($importEntities->count() > 1)
-                <div>
-                    <label for="bank_import_entity_id" class="block text-xs font-medium text-gray-700 dark:text-gray-300">
-                        Booking entity <span class="text-red-500">*</span>
-                    </label>
-                    <x-tom-select
-                        id="bank_import_entity_id"
-                        name="business_entity_id"
-                        data-bank-import-entity
-                        required
-                        class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
-                    >
-                        <option value="">Select entity…</option>
-                        @foreach($importEntities as $entity)
-                            <option value="{{ $entity->id }}" @selected((int) ($defaultImportEntityId ?? 0) === (int) $entity->id)>
-                                {{ $entity->legal_name }}
-                            </option>
-                        @endforeach
-                    </x-tom-select>
-                </div>
-            @elseif($importEntities->count() === 1)
-                <input type="hidden" name="business_entity_id" data-bank-import-entity value="{{ $importEntities->first()->id }}">
-            @endif
-
-            <div class="{{ $importEntities->count() > 1 ? '' : 'sm:col-span-2' }}">
+            <div class="sm:col-span-2">
                 <label for="bank_import_statement_file" class="block text-xs font-medium text-gray-700 dark:text-gray-300">
                     Statement file <span class="text-red-500">*</span>
                 </label>
@@ -406,302 +417,32 @@
             ])
             data-bank-import-entries
         >
-            @forelse($unmatchedEntries as $entry)
-                @php
-                    $suggestion = $suggestions[(int) $entry->id] ?? [
-                        'action' => 'none',
-                        'confidence' => 'low',
-                        'reason' => null,
-                        'transaction_id' => null,
-                        'transaction_type' => null,
-                        'asset_id' => null,
-                    ];
-                    $confidence = $suggestion['confidence'] ?? 'low';
-                    $action = $suggestion['action'] ?? 'none';
-                    $suggestedType = $suggestion['transaction_type'] ?? null;
-                    $suggestedTxId = $suggestion['transaction_id'] ?? null;
-                    $suggestedInvoiceId = $suggestion['invoice_id'] ?? null;
-                    $suggestedInvoiceNumber = $suggestion['invoice_number'] ?? null;
-                    $suggestedAllocations = is_array($suggestion['allocations'] ?? null) ? $suggestion['allocations'] : [];
-                    $suggestedAllocationCount = count($suggestedAllocations);
-                    $typeLabel = $suggestedType ? ($allTypes[$suggestedType] ?? $suggestedType) : null;
-                    $balanceAfter = is_array($entry->meta) ? ($entry->meta['balance_after'] ?? null) : null;
-                    $hasSuggestion = in_array($confidence, ['high', 'medium'], true) && $action !== 'none';
-                    $suggestedAllocationIds = collect($suggestedAllocations)
-                        ->pluck('invoice_id')
-                        ->map(fn ($id) => (int) $id)
-                        ->filter()
-                        ->all();
-                    if ($suggestedAllocationIds === [] && $suggestedInvoiceId) {
-                        $suggestedAllocationIds = [(int) $suggestedInvoiceId];
+            @php
+                $cashCodingEnabled = ! $isLoanActivityImport;
+                $cashCodingEntries = collect();
+                $matchLineEntries = collect();
+                foreach ($unmatchedEntries as $partitionEntry) {
+                    $partitionSuggestion = $suggestions[(int) $partitionEntry->id] ?? [];
+                    $partitionAction = $partitionSuggestion['action'] ?? 'none';
+                    $partitionType = $partitionSuggestion['transaction_type'] ?? null;
+                    $partitionDescription = strtolower((string) ($partitionEntry->description ?? ''));
+                    $isRentReceipt = (float) $partitionEntry->amount > 0 && (
+                        $partitionType === 'rental_income'
+                        || preg_match('/rent received|rental income|\brent\b/', $partitionDescription) === 1
+                    );
+                    $isCashCodingLine = $cashCodingEnabled
+                        && ! in_array($partitionAction, ['match_transaction', 'match_invoice'], true)
+                        && $partitionType !== \App\Models\Transaction::TYPE_INTERNAL_TRANSFER
+                        && ! $isRentReceipt;
+
+                    if ($isCashCodingLine) {
+                        $cashCodingEntries->push($partitionEntry);
+                    } else {
+                        $matchLineEntries->push($partitionEntry);
                     }
-                    $entrySearchText = strtolower(implode(' ', array_filter([
-                        $entry->description,
-                        $entry->date?->format('d/m/Y'),
-                        $entry->date?->format('Y-m-d'),
-                        (string) $entry->amount,
-                        number_format(abs((float) $entry->amount), 2),
-                    ], fn ($part) => $part !== null && $part !== '')));
-                @endphp
-                <div
-                    class="rounded-md border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900"
-                    data-bank-import-entry
-                    data-entry-id="{{ $entry->id }}"
-                    data-entry-amount="{{ $entry->amount }}"
-                    data-entry-date="{{ $entry->date?->format('Y-m-d') }}"
-                    data-entry-search="{{ $entrySearchText }}"
-                    data-has-suggestion="{{ $hasSuggestion ? '1' : '0' }}"
-                >
-                    <div class="flex items-start gap-3">
-                        <input
-                            type="checkbox"
-                            class="mt-1 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                            data-bank-import-select
-                            @checked($hasSuggestion)
-                        >
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-start justify-between gap-3">
-                                <div class="min-w-0">
-                                    <div class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{{ $entry->description ?: '—' }}</div>
-                                    <div class="text-xs text-gray-500 dark:text-gray-400">
-                                        {{ $entry->date?->format('d/m/Y') ?? '—' }}
-                                        @if($balanceAfter !== null)
-                                            · Bal ${{ number_format((float) $balanceAfter, 2) }}
-                                        @endif
-                                    </div>
-                                </div>
-                                <div class="shrink-0 text-sm font-semibold tabular-nums {{ (float) $entry->amount >= 0 ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400' }}">
-                                    {{ (float) $entry->amount >= 0 ? '+' : '−' }}${{ number_format(abs((float) $entry->amount), 2) }}
-                                </div>
-                            </div>
-
-                            <div class="mt-2 flex flex-wrap items-center gap-2">
-                                @if($hasSuggestion && $action === 'match_transaction')
-                                    <span class="rounded bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" data-bank-import-suggestion-label>
-                                        Match · {{ $typeLabel ?: 'Transaction' }} · TXN-{{ $suggestedTxId }}
-                                    </span>
-                                @elseif($hasSuggestion && $action === 'match_invoice')
-                                    <span class="rounded bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" data-bank-import-suggestion-label>
-                                        @if($suggestedAllocationCount > 1)
-                                            Match · {{ $suggestedAllocationCount }} invoices
-                                        @else
-                                            Match · Invoice · {{ $suggestedInvoiceNumber ?: ('#'.$suggestedInvoiceId) }}
-                                        @endif
-                                    </span>
-                                @elseif($hasSuggestion && $action === 'create_transaction')
-                                    <span class="rounded bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800 dark:bg-sky-950/40 dark:text-sky-200" data-bank-import-suggestion-label>
-                                        Create · {{ $typeLabel ?: 'Transaction' }} · ${{ number_format(abs((float) $entry->amount), 2) }}
-                                    </span>
-                                @else
-                                    <span class="rounded bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300" data-bank-import-suggestion-label>
-                                        No suggestion
-                                    </span>
-                                @endif
-
-                                @if(in_array($confidence, ['high', 'medium'], true) && $action !== 'none')
-                                    <span class="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide {{ $confidence === 'high' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200' }}">
-                                        {{ $confidence }}
-                                    </span>
-                                @endif
-
-                                @if(!empty($suggestion['reason']))
-                                    <span class="text-[11px] text-gray-500 dark:text-gray-400">{{ $suggestion['reason'] }}</span>
-                                @endif
-
-                                <button
-                                    type="button"
-                                    class="text-xs font-medium text-indigo-600 hover:text-indigo-500"
-                                    data-bank-import-toggle-change
-                                    aria-expanded="false"
-                                >
-                                    Change ▾
-                                </button>
-                            </div>
-
-                            <div class="mt-3 hidden space-y-3" data-bank-import-change>
-                                <p class="text-[11px] text-gray-500 dark:text-gray-400" data-bank-import-change-hint>
-                                    Choose one path. Match and create options clear each other when you pick a value.
-                                </p>
-
-                                <div class="rounded-md border border-emerald-200 bg-emerald-50/60 p-2.5 dark:border-emerald-900/50 dark:bg-emerald-950/30" data-bank-import-match-section>
-                                    <p class="text-[11px] font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-200">Match</p>
-                                    <p class="mt-0.5 text-[11px] text-emerald-700/90 dark:text-emerald-300/90">
-                                        Link this statement line to something already in the books.
-                                    </p>
-                                    <div class="mt-2 grid gap-2 sm:grid-cols-2">
-                                        <div>
-                                            <label class="block text-[11px] font-medium text-gray-700 dark:text-gray-300">Match existing</label>
-                                            <p class="mt-0.5 text-[10px] text-gray-500 dark:text-gray-400" data-bank-import-match-existing-hint>
-                                                Booked lines waiting for a bank match — not chart of accounts.
-                                            </p>
-                                            <x-tom-select
-                                                data-bank-import-transaction
-                                                class="mt-1 block w-full rounded-md border-gray-300 text-xs shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-                                            >
-                                                <option value="">— None —</option>
-                                                @forelse($matchCandidates as $candidate)
-                                                    <option
-                                                        value="{{ $candidate->id }}"
-                                                        data-amount="{{ $candidate->amount }}"
-                                                        data-date="{{ $candidate->date?->format('Y-m-d') }}"
-                                                        @selected((int) ($suggestedTxId ?? 0) === (int) $candidate->id)
-                                                    >
-                                                        {{ $candidate->date?->format('d/m/Y') }} · ${{ number_format((float) $candidate->amount, 2) }}
-                                                        · {{ \Illuminate\Support\Str::limit($candidate->description ?: 'No description', 40) }}
-                                                        @if($candidate->businessEntity)
-                                                            ({{ $candidate->businessEntity->legal_name }})
-                                                        @endif
-                                                    </option>
-                                                @empty
-                                                    {{-- Options stay empty until unmatched booked transactions exist for this entity. --}}
-                                                @endforelse
-                                            </x-tom-select>
-                                            @if($matchCandidates->isEmpty())
-                                                <p class="mt-1 text-[10px] text-gray-500 dark:text-gray-400" data-bank-import-match-existing-empty>
-                                                    No unmatched booked transactions for this entity yet. Use create below, or enter the transaction first.
-                                                </p>
-                                            @endif
-                                        </div>
-                                        @unless($isLoanActivityImport)
-                                            <div class="sm:col-span-2">
-                                                <label class="block text-[11px] font-medium text-gray-700 dark:text-gray-300">Match invoice(s)</label>
-                                                <p class="mt-0.5 text-[10px] text-gray-500 dark:text-gray-400">
-                                                    Open invoices / AR — separate from Match existing.
-                                                </p>
-                                                <x-tom-select
-                                                    multiple
-                                                    data-bank-import-invoice
-                                                    class="mt-1 block w-full rounded-md border-gray-300 text-xs shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-                                                >
-                                                    @foreach($invoiceCandidates as $invoiceCandidate)
-                                                        @php
-                                                            $amountDue = $invoiceCandidate->amountDue();
-                                                        @endphp
-                                                        <option
-                                                            value="{{ $invoiceCandidate->id }}"
-                                                            data-amount="{{ $amountDue }}"
-                                                            data-amount-due="{{ $amountDue }}"
-                                                            data-total="{{ $invoiceCandidate->total_amount }}"
-                                                            data-date="{{ $invoiceCandidate->issue_date?->format('Y-m-d') }}"
-                                                            data-due-date="{{ $invoiceCandidate->due_date?->format('Y-m-d') }}"
-                                                            data-lease-id="{{ $invoiceCandidate->lease_id ?? '' }}"
-                                                            data-customer-name="{{ $invoiceCandidate->customer_name }}"
-                                                            @selected(in_array((int) $invoiceCandidate->id, $suggestedAllocationIds, true))
-                                                        >
-                                                            {{ $invoiceCandidate->invoice_number }}
-                                                            · due ${{ number_format((float) $amountDue, 2) }}
-                                                            · {{ \Illuminate\Support\Str::limit($invoiceCandidate->customer_name ?: 'No customer', 30) }}
-                                                            · {{ $invoiceCandidate->issue_date?->format('d/m/Y') }}
-                                                        </option>
-                                                    @endforeach
-                                                </x-tom-select>
-                                                <div class="mt-2 hidden space-y-1.5 rounded-md border border-gray-200 p-2 dark:border-gray-700" data-bank-import-invoice-split>
-                                                    <div class="space-y-1.5" data-bank-import-invoice-split-rows></div>
-                                                    <div class="flex items-center justify-between gap-2 border-t border-gray-200 pt-1.5 text-[11px] dark:border-gray-700">
-                                                        <span class="text-gray-600 dark:text-gray-400" data-bank-import-invoice-split-footer>Allocated $0.00 / credit $0.00</span>
-                                                        <span class="font-medium text-red-600 dark:text-red-400 hidden" data-bank-import-invoice-split-error></span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        @endunless
-                                    </div>
-                                </div>
-
-                                <div class="rounded-md border border-sky-200 bg-sky-50/60 p-2.5 dark:border-sky-900/50 dark:bg-sky-950/30" data-bank-import-create-section>
-                                    <p class="text-[11px] font-semibold uppercase tracking-wide text-sky-800 dark:text-sky-200">Create new</p>
-                                    <p class="mt-0.5 text-[11px] text-sky-700/90 dark:text-sky-300/90">
-                                        Book a new transaction from this statement line (not a match to an existing one).
-                                    </p>
-                                    <div class="mt-2 grid gap-2 sm:grid-cols-2">
-                                        <div>
-                                            <label class="block text-[11px] font-medium text-gray-700 dark:text-gray-300">Or create as type</label>
-                                            <p class="mt-0.5 text-[10px] text-gray-500 dark:text-gray-400">
-                                                @if($isLoanActivityImport)
-                                                    Asset Purchase adds the charge to the property and this loan.
-                                                @else
-                                                    e.g. Internal Transfer, Rent, Rates — uses the standard type map.
-                                                @endif
-                                            </p>
-                                            <x-tom-select
-                                                data-bank-import-create-type
-                                                class="mt-1 block w-full rounded-md border-gray-300 text-xs shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-                                            >
-                                                <option value="">— None —</option>
-                                                @foreach($transactionTypeGroups as $groupLabel => $types)
-                                                    <optgroup label="{{ $groupLabel }}">
-                                                        @foreach($types as $typeKey => $typeLabelOption)
-                                                            <option value="{{ $typeKey }}" @selected($suggestedType === $typeKey && $action === 'create_transaction')>
-                                                                {{ $typeLabelOption }}
-                                                            </option>
-                                                        @endforeach
-                                                    </optgroup>
-                                                @endforeach
-                                            </x-tom-select>
-                                        </div>
-                                        <div class="sm:col-span-2">
-                                            <label class="block text-[11px] font-medium text-gray-700 dark:text-gray-300">Or create from chart account</label>
-                                            <p class="mt-0.5 text-[10px] text-gray-500 dark:text-gray-400" data-bank-import-chart-account-hint>
-                                                @if($isLoanActivityImport)
-                                                    Same chart as cash accounts, except Bank/Cash and this loan. The other side of the journal is the loan (4000).
-                                                @else
-                                                    Active GL accounts — the type that will be created is shown below (e.g. 2500 → Director Loan).
-                                                @endif
-                                            </p>
-                                            <x-tom-select
-                                                data-bank-import-chart-account
-                                                class="mt-1 block w-full rounded-md border-gray-300 text-xs shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-                                            >
-                                                <option value="">— None —</option>
-                                                @foreach(($chartAccounts ?? collect()) as $chartAccount)
-                                                    @continue(in_array(trim((string) $chartAccount->account_code), $loanChartExcludedCodes, true))
-                                                    <option
-                                                        value="{{ $chartAccount->id }}"
-                                                        data-account-code="{{ $chartAccount->account_code }}"
-                                                        data-account-type="{{ $chartAccount->account_type }}"
-                                                        data-account-name="{{ $chartAccount->account_name }}"
-                                                    >
-                                                        {{ $chartAccount->account_code }} - {{ $chartAccount->account_name }}
-                                                    </option>
-                                                @endforeach
-                                            </x-tom-select>
-                                            <p
-                                                class="mt-1.5 hidden text-[11px] leading-snug text-indigo-700 dark:text-indigo-300"
-                                                data-bank-import-chart-type-preview
-                                                role="status"
-                                            ></p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="rounded-md border border-gray-200 dark:border-gray-700 p-2.5" data-bank-import-markers-section>
-                                    <p class="text-[11px] font-medium text-gray-600 dark:text-gray-400 mb-2">Create markers</p>
-                                    <div class="grid gap-2 sm:grid-cols-2">
-                                        <label class="inline-flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300">
-                                            <input type="checkbox" value="1" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" data-bank-import-subject-to-bas>
-                                            Subject to BAS
-                                        </label>
-                                        <label class="inline-flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300">
-                                            <input type="checkbox" value="1" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" data-bank-import-is-flagged>
-                                            Flagged
-                                        </label>
-                                    </div>
-                                    <div class="mt-2">
-                                        <label class="block text-[11px] font-medium text-gray-600 dark:text-gray-400">Comments</label>
-                                        <input type="text" class="mt-1 block w-full rounded-md border-gray-300 text-xs shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" data-bank-import-comments placeholder="Optional marker notes">
-                                    </div>
-                                </div>
-                            </div>
-
-                            <input type="hidden" data-bank-import-suggested-action value="{{ $action }}">
-                            <input type="hidden" data-bank-import-suggested-transaction value="{{ $suggestedTxId ?? '' }}">
-                            <input type="hidden" data-bank-import-suggested-invoice value="{{ $suggestedInvoiceId ?? '' }}">
-                            <input type="hidden" data-bank-import-suggested-allocations value="{{ e(json_encode($suggestedAllocations)) }}">
-                            <input type="hidden" data-bank-import-suggested-type value="{{ $suggestedType ?? '' }}">
-                            <input type="hidden" data-bank-import-suggested-asset value="{{ $suggestion['asset_id'] ?? '' }}">
-                        </div>
-                    </div>
-                </div>
-            @empty
+                }
+            @endphp
+            @if($unmatchedEntries->isEmpty())
                 <p class="text-sm text-gray-500 dark:text-gray-400 text-center py-4" data-bank-import-empty>
                     @if($isLoanActivityImport)
                         No loan activity lines waiting. Upload the loan CSV to apply interest, fees, and repayments.
@@ -709,7 +450,34 @@
                         No unmatched statement lines. Upload a CSV/Excel file to begin.
                     @endif
                 </p>
-            @endforelse
+            @else
+                @if($matchLineEntries->isNotEmpty())
+                    <div class="space-y-3" data-bank-import-match-lines>
+                        @foreach($matchLineEntries as $entry)
+                            @include('bank-accounts.partials.reconciliation-unmatched-entry', [
+                                'entry' => $entry,
+                                'cashCodingRow' => false,
+                            ])
+                        @endforeach
+                    </div>
+                @endif
+                @if($cashCodingEnabled && $cashCodingEntries->isNotEmpty())
+                    <div class="space-y-3 {{ $matchLineEntries->isNotEmpty() ? 'mt-4' : '' }}" data-cash-coding-grid>
+                        <div>
+                            <h5 class="text-xs font-semibold uppercase tracking-wide text-gray-700 dark:text-gray-300">Cash coding</h5>
+                            <p class="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
+                                Simple lines that only need an account. Prefills come from a bank rule or the last coding. Rent receipts stay on Match invoice(s). Nothing posts until you select OK or Accept selected.
+                            </p>
+                        </div>
+                        @foreach($cashCodingEntries as $entry)
+                            @include('bank-accounts.partials.reconciliation-unmatched-entry', [
+                                'entry' => $entry,
+                                'cashCodingRow' => true,
+                            ])
+                        @endforeach
+                    </div>
+                @endif
+            @endif
             <p class="hidden text-sm text-gray-500 dark:text-gray-400 text-center py-4" data-bank-import-unmatched-search-empty-list>
                 No lines match your search.
             </p>

@@ -93,7 +93,8 @@ it('registers the bank account unmatched lines full page route', function () {
 });
 
 it('exposes unmatched lines view controls in the reconciliation partial', function () {
-    $html = file_get_contents(resource_path('views/bank-accounts/partials/reconciliation-panel.blade.php'));
+    $html = file_get_contents(resource_path('views/bank-accounts/partials/reconciliation-panel.blade.php'))
+        ."\n".file_get_contents(resource_path('views/bank-accounts/partials/reconciliation-unmatched-entry.blade.php'));
     $panel = file_get_contents(resource_path('views/bank-accounts/partials/transactions-panel.blade.php'));
     $unmatchedView = file_get_contents(resource_path('views/bank-accounts/unmatched-lines.blade.php'));
     $js = file_get_contents(resource_path('js/bank-reconciliation.js'));
@@ -105,12 +106,19 @@ it('exposes unmatched lines view controls in the reconciliation partial', functi
         ->and($html)->toContain('data-bank-import-unmatched-maximize')
         ->and($html)->toContain('data-bank-import-unmatched-search')
         ->and($html)->toContain('data-entry-search')
+        ->and($html)->toContain('data-bank-import-ok')
+        ->and($html)->toContain('data-bank-import-find-match')
+        ->and($html)->toContain('Find &amp; match')
+        ->and($html)->toContain('data-bank-import-errors')
+        ->and($html)->toContain('data-bank-import-entity')
         ->and($html)->toContain('Full page')
         ->and($panel)->toContain('bank-accounts.unmatched-lines.page')
         ->and($panel)->toContain('unmatchedFullPageUrl')
         ->and($unmatchedView)->toContain('data-bank-unmatched-lines-page')
         ->and($js)->toContain('bindUnmatchedLinesViewControls')
         ->and($js)->toContain('bindUnmatchedLinesSearch')
+        ->and($js)->toContain('data-bank-import-ok')
+        ->and($js)->toContain('applyFindMatchFilter')
         ->and($modalJs)->toContain('initBankUnmatchedLinesPage')
         ->and($appJs)->toContain('initBankUnmatchedLinesPage');
 });

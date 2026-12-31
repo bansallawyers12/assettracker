@@ -27,7 +27,13 @@ it('renders the live dashboard overview widgets', function () {
         ->assertSee('Cash in and out')
         ->assertSee('Account watchlist')
         ->assertSee('Recent invoice payments')
-        ->assertSee('Add Transaction');
+        ->assertSee('Add Transaction')
+        ->assertSee('Reminders')
+        ->assertSee('Upcoming Due Dates')
+        ->assertDontSee('Quick Actions')
+        ->assertDontSee('Entities & Portfolio')
+        ->assertDontSee('Accounting & Finance')
+        ->assertDontSee('Due Soon');
 });
 
 it('shows unpaid invoice and bill totals on the dashboard', function () {

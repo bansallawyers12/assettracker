@@ -8,7 +8,7 @@ link: dashboard
 link_label: Open Dashboard
 ---
 
-The dashboard summarises money, tasks and due dates across all your entities, or for the entity chosen in the top bar.
+The dashboard summarises money, tasks and due dates across all your entities, or for the entity chosen in the top bar. Open entities, assets and persons from the **Entities** menu or the top-bar search.
 
 ## Focus on one entity
 
@@ -22,7 +22,7 @@ Choose **All entities** or one entity in the top bar. The dashboard figures foll
 - **Profit this month** is income minus expenses.
 - **Next BAS due** is the next activity statement date.
 
-Further down you can see each bank account's statement and book balances, tasks that need action, cash in and out for the last six months, and recent invoice payments.
+Further down you can see each bank account's statement and book balances, tasks that need action, cash in and out for the last six months, and recent invoice payments. A bank chip that says lines are still to reconcile opens those unmatched lines.
 
 ## Common actions
 

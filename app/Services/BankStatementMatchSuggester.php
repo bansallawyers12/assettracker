@@ -21,7 +21,10 @@ class BankStatementMatchSuggester
 
     public function __construct(
         private InvoicePaymentAllocator $allocator = new InvoicePaymentAllocator,
-    ) {}
+        private ?BankStatementCodingMemory $codingMemory = null,
+    ) {
+        $this->codingMemory ??= app(BankStatementCodingMemory::class);
+    }
 
     /**
      * @param  Collection<int, Transaction>  $candidates
@@ -47,7 +50,8 @@ class BankStatementMatchSuggester
         Collection $candidates,
         ?int $defaultAssetId = null,
         ?Collection $invoices = null,
-        ?array $remainingByInvoiceId = null
+        ?array $remainingByInvoiceId = null,
+        ?int $businessEntityId = null
     ): array {
         $none = $this->none();
         $invoices ??= collect();
@@ -73,6 +77,18 @@ class BankStatementMatchSuggester
             $offset = $this->suggestOffsetCreate($entry, $defaultAssetId);
             if ($offset !== null) {
                 return $offset;
+            }
+        }
+
+        if ($this->codingMemory !== null && $businessEntityId !== null) {
+            $coded = $this->codingMemory->suggestionFor(
+                $entry,
+                $bankAccount,
+                $businessEntityId,
+                $defaultAssetId
+            );
+            if ($coded !== null) {
+                return $coded;
             }
         }
 
@@ -129,7 +145,8 @@ class BankStatementMatchSuggester
         BankAccount $bankAccount,
         Collection $candidates,
         ?int $defaultAssetId = null,
-        ?Collection $invoices = null
+        ?Collection $invoices = null,
+        ?int $businessEntityId = null
     ): array {
         $out = [];
         $available = $candidates->values();
@@ -147,7 +164,8 @@ class BankStatementMatchSuggester
                 $available,
                 $defaultAssetId,
                 $availableInvoices,
-                $remainingByInvoiceId
+                $remainingByInvoiceId,
+                $businessEntityId
             );
             $out[(int) $entry->id] = $suggestion;
 

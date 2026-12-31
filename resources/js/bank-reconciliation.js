@@ -235,6 +235,7 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
 
     function populateCandidateSelects(candidates) {
         importPanel.querySelectorAll('[data-bank-import-transaction]').forEach((select) => {
+            select._findMatchSnapshot = null;
             const keep = select.value;
             select.innerHTML = '';
             const empty = document.createElement('option');
@@ -514,9 +515,20 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
         }
 
         const previous = keep.slice();
+        const findMatchQuery = select.closest('[data-bank-import-entry]')
+            ?.querySelector('[data-bank-import-find-match]')?.value || '';
         select.innerHTML = '';
         invoiceCandidateCache.forEach((invoice) => {
-            if (poolKey && invoicePoolKey(invoice) !== poolKey && !previous.includes(String(invoice.id))) {
+            const isSelected = previous.includes(String(invoice.id));
+            if (poolKey && invoicePoolKey(invoice) !== poolKey && !isSelected) {
+                return;
+            }
+            if (!isSelected && !findMatchQueryMatches([
+                invoice.invoice_number,
+                invoice.customer_name,
+                money(invoice.amount_due ?? invoice.total_amount ?? 0),
+                invoice.issue_date ? String(invoice.issue_date).split('-').reverse().join('/') : '',
+            ].filter(Boolean).join(' '), findMatchQuery)) {
                 return;
             }
             const option = document.createElement('option');
@@ -640,12 +652,18 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
             if (checkbox) {
                 checkbox.checked = hasSuggestion;
             }
+            const okBtn = entryEl.querySelector('[data-bank-import-ok]');
+            if (okBtn) {
+                okBtn.classList.toggle('hidden', !hasSuggestion);
+            }
+            renderAlternateChips(entryEl, Array.isArray(suggestion.alternates) ? suggestion.alternates : []);
 
             const actionInput = entryEl.querySelector('[data-bank-import-suggested-action]');
             const txInput = entryEl.querySelector('[data-bank-import-suggested-transaction]');
             const invoiceInput = entryEl.querySelector('[data-bank-import-suggested-invoice]');
             const allocationsInput = entryEl.querySelector('[data-bank-import-suggested-allocations]');
             const typeInput = entryEl.querySelector('[data-bank-import-suggested-type]');
+            const chartInput = entryEl.querySelector('[data-bank-import-suggested-chart-account]');
             const assetInput = entryEl.querySelector('[data-bank-import-suggested-asset]');
             if (actionInput) actionInput.value = action;
             if (txInput) txInput.value = suggestion.transaction_id ? String(suggestion.transaction_id) : '';
@@ -653,7 +671,12 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
             if (allocationsInput) {
                 allocationsInput.value = JSON.stringify(Array.isArray(suggestion.allocations) ? suggestion.allocations : []);
             }
+            const alternatesInput = entryEl.querySelector('[data-bank-import-suggested-alternates]');
+            if (alternatesInput) {
+                alternatesInput.value = JSON.stringify(Array.isArray(suggestion.alternates) ? suggestion.alternates : []);
+            }
             if (typeInput) typeInput.value = suggestion.transaction_type || '';
+            if (chartInput) chartInput.value = suggestion.chart_account_id ? String(suggestion.chart_account_id) : '';
             if (assetInput) assetInput.value = suggestion.asset_id ? String(suggestion.asset_id) : '';
 
             const label = entryEl.querySelector('[data-bank-import-suggestion-label]');
@@ -667,8 +690,12 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
             const txSelect = entryEl.querySelector('[data-bank-import-transaction]');
             const invoiceSelect = entryEl.querySelector('[data-bank-import-invoice]');
             const typeSelect = entryEl.querySelector('[data-bank-import-create-type]');
+            const chartSelect = entryEl.querySelector('[data-bank-import-chart-account]');
             if (txSelect) {
                 txSelect.value = suggestion.transaction_id ? String(suggestion.transaction_id) : '';
+            }
+            if (chartSelect) {
+                chartSelect.value = suggestion.chart_account_id ? String(suggestion.chart_account_id) : '';
             }
             if (invoiceSelect) {
                 const allocationIds = Array.isArray(suggestion.allocations) && suggestion.allocations.length
@@ -692,11 +719,12 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
                     ? suggestion.transaction_type
                     : '';
             }
-            [txSelect, typeSelect].forEach((select) => {
+            [txSelect, typeSelect, chartSelect].forEach((select) => {
                 if (select) {
                     refreshTomSelect(select);
                 }
             });
+            updateChartTypePreview(entryEl);
         });
     }
 
@@ -797,6 +825,15 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
                     [txSelect, typeSelect].forEach((select) => {
                         if (select) refreshTomSelect(select);
                     });
+                    const checkbox = entryEl.querySelector('[data-bank-import-select]');
+                    const okBtn = entryEl.querySelector('[data-bank-import-ok]');
+                    if (checkbox) {
+                        checkbox.checked = true;
+                    }
+                    if (okBtn) {
+                        okBtn.classList.remove('hidden');
+                    }
+                    entryEl.dataset.hasSuggestion = '1';
                 }
                 updateChartTypePreview(entryEl);
             }, { signal });
@@ -825,7 +862,28 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
         director_loan_in: 'Director Loan In',
         director_loan_out: 'Director Loan Out',
         sales_revenue: 'Sales Revenue',
+        rental_income: 'Rental Income',
+        reimbursement_of_expenses: 'Reimbursement of Expenses',
+        interest_income: 'Interest Income',
+        other_income: 'Other Income',
+        water_service_expenses: 'Water Service Expenses',
+        management_fees: 'Management Fees',
+        legal_expenses: 'Legal Expenses',
+        asic_payment: 'ASIC Payment',
+        land_tax: 'Land Tax',
+        valuation_and_rates: 'Valuation & Rates',
+        oc_fees: 'OC Fees',
+        repairs_maintenance: 'Repairs & Maintenance',
+        wages_salaries: 'Wages & Salaries',
+        superannuation: 'Superannuation',
+        marketing_advertising: 'Marketing & Advertising',
+        travel_expenses: 'Travel Expenses',
+        rent_utilities: 'Rent & Utilities',
         cogs: 'Cost of Goods Sold',
+        rent_to_related_party: 'Rent to Related Party',
+        other_expenses: 'Other Expenses',
+        loan_interest: 'Loan Interest',
+        loan_fees: 'Loan Fees',
         capital_expenditure: 'Capital Expenditure',
         asset_purchase: 'Asset Purchase',
         loan_drawdown: 'Loan Drawdown',
@@ -835,6 +893,31 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
         income_tax_refund: 'Income Tax Refund',
         equity_contribution: 'Equity Contribution',
         directors_fees: 'Directors Fees',
+    };
+
+    const CHART_CODE_TYPE_MAP = {
+        4100: 'rental_income',
+        4150: 'reimbursement_of_expenses',
+        4200: 'interest_income',
+        4900: 'other_income',
+        5100: 'water_service_expenses',
+        5110: 'management_fees',
+        5120: 'legal_expenses',
+        5125: 'asic_payment',
+        5130: 'land_tax',
+        5140: 'valuation_and_rates',
+        5150: 'oc_fees',
+        5160: 'repairs_maintenance',
+        5170: 'wages_salaries',
+        5180: 'superannuation',
+        5200: 'marketing_advertising',
+        5210: 'travel_expenses',
+        5220: 'rent_utilities',
+        5230: 'cogs',
+        5240: 'rent_to_related_party',
+        5900: 'other_expenses',
+        7500: 'loan_interest',
+        7510: 'loan_fees',
     };
 
     /**
@@ -867,6 +950,11 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
 
         if (String(accountCode) === '0510') {
             return isIncome ? 'income_tax_refund' : 'income_tax_payment';
+        }
+
+        const mapped = CHART_CODE_TYPE_MAP[String(accountCode)] || CHART_CODE_TYPE_MAP[Number(accountCode)];
+        if (mapped) {
+            return mapped;
         }
 
         switch (String(accountType || '')) {
@@ -969,12 +1057,207 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
         }
     }
 
-    function collectMatches({ selectedOnly = true } = {}) {
+    function findMatchQueryMatches(haystack, query) {
+        const normalisedQuery = String(query || '').trim().toLowerCase();
+        if (normalisedQuery === '') {
+            return true;
+        }
+
+        const hay = String(haystack || '').toLowerCase();
+        if (hay.includes(normalisedQuery)) {
+            return true;
+        }
+
+        const compactQuery = normalisedQuery.replace(/[$,\s]/g, '');
+        const compactHay = hay.replace(/[$,\s]/g, '');
+
+        return compactQuery !== '' && compactHay.includes(compactQuery);
+    }
+
+    function snapshotSelectOptions(select) {
+        if (!select) {
+            return [];
+        }
+
+        return Array.from(select.options).map((option) => ({
+            value: option.value,
+            text: option.textContent,
+            selected: option.selected,
+            dataset: { ...option.dataset },
+        }));
+    }
+
+    function restoreSelectOptions(select, snapshot, query, selectedValues) {
+        if (!select || !Array.isArray(snapshot)) {
+            return;
+        }
+
+        const selected = (selectedValues || []).map(String);
+        select.innerHTML = '';
+        snapshot.forEach((row) => {
+            const keepSelected = selected.includes(String(row.value));
+            const haystack = [
+                row.text,
+                row.dataset?.amount,
+                row.dataset?.amountDue,
+                row.dataset?.customerName,
+                row.dataset?.date,
+            ].filter(Boolean).join(' ');
+            if (row.value && !keepSelected && !findMatchQueryMatches(haystack, query)) {
+                return;
+            }
+
+            const option = document.createElement('option');
+            option.value = row.value;
+            option.textContent = row.text;
+            Object.entries(row.dataset || {}).forEach(([key, value]) => {
+                option.dataset[key] = value;
+            });
+            option.selected = keepSelected;
+            select.appendChild(option);
+        });
+    }
+
+    function applyFindMatchFilter(entryEl) {
+        const query = entryEl.querySelector('[data-bank-import-find-match]')?.value || '';
+        const txSelect = entryEl.querySelector('[data-bank-import-transaction]');
+        const invoiceSelect = entryEl.querySelector('[data-bank-import-invoice]');
+
+        if (txSelect) {
+            if (!txSelect._findMatchSnapshot) {
+                txSelect._findMatchSnapshot = snapshotSelectOptions(txSelect);
+            }
+            restoreSelectOptions(
+                txSelect,
+                txSelect._findMatchSnapshot,
+                query,
+                txSelect.value ? [txSelect.value] : []
+            );
+            refreshTomSelect(txSelect);
+        }
+
+        if (invoiceSelect) {
+            // Rebuilds from the invoice cache, applying both the tenant pool and this search.
+            filterInvoiceSelectToPool(invoiceSelect, selectedInvoiceIds(invoiceSelect));
+        }
+    }
+
+    function renderAlternateChips(entryEl, alternates) {
+        const wrap = entryEl.querySelector('[data-bank-import-alternates]');
+        if (!wrap) {
+            return;
+        }
+
+        wrap.innerHTML = '';
+        const rows = Array.isArray(alternates) ? alternates : [];
+        rows.forEach((alternate) => {
+            const txId = Number(alternate?.transaction_id || 0);
+            const invoiceId = Number(alternate?.invoice_id || 0);
+            if (txId <= 0 && invoiceId <= 0) {
+                return;
+            }
+
+            const invoice = invoiceCandidateCache.find((row) => Number(row.id) === invoiceId);
+            const label = txId > 0
+                ? `TXN-${txId}`
+                : (invoice?.invoice_number || `Invoice #${invoiceId}`);
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'rounded-full border border-gray-300 bg-white px-2 py-0.5 text-[11px] font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200';
+            button.dataset.bankImportAlternate = '';
+            button.dataset.alternateTransaction = txId > 0 ? String(txId) : '';
+            button.dataset.alternateInvoice = invoiceId > 0 ? String(invoiceId) : '';
+            button.dataset.alternateInvoiceNumber = invoice?.invoice_number || '';
+            button.textContent = label;
+            wrap.appendChild(button);
+        });
+
+        wrap.classList.toggle('hidden', wrap.children.length === 0);
+    }
+
+    function applyAlternateSuggestion(entryEl, button) {
+        const txId = button.dataset.alternateTransaction || '';
+        const invoiceId = button.dataset.alternateInvoice || '';
+        const invoiceNumber = button.dataset.alternateInvoiceNumber || '';
+        const actionInput = entryEl.querySelector('[data-bank-import-suggested-action]');
+        const txInput = entryEl.querySelector('[data-bank-import-suggested-transaction]');
+        const invoiceInput = entryEl.querySelector('[data-bank-import-suggested-invoice]');
+        const allocationsInput = entryEl.querySelector('[data-bank-import-suggested-allocations]');
+        const typeInput = entryEl.querySelector('[data-bank-import-suggested-type]');
+        const label = entryEl.querySelector('[data-bank-import-suggestion-label]');
+        const okBtn = entryEl.querySelector('[data-bank-import-ok]');
+        const checkbox = entryEl.querySelector('[data-bank-import-select]');
+        const credit = Math.abs(Number(entryEl.dataset.entryAmount || 0));
+
+        if (txId) {
+            if (actionInput) actionInput.value = 'match_transaction';
+            if (txInput) txInput.value = txId;
+            if (invoiceInput) invoiceInput.value = '';
+            if (allocationsInput) allocationsInput.value = '[]';
+            if (typeInput) typeInput.value = '';
+            if (label) label.textContent = `Match · Transaction · TXN-${txId}`;
+        } else if (invoiceId) {
+            if (actionInput) actionInput.value = 'match_invoice';
+            if (txInput) txInput.value = '';
+            if (invoiceInput) invoiceInput.value = invoiceId;
+            if (allocationsInput) {
+                allocationsInput.value = JSON.stringify([{ invoice_id: Number(invoiceId), amount: Math.round(credit * 100) / 100 }]);
+            }
+            if (typeInput) typeInput.value = '';
+            if (label) label.textContent = `Match · Invoice · ${invoiceNumber || (`#${invoiceId}`)}`;
+        } else {
+            return;
+        }
+
+        // Keep the Change pickers in step, since an open Change panel is what gets posted.
+        const txSelect = entryEl.querySelector('[data-bank-import-transaction]');
+        const invoiceSelect = entryEl.querySelector('[data-bank-import-invoice]');
+        const typeSelect = entryEl.querySelector('[data-bank-import-create-type]');
+        const chartSelect = entryEl.querySelector('[data-bank-import-chart-account]');
+        const assetInput = entryEl.querySelector('[data-bank-import-suggested-asset]');
+        const findMatchInput = entryEl.querySelector('[data-bank-import-find-match]');
+        if (assetInput) assetInput.value = '';
+        if (findMatchInput && findMatchInput.value !== '') {
+            findMatchInput.value = '';
+            applyFindMatchFilter(entryEl);
+        }
+        if (txSelect) {
+            txSelect.value = txId;
+            refreshTomSelect(txSelect);
+        }
+        if (invoiceSelect) {
+            const invoiceIds = invoiceId ? [invoiceId] : [];
+            filterInvoiceSelectToPool(invoiceSelect, invoiceIds);
+            setInvoiceSelection(invoiceSelect, invoiceIds);
+            renderInvoiceSplit(entryEl, invoiceId ? { [invoiceId]: Math.round(credit * 100) / 100 } : true);
+        }
+        [typeSelect, chartSelect].forEach((select) => {
+            if (select) {
+                select.value = '';
+                refreshTomSelect(select);
+            }
+        });
+        updateChartTypePreview(entryEl);
+
+        entryEl.dataset.hasSuggestion = '1';
+        if (okBtn) {
+            okBtn.classList.remove('hidden');
+        }
+        if (checkbox) {
+            checkbox.checked = true;
+        }
+    }
+
+    function collectMatches({ selectedOnly = true, entryEl: onlyEntry = null } = {}) {
         const matches = [];
 
         importPanel.querySelectorAll('[data-bank-import-entry]').forEach((entryEl) => {
+            if (onlyEntry && entryEl !== onlyEntry) {
+                return;
+            }
+
             const checkbox = entryEl.querySelector('[data-bank-import-select]');
-            if (selectedOnly && checkbox && !checkbox.checked) {
+            if (!onlyEntry && selectedOnly && checkbox && !checkbox.checked) {
                 return;
             }
 
@@ -1004,6 +1287,8 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
             const suggestedInvoiceId = entryEl.querySelector('[data-bank-import-suggested-invoice]')?.value || '';
             const suggestedAllocations = parseSuggestedAllocations(entryEl);
             const suggestedType = entryEl.querySelector('[data-bank-import-suggested-type]')?.value || '';
+            const suggestedChartAccountId = entryEl.querySelector('[data-bank-import-suggested-chart-account]')?.value || '';
+            const saveAsRule = Boolean(entryEl.querySelector('[data-bank-import-save-as-rule]')?.checked);
 
             if (changeOpen) {
                 transactionId = txSelect?.value || '';
@@ -1047,6 +1332,7 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
                     invoiceId = suggestedInvoiceId;
                     allocations = suggestedAllocations;
                     transactionType = suggestedType;
+                    chartAccountId = suggestedChartAccountId;
                 } else if (transactionType || chartAccountId) {
                     // An explicit create choice overrides a preselected invoice/transaction.
                     transactionId = '';
@@ -1063,6 +1349,22 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
                 invoiceId = suggestedInvoiceId;
                 allocations = suggestedAllocations;
                 transactionType = suggestedType;
+                chartAccountId = chartSelect?.value || suggestedChartAccountId;
+                if (chartAccountId && chartSelect) {
+                    const option = chartSelect.selectedOptions?.[0]
+                        || chartSelect.querySelector(`option[value="${CSS.escape(chartAccountId)}"]`);
+                    const accountCode = option?.dataset?.accountCode || '';
+                    const accountType = option?.dataset?.accountType || '';
+                    const accountName = option?.dataset?.accountName || '';
+                    if (accountCode) {
+                        transactionType = mapChartAccountToTransactionType(
+                            accountCode,
+                            accountType,
+                            Number(entryEl.dataset.entryAmount || 0),
+                            accountName
+                        );
+                    }
+                }
             }
 
             if (!transactionId && !invoiceId && !allocations.length && !transactionType && !chartAccountId) {
@@ -1109,6 +1411,7 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
                 subject_to_bas: Boolean(subjectToBasCheckbox?.checked),
                 is_flagged: Boolean(isFlaggedCheckbox?.checked),
                 comments: commentsInput?.value?.trim() || null,
+                save_as_rule: saveAsRule,
             });
         });
 
@@ -1181,6 +1484,7 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
                 if (Object.keys(preferred).length || selectedInvoiceIds(entryEl.querySelector('[data-bank-import-invoice]')).length) {
                     renderInvoiceSplit(entryEl, Object.keys(preferred).length ? preferred : true);
                 }
+                applyFindMatchFilter(entryEl);
             })();
         }, { signal });
     });
@@ -1218,6 +1522,17 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
     const entityField = importPanel.querySelector('[data-bank-import-entity]');
     entityField?.addEventListener('change', () => {
         clearImportError();
+        if (document.querySelector('[data-bank-unmatched-lines-page]')) {
+            const url = new URL(window.location.href);
+            const entityId = getImportEntityId();
+            if (entityId) {
+                url.searchParams.set('business_entity_id', entityId);
+            } else {
+                url.searchParams.delete('business_entity_id');
+            }
+            window.location.assign(url.toString());
+            return;
+        }
         reloadCandidatesForEntity();
     }, { signal });
 
@@ -1786,7 +2101,7 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
 
     // Legacy direct-process handler replaced by preview → confirm mapping above.
 
-    acceptBtn?.addEventListener('click', async () => {
+    async function applyMatches(matches, triggerBtn) {
         clearImportError();
 
         const applyUrl = panel.dataset.bankImportApplyUrl;
@@ -1800,38 +2115,16 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
             return;
         }
 
-        const matches = collectMatches({ selectedOnly: true });
         if (!matches.length) {
             showImportError('Select at least one row with a match or create suggestion.');
             return;
         }
 
-        const invalidSplit = Array.from(importPanel.querySelectorAll('[data-bank-import-entry]'))
-            .filter((entryEl) => {
-                const checkbox = entryEl.querySelector('[data-bank-import-select]');
-                if (checkbox && !checkbox.checked) {
-                    return false;
-                }
-                const changePanel = entryEl.querySelector('[data-bank-import-change]');
-                const changeOpen = Boolean(changePanel && !changePanel.classList.contains('hidden'));
-                if (!changeOpen) {
-                    return false;
-                }
-                const selectedIds = selectedInvoiceIds(entryEl.querySelector('[data-bank-import-invoice]'));
-                if (!selectedIds.length) {
-                    return false;
-                }
-                return !updateInvoiceSplitFooter(entryEl);
-            });
-
-        if (invalidSplit.length) {
-            showImportError('Fix invoice allocation amounts so they equal the statement credit before accepting.');
-            return;
+        const originalLabel = triggerBtn?.textContent;
+        if (triggerBtn) {
+            triggerBtn.disabled = true;
+            triggerBtn.textContent = 'Saving…';
         }
-
-        acceptBtn.disabled = true;
-        const originalLabel = acceptBtn.textContent;
-        acceptBtn.textContent = 'Saving…';
 
         try {
             const response = await apiFetch(applyUrl, {
@@ -1867,8 +2160,83 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
         } catch (error) {
             showImportError(error?.message || 'Could not apply matches.');
         } finally {
-            acceptBtn.disabled = false;
-            acceptBtn.textContent = originalLabel;
+            if (triggerBtn) {
+                triggerBtn.disabled = false;
+                triggerBtn.textContent = originalLabel;
+            }
+        }
+    }
+
+    function entryHasInvalidInvoiceSplit(entryEl) {
+        const changePanel = entryEl.querySelector('[data-bank-import-change]');
+        const changeOpen = Boolean(changePanel && !changePanel.classList.contains('hidden'));
+        if (!changeOpen) {
+            return false;
+        }
+        const selectedIds = selectedInvoiceIds(entryEl.querySelector('[data-bank-import-invoice]'));
+        if (!selectedIds.length) {
+            return false;
+        }
+
+        return !updateInvoiceSplitFooter(entryEl);
+    }
+
+    acceptBtn?.addEventListener('click', async () => {
+        const matches = collectMatches({ selectedOnly: true });
+        const invalidSplit = Array.from(importPanel.querySelectorAll('[data-bank-import-entry]'))
+            .filter((entryEl) => {
+                const checkbox = entryEl.querySelector('[data-bank-import-select]');
+                if (checkbox && !checkbox.checked) {
+                    return false;
+                }
+
+                return entryHasInvalidInvoiceSplit(entryEl);
+            });
+
+        if (invalidSplit.length) {
+            showImportError('Fix invoice allocation amounts so they equal the statement credit before accepting.');
+            return;
+        }
+
+        await applyMatches(matches, acceptBtn);
+    }, { signal });
+
+    importPanel.addEventListener('click', async (event) => {
+        const alternateBtn = event.target.closest('[data-bank-import-alternate]');
+        if (alternateBtn && importPanel.contains(alternateBtn)) {
+            const entryEl = alternateBtn.closest('[data-bank-import-entry]');
+            if (entryEl) {
+                applyAlternateSuggestion(entryEl, alternateBtn);
+            }
+            return;
+        }
+
+        const okBtn = event.target.closest('[data-bank-import-ok]');
+        if (!okBtn || !importPanel.contains(okBtn)) {
+            return;
+        }
+
+        const entryEl = okBtn.closest('[data-bank-import-entry]');
+        if (!entryEl) {
+            return;
+        }
+
+        if (entryHasInvalidInvoiceSplit(entryEl)) {
+            showImportError('Fix invoice allocation amounts so they equal the statement credit before accepting.');
+            return;
+        }
+
+        await applyMatches(collectMatches({ selectedOnly: false, entryEl }), okBtn);
+    }, { signal });
+
+    importPanel.addEventListener('input', (event) => {
+        const input = event.target.closest('[data-bank-import-find-match]');
+        if (!input || !importPanel.contains(input)) {
+            return;
+        }
+        const entryEl = input.closest('[data-bank-import-entry]');
+        if (entryEl) {
+            applyFindMatchFilter(entryEl);
         }
     }, { signal });
 

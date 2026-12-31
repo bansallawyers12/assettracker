@@ -34,6 +34,8 @@ class BankAccountsOverviewService
             ->orderBy('account_name')
             ->get();
 
+        $workingEntityId = $this->workingEntityIdFromHolder($selectedHolder);
+
         $holderGroups = [];
         foreach (BankAccount::groupedByHolder($accounts) as $group) {
             $holderGroups[] = [
@@ -41,7 +43,7 @@ class BankAccountsOverviewService
                 'label' => $group['label'],
                 'type' => BankAccount::holderTypeLabel((string) $group['type']),
                 'accounts' => $group['accounts']
-                    ->map(fn (BankAccount $account): array => $this->accountCard($account))
+                    ->map(fn (BankAccount $account): array => $this->accountCard($account, $workingEntityId))
                     ->values()
                     ->all(),
             ];
@@ -80,7 +82,7 @@ class BankAccountsOverviewService
     /**
      * @return array<string, mixed>
      */
-    private function accountCard(BankAccount $account): array
+    private function accountCard(BankAccount $account, ?int $workingEntityId = null): array
     {
         $snapshot = $this->balanceSnapshots->snapshot($account);
         $unmatched = $account->unmatchedStatementEntryCount();
@@ -89,8 +91,15 @@ class BankAccountsOverviewService
         $isReconciled = $difference !== null && abs($difference) < 0.005 && $unmatched === 0;
         $lastEntry = $this->lastEntryDate($account);
         $entriesStale = $lastEntry !== null && $lastEntry->lt(now()->subMonths(3)->startOfDay());
+        $entityQuery = $workingEntityId !== null
+            && $account->eligibleTransactionEntities()->contains('id', $workingEntityId)
+                ? ['business_entity_id' => $workingEntityId]
+                : [];
         $transactionsUrl = route('bank-accounts.transactions.page', $account);
-        $unmatchedUrl = route('bank-accounts.unmatched-lines.page', $account);
+        $unmatchedUrl = route('bank-accounts.unmatched-lines.page', array_merge(
+            ['bankAccount' => $account],
+            $entityQuery
+        ));
 
         return [
             'id' => (int) $account->id,
@@ -136,6 +145,15 @@ class BankAccountsOverviewService
         $latest = $dates->filter()->max();
 
         return $latest !== null ? Carbon::parse($latest)->startOfDay() : null;
+    }
+
+    private function workingEntityIdFromHolder(?string $selectedHolder): ?int
+    {
+        if (! is_string($selectedHolder) || preg_match('/^entity:(\d+)$/', $selectedHolder, $matches) !== 1) {
+            return null;
+        }
+
+        return (int) $matches[1];
     }
 
     private function statementAsOfLabel(?string $asOf): ?string

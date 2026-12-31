@@ -22,7 +22,8 @@ it('registers reconciliation services and meta migration', function () {
 });
 
 it('includes shared reconciliation panel markup and JS module', function () {
-    $panel = file_get_contents(resource_path('views/bank-accounts/partials/reconciliation-panel.blade.php'));
+    $panel = file_get_contents(resource_path('views/bank-accounts/partials/reconciliation-panel.blade.php'))
+        ."\n".file_get_contents(resource_path('views/bank-accounts/partials/reconciliation-unmatched-entry.blade.php'));
     $transactions = file_get_contents(resource_path('views/bank-accounts/partials/transactions-panel.blade.php'));
     $js = file_get_contents(resource_path('js/bank-reconciliation.js'));
     $modal = file_get_contents(resource_path('js/bank-account-modal.js'));
@@ -33,6 +34,8 @@ it('includes shared reconciliation panel markup and JS module', function () {
         ->and($panel)->toContain('Update loan activity')
         ->and($panel)->toContain('Reconcile statement')
         ->and($panel)->toContain('data-bank-import-accept-selected')
+        ->and($panel)->toContain('data-bank-import-ok')
+        ->and($panel)->toContain('data-bank-import-find-match')
         ->and($panel)->toContain('data-bank-import-clear-unmatched')
         ->and($panel)->toContain('data-bank-import-clear-matched')
         ->and($panel)->toContain('Clear unmatched')
@@ -228,7 +231,8 @@ it('parses macquarie csv profile without deprecation warnings', function () {
 
 it('accepts csv txt and xlsx bank import uploads', function () {
     $importController = file_get_contents(app_path('Http/Controllers/BankAccountImportController.php'));
-    $panel = file_get_contents(resource_path('views/bank-accounts/partials/reconciliation-panel.blade.php'));
+    $panel = file_get_contents(resource_path('views/bank-accounts/partials/reconciliation-panel.blade.php'))
+        ."\n".file_get_contents(resource_path('views/bank-accounts/partials/reconciliation-unmatched-entry.blade.php'));
 
     expect($importController)->toContain("'statement_file' => 'required|file|mimes:csv,txt,xlsx|max:10240'")
         ->and($panel)->toContain('.xlsx')

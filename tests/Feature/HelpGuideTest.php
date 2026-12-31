@@ -61,6 +61,8 @@ it('opens the most relevant topic for the current page', function (string $route
 })->with([
     ['dashboard', null, 'dashboard'],
     ['bank-accounts.transactions.page', null, 'bank-reconciliation'],
+    ['bank-accounts.unmatched-lines.page', null, 'bank-reconciliation'],
+    ['bank-accounts.rules.index', null, 'bank-rules'],
     ['bank-accounts.index', null, 'bank-accounts'],
     ['financial-reports.gst', null, 'gst-report'],
     ['financial-reports.profit-loss', null, 'financial-reports'],

@@ -21,11 +21,14 @@ Importing the same file again does not duplicate lines that are already there.
 
 ## Reconcile the lines
 
-Each imported line waits under **Unmatched lines**. Nothing reaches your books until you accept it. To come back later, select **Reconcile** on **Bank overview**.
+Each imported line waits under **Unmatched lines**. Nothing reaches your books until you accept it. To come back later, select **Reconcile** on **Bank overview**. That opens the unmatched lines, ready to accept. Choose the **Booking entity** if asked.
 
-1. Review the suggestion on each line, or select **Change ▾** to choose something else.
-2. Tick the lines you want. **Select suggestions** ticks every line that has one.
-3. Select **Accept selected**.
+1. Review the suggestion on each line. If it is right, select **OK** to accept that line.
+2. If the suggestion is wrong, select **Change ▾**. Use **Find & match** to search by invoice number, tenant, description, or amount, then pick **Match existing** or **Match invoice(s)**. Other close suggestions appear as chips under the line.
+3. Simple lines that only need an account appear under **Cash coding**. Pick the account if needed, then select **OK**. Rent receipts stay on **Match invoice(s)**.
+4. To accept several lines at once, tick them. **Select suggestions** ticks every line that has one. Then select **Accept selected**.
+
+Reconcile remembers the last coding for a description, and can suggest a saved [bank rule](help:bank-rules). Those suggestions still wait for **OK** or **Accept selected**.
 
 ## Match or create?
 
@@ -35,6 +38,7 @@ Each imported line waits under **Unmatched lines**. Nothing reaches your books u
 | **Match invoice(s)** | The money received pays one or more open invoices. |
 | **Or create as type** | Nothing is recorded yet and a standard type fits, such as Internal Transfer. |
 | **Or create from chart account** | Nothing is recorded yet and you want to pick the ledger account. The type it will create is shown underneath. |
+| **Cash coding** | A simple line that only needs an account. Prefills come from a bank rule or last coding. |
 
 An empty **Match existing** list is normal when nothing has been recorded in advance. Create the transaction instead.
 

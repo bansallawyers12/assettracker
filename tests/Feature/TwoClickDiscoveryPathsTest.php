@@ -67,11 +67,11 @@ it('includes closed entities filter link on business entities index', function (
     expect($index)->toContain("route('business-entities.closed.index')");
 });
 
-it('links recent rows on dashboard', function () {
+it('links dashboard due-date rows to the related entity', function () {
     $dashboard = file_get_contents(resource_path('views/dashboard.blade.php'));
 
     expect($dashboard)->toContain("route('business-entities.show'")
-        ->and($dashboard)->toContain("route('business-entities.assets.show'")
-        ->and($dashboard)->toContain("route('persons.show'")
+        ->and($dashboard)->not->toContain("route('business-entities.assets.show'")
+        ->and($dashboard)->not->toContain("route('persons.show'")
         ->and($dashboard)->not->toContain("route('commitments.index')");
 });

@@ -846,27 +846,6 @@ class BusinessEntityController extends Controller
             return $r->next_due_date ? Carbon::parse($r->next_due_date)->timestamp : PHP_INT_MAX;
         })->values();
 
-        $persons = EntityPerson::whereIn('business_entity_id', $opIds)
-            ->with(['person', 'trusteeEntity', 'businessEntity'])
-            ->get();
-
-        // Group persons by their actual Person record to avoid duplicates, filtering orphaned relations
-        $uniquePersons = $persons->where('person_id', '!=', null)
-            ->filter(fn ($ep) => $ep->person !== null)
-            ->groupBy('person_id')
-            ->map(function ($entityPersonGroup) {
-                $firstEntityPerson = $entityPersonGroup->first();
-
-                return [
-                    'person' => $firstEntityPerson->person,
-                    'entityPersons' => $entityPersonGroup,
-                    'totalRoles' => $entityPersonGroup->count(),
-                    'activeRoles' => $entityPersonGroup->where('role_status', 'Active')->count(),
-                    'resignedRoles' => $entityPersonGroup->where('role_status', 'Resigned')->count(),
-                ];
-            })
-            ->values();
-
         $assetDueDateItems = Asset::upcomingDueDateRows(15, $opIds);
 
         $entityDueDates = collect();
@@ -894,8 +873,6 @@ class BusinessEntityController extends Controller
             'businessEntities',
             'assets',
             'allReminders',
-            'persons',
-            'uniquePersons',
             'assetDueDateItems',
             'entityDueDates',
             'asicRenewalDueDates',

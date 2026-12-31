@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\ChartOfAccount;
+use App\Models\Transaction;
 
 /**
  * Resolve a booking transaction_type from a Chart of Accounts selection.
@@ -73,6 +74,32 @@ class ChartAccountTransactionTypeMapper
         }
 
         return $direction === 'income' ? 'other_income' : 'other_expenses';
+    }
+
+    /**
+     * Dedicated type for a bank statement line coded to a seeded income or expense account.
+     * Null when the money direction disagrees with the type (a refund into an expense account),
+     * when the code is reused by a non-P&L account, or for loan charges (7500 / 7510), which
+     * keep the generic statement mapping so cash and offset accounts are not given loan types.
+     */
+    public static function statementDedicatedType(ChartOfAccount $account, float $amount): ?string
+    {
+        $code = trim((string) $account->account_code);
+        if (in_array($code, ['7500', '7510'], true)) {
+            return null;
+        }
+
+        $mapped = self::codeTypeMap()[$code] ?? null;
+        if ($mapped === null) {
+            return null;
+        }
+
+        $direction = $amount >= 0 ? 'income' : 'expense';
+        if ((string) $account->account_type !== $direction) {
+            return null;
+        }
+
+        return Transaction::directionFromType($mapped) === $direction ? $mapped : null;
     }
 
     /**
