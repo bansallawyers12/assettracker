@@ -8,6 +8,7 @@ use App\Models\EntityPerson;
 use App\Models\Note;
 use App\Models\Reminder;
 use App\Models\Transaction;
+use App\Support\WorkingEntityScope;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ class BillsTasksController extends Controller
 {
     private const PER_PAGE = 25;
 
-    public function index(Request $request): View
+    public function index(Request $request, WorkingEntityScope $workingEntity): View
     {
         $this->authorize('viewAny', BusinessEntity::class);
         $this->authorize('viewAny', Reminder::class);
@@ -29,13 +30,15 @@ class BillsTasksController extends Controller
             $tab = 'unpaid';
         }
 
-        $opIds = $this->operationalBusinessEntityIds();
+        $selectedEntityId = $workingEntity->idFromRequest($request, 'entity_id');
+        $entityScoped = $selectedEntityId !== null;
+        $opIds = $this->operationalBusinessEntityIds($selectedEntityId);
 
         $tabCounts = [
             'unpaid' => $this->transactionOperationalQuery($opIds)->where('payment_status', 'unpaid')->count(),
-            'due' => $this->dueItemsTotalCount($opIds),
+            'due' => $this->dueItemsTotalCount($opIds, $entityScoped),
             'paid' => $this->transactionOperationalQuery($opIds)->where('payment_status', 'paid')->count(),
-            'completed' => $this->reminderOperationalQuery($opIds)->where('is_completed', true)->count(),
+            'completed' => $this->reminderOperationalQuery($opIds, $entityScoped)->where('is_completed', true)->count(),
         ];
 
         $unpaidTransactions = null;
@@ -62,7 +65,7 @@ class BillsTasksController extends Controller
                 ->paginate(self::PER_PAGE)
                 ->withQueryString();
         } elseif ($tab === 'completed') {
-            $completedReminders = $this->reminderOperationalQuery($opIds)
+            $completedReminders = $this->reminderOperationalQuery($opIds, $entityScoped)
                 ->where('is_completed', true)
                 ->with(['businessEntity', 'asset', 'user'])
                 ->orderByRaw('COALESCE(completed_at, updated_at) DESC')
@@ -70,8 +73,10 @@ class BillsTasksController extends Controller
                 ->paginate(self::PER_PAGE)
                 ->withQueryString();
         } else {
-            $duePaginator = $this->paginatedDueItems($request, $opIds);
+            $duePaginator = $this->paginatedDueItems($request, $opIds, $entityScoped);
         }
+
+        $workingEntityName = $workingEntity->selectedEntity()?->legal_name;
 
         return view('bills-tasks.index', compact(
             'tab',
@@ -79,17 +84,18 @@ class BillsTasksController extends Controller
             'unpaidTransactions',
             'paidTransactions',
             'completedReminders',
-            'duePaginator'
+            'duePaginator',
+            'workingEntityName'
         ));
     }
 
     /**
      * @param  list<int>  $opIds
      */
-    private function dueItemsTotalCount(array $opIds): int
+    private function dueItemsTotalCount(array $opIds, bool $entityScoped): int
     {
-        return $this->reminderOperationalQuery($opIds)->active()->whereNotNull('next_due_date')->count()
-            + $this->noteReminderOperationalQuery($opIds)->whereNotNull('reminder_date')->count()
+        return $this->reminderOperationalQuery($opIds, $entityScoped)->active()->whereNotNull('next_due_date')->count()
+            + $this->noteReminderOperationalQuery($opIds, $entityScoped)->whereNotNull('reminder_date')->count()
             + $this->transactionOperationalQuery($opIds)->where('payment_status', 'unpaid')->whereNotNull('due_date')->count()
             + $this->assetDueItemsCount($opIds)
             + $this->entityPersonOperationalQuery($opIds)->whereNotNull('asic_due_date')->count()
@@ -100,11 +106,11 @@ class BillsTasksController extends Controller
      * @param  list<int>  $opIds
      * @return LengthAwarePaginator<int, object>
      */
-    private function paginatedDueItems(Request $request, array $opIds): LengthAwarePaginator
+    private function paginatedDueItems(Request $request, array $opIds, bool $entityScoped): LengthAwarePaginator
     {
         $items = collect();
 
-        $this->reminderOperationalQuery($opIds)
+        $this->reminderOperationalQuery($opIds, $entityScoped)
             ->active()
             ->whereNotNull('next_due_date')
             ->with(['businessEntity', 'asset', 'user'])
@@ -122,7 +128,7 @@ class BillsTasksController extends Controller
                 ]);
             });
 
-        $this->noteReminderOperationalQuery($opIds)
+        $this->noteReminderOperationalQuery($opIds, $entityScoped)
             ->whereNotNull('reminder_date')
             ->with(['businessEntity', 'asset', 'user'])
             ->orderBy('reminder_date')
@@ -201,9 +207,15 @@ class BillsTasksController extends Controller
     /**
      * @return list<int>
      */
-    private function operationalBusinessEntityIds(): array
+    private function operationalBusinessEntityIds(?int $selectedEntityId = null): array
     {
-        return BusinessEntity::query()->operationalEntities()->pluck('id')->all();
+        $ids = BusinessEntity::query()->operationalEntities()->pluck('id')->all();
+
+        if ($selectedEntityId === null) {
+            return $ids;
+        }
+
+        return in_array($selectedEntityId, $ids, true) ? [$selectedEntityId] : [];
     }
 
     /**
@@ -224,11 +236,15 @@ class BillsTasksController extends Controller
      * @param  list<int>  $opIds
      * @return Builder<Reminder>
      */
-    private function reminderOperationalQuery(array $opIds): Builder
+    private function reminderOperationalQuery(array $opIds, bool $entityScoped = false): Builder
     {
         $q = Reminder::query();
         if ($opIds === []) {
             return $q->whereRaw('0 = 1');
+        }
+
+        if ($entityScoped) {
+            return $q->whereIn('business_entity_id', $opIds);
         }
 
         return $q->where(function (Builder $w) use ($opIds) {
@@ -241,11 +257,15 @@ class BillsTasksController extends Controller
      * @param  list<int>  $opIds
      * @return Builder<Note>
      */
-    private function noteReminderOperationalQuery(array $opIds): Builder
+    private function noteReminderOperationalQuery(array $opIds, bool $entityScoped = false): Builder
     {
         $q = Note::query()->where('is_reminder', true);
         if ($opIds === []) {
             return $q->whereRaw('0 = 1');
+        }
+
+        if ($entityScoped) {
+            return $q->whereIn('business_entity_id', $opIds);
         }
 
         return $q->where(function (Builder $w) use ($opIds) {

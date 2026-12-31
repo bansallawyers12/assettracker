@@ -4,6 +4,9 @@
             <h2 class="text-3xl font-bold text-gray-900 dark:text-white">
                 All Assets
             </h2>
+            @if (! empty($workingEntityName))
+                <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">Showing assets for {{ $workingEntityName }}.</p>
+            @endif
             <div class="flex flex-wrap gap-3">
                 <a href="{{ route('business-entities.index') }}" class="inline-flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg shadow-md transition-all duration-200 ease-in-out transform hover:scale-105">
                     <x-lucide-plus class="h-5 w-5 mr-2" />

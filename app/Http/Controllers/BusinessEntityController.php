@@ -3736,9 +3736,11 @@ class BusinessEntityController extends Controller
      *
      * @return View
      */
-    public function bankAccountsIndex(Request $request)
+    public function bankAccountsIndex(Request $request, WorkingEntityScope $workingEntity)
     {
         $this->authorize('viewAny', BusinessEntity::class);
+
+        $workingEntity->idFromRequest($request, 'entity_id');
 
         $tableSort = TableSort::resolve($request, ['account', 'bsb', 'number', 'purpose'], 'account', 'asc');
 
@@ -3748,6 +3750,7 @@ class BusinessEntityController extends Controller
             ->withDeleteCounts()
             ->with(['businessEntity', 'holderEntity', 'holderPerson', 'bankStatementEntries.transaction'])
             ->get();
+        $bankAccounts = $workingEntity->bankAccountsHeldBySelection($bankAccounts);
 
         $bankAccounts = $tableSort->sortCollection($bankAccounts, function (BankAccount $account, string $column) {
             return match ($column) {
@@ -3759,8 +3762,9 @@ class BusinessEntityController extends Controller
         });
 
         $holderGroups = BankAccount::groupedByHolder($bankAccounts);
+        $workingEntityName = $workingEntity->selectedEntity()?->legal_name;
 
-        return view('bank-accounts.index', compact('bankAccounts', 'businessEntities', 'holderGroups', 'tableSort'));
+        return view('bank-accounts.index', compact('bankAccounts', 'businessEntities', 'holderGroups', 'tableSort', 'workingEntityName'));
     }
 
     public function createPortfolioBankAccount()

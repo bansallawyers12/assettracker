@@ -26,7 +26,11 @@
         <div>
             <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">Bank Accounts</h1>
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                Accounts grouped by holder. Each entity or person can have multiple accounts — use <strong>+</strong> to add another.
+                @if (! empty($workingEntityName))
+                    Accounts held by {{ $workingEntityName }}. Person-held accounts stay under All entities.
+                @else
+                    Accounts grouped by holder. Each entity or person can have multiple accounts — use <strong>+</strong> to add another.
+                @endif
             </p>
         </div>
         @can('create', \App\Models\BusinessEntity::class)
@@ -54,6 +58,9 @@
         @include('bank-accounts.partials.portfolio.list', [
             'holderGroups' => $holderGroups ?? [],
             'tableSort' => $tableSort,
+            'emptyMessage' => ! empty($workingEntityName)
+                ? 'No bank accounts held by '.$workingEntityName.'.'
+                : 'No bank accounts yet.',
         ])
     </div>
 </div>

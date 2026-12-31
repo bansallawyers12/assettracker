@@ -44,7 +44,11 @@
                         {{ __('Bills & tasks') }}
                     </h1>
                     <p class="mt-1 text-sm text-gray-500 dark:text-gray-400 max-w-2xl leading-relaxed">
-                        {{ __('Track unpaid bills, upcoming due dates, payment history, and completed reminders across your entities.') }}
+                        @if (! empty($workingEntityName))
+                            {{ __('Track unpaid bills, upcoming due dates, payment history, and completed reminders for :entity.', ['entity' => $workingEntityName]) }}
+                        @else
+                            {{ __('Track unpaid bills, upcoming due dates, payment history, and completed reminders across your entities.') }}
+                        @endif
                     </p>
                 </div>
 

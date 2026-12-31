@@ -19,6 +19,8 @@ To reuse an account, open an entity's **Bank Accounts** tab, select **Add Accoun
 
 ## Bank overview
 
+**Bank overview** and **Bank accounts** follow the entity chosen in the top bar. One entity shows accounts held by that entity. Person-held accounts stay under **All entities**.
+
 **Bank overview** compares each account's statement balance with the balance in your books. An account needs attention when it has unmatched lines, a balance difference, no statement yet, or no bank entries in the last three months.
 
 - **Import statement** and **Reconcile** take you to [reconciliation](help:bank-reconciliation). On loan accounts the button is **Apply**.

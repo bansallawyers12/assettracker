@@ -6,6 +6,7 @@ use App\Models\BusinessEntity;
 use App\Support\WorkingEntityScope;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 
 class WorkingEntityController extends Controller
 {
@@ -27,6 +28,33 @@ class WorkingEntityController extends Controller
             return back()->with('error', 'That entity is not available.');
         }
 
-        return back();
+        return redirect()->to($this->returnUrlWithoutPageEntityFilter());
+    }
+
+    /**
+     * The page being returned to may carry its own entity filter in the URL.
+     * Drop it, otherwise that old filter would replace the choice just made.
+     */
+    private function returnUrlWithoutPageEntityFilter(): string
+    {
+        $previous = url()->previous();
+        [$path, $queryString] = array_pad(explode('?', $previous, 2), 2, '');
+
+        if ($queryString === '') {
+            return $previous;
+        }
+
+        foreach (WorkingEntityScope::PAGE_FILTER_KEYS as $routeName => $filterKey) {
+            if (rtrim($path, '/') !== rtrim(route($routeName), '/')) {
+                continue;
+            }
+
+            parse_str($queryString, $query);
+            unset($query[$filterKey], $query['page']);
+
+            return $query === [] ? $path : $path.'?'.Arr::query($query);
+        }
+
+        return $previous;
     }
 }

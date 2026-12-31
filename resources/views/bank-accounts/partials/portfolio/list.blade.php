@@ -4,5 +4,5 @@
     'showScope' => true,
     'useAddAccountModal' => true,
     'useSpaActions' => true,
-    'emptyMessage' => 'No bank accounts yet.',
+    'emptyMessage' => $emptyMessage ?? 'No bank accounts yet.',
 ])

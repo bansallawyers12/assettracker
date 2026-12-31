@@ -16,6 +16,7 @@ use App\Models\Tenant;
 use App\Services\AssetMoveToTrustService;
 use App\Services\TenantLeaseSync;
 use App\Support\RentInvoiceWorkflowInput;
+use App\Support\WorkingEntityScope;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -48,18 +49,24 @@ class AssetController extends Controller
     /**
      * List all assets across business entities (matches dashboard scope).
      */
-    public function indexAll()
+    public function indexAll(Request $request, WorkingEntityScope $workingEntity)
     {
         $this->authorize('viewAny', Asset::class);
 
+        $selectedEntityId = $workingEntity->idFromRequest($request, 'entity_id');
+
         $assets = Asset::query()
             ->whereHas('businessEntity', fn ($q) => $q->operationalEntities())
+            ->when($selectedEntityId, fn ($query) => $query->where('business_entity_id', $selectedEntityId))
             ->with('businessEntity')
             ->orderBy('name')
             ->orderBy('id')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        return view('assets.index-all', compact('assets'));
+        $workingEntityName = $workingEntity->selectedEntity()?->legal_name;
+
+        return view('assets.index-all', compact('assets', 'workingEntityName'));
     }
 
     public function create(BusinessEntity $businessEntity)

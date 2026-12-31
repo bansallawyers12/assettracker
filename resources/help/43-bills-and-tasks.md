@@ -9,7 +9,7 @@ link: bills-tasks.index
 link_label: Open Bills & tasks
 ---
 
-**Bills & tasks** gathers outstanding work from every entity.
+**Bills & tasks** gathers outstanding work from every entity, or from the entity chosen in the top bar.
 
 - **Unpaid Bills** lists every unpaid transaction, including those with no due date.
 - **Due Items (All)** lists scheduled dates.

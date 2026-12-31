@@ -7,6 +7,7 @@ use App\Models\BusinessEntity;
 use App\Models\Person;
 use App\Services\BankAccountAssetLinkService;
 use App\Support\SecurityAuditLogger;
+use App\Support\WorkingEntityScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -79,6 +80,7 @@ class BankAccountPanelController extends Controller
             ->with(['businessEntity', 'holderEntity', 'holderPerson'])
             ->orderBy('account_name')
             ->get();
+        $bankAccounts = app(WorkingEntityScope::class)->bankAccountsHeldBySelection($bankAccounts);
 
         return view('bank-accounts.partials.portfolio.list', [
             'holderGroups' => BankAccount::groupedByHolder($bankAccounts),

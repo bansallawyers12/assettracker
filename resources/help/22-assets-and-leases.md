@@ -11,7 +11,7 @@ link_label: Open Assets
 
 ## Add an asset
 
-Open the owning entity, go to the **Assets** tab and select **Add Asset**. **Entities → Assets** lists every asset across all entities.
+Open the owning entity, go to the **Assets** tab and select **Add Asset**. **Entities → Assets** lists every asset, or only the assets for the entity chosen in the top bar.
 
 The tabs on an asset depend on its type. Cars have Registration, Insurance and Service History. Properties have Tenants, Leases, Financials and Invoices.
 

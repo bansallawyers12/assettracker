@@ -2,17 +2,33 @@
 
 namespace App\Support;
 
+use App\Models\BankAccount;
 use App\Models\BusinessEntity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
 /**
  * Remembers the entity chosen in the header switcher.
- * Dashboard, invoices, and transactions follow this choice.
+ * Dashboard, invoices, transactions, bills, bank pages, and assets follow this choice.
  */
 final class WorkingEntityScope
 {
     public const SESSION_KEY = 'working_entity_id';
+
+    /**
+     * Pages that follow the header choice, with the URL key of their own entity filter.
+     *
+     * @var array<string, string>
+     */
+    public const PAGE_FILTER_KEYS = [
+        'dashboard' => 'entity',
+        'invoices.index' => 'entity_id',
+        'transactions.index' => 'entity_id',
+        'bills-tasks.index' => 'entity_id',
+        'assets.index' => 'entity_id',
+        'bank-accounts.index' => 'entity_id',
+        'bank-accounts.overview' => 'holder',
+    ];
 
     public function selectedId(): ?int
     {
@@ -31,7 +47,9 @@ final class WorkingEntityScope
             return null;
         }
 
-        $entity = $this->options()->firstWhere('id', (int) $storedId);
+        $entity = BusinessEntity::query()
+            ->operationalEntities()
+            ->find((int) $storedId, ['id', 'legal_name', 'entity_type']);
 
         if (! $entity instanceof BusinessEntity) {
             $this->forget();
@@ -61,7 +79,7 @@ final class WorkingEntityScope
             return true;
         }
 
-        $allowed = $this->options()->contains(fn (BusinessEntity $entity): bool => (int) $entity->id === $entityId);
+        $allowed = BusinessEntity::query()->operationalEntities()->whereKey($entityId)->exists();
 
         if (! $allowed) {
             return false;
@@ -101,6 +119,35 @@ final class WorkingEntityScope
         }
 
         return $entityId;
+    }
+
+    public function selectedBankHolderKey(): ?string
+    {
+        $entityId = $this->selectedId();
+
+        return $entityId === null ? null : 'entity:'.$entityId;
+    }
+
+    /**
+     * Keep accounts held by the working entity. Person-held accounts stay on All entities.
+     *
+     * @param  Collection<int, BankAccount>  $accounts
+     * @return Collection<int, BankAccount>
+     */
+    public function bankAccountsHeldBySelection(Collection $accounts): Collection
+    {
+        $entityId = $this->selectedId();
+
+        if ($entityId === null) {
+            return $accounts;
+        }
+
+        return $accounts
+            ->filter(function (BankAccount $account) use ($entityId): bool {
+                return $account->holder_type === BankAccount::HOLDER_ENTITY
+                    && (int) $account->holder_entity_id === $entityId;
+            })
+            ->values();
     }
 
     public function forget(): void

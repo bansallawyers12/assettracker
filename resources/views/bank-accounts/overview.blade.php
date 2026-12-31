@@ -6,6 +6,7 @@
                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                     Statement vs books for every account. Open Reconcile when lines are still unmatched.
                     A warning appears when the latest bank entry is more than 3 months old.
+                    Choose one entity in the top bar to see that entity’s accounts. Person-held accounts stay under All entities.
                 </p>
             </div>
             <a

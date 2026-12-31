@@ -19,7 +19,7 @@ class BankAccountsOverviewService
      *     needsAttention: list<array<string, mixed>>
      * }
      */
-    public function overview(?string $selectedHolder = null): array
+    public function overview(?string $selectedHolder = null, bool $keepHolderWithoutAccounts = false): array
     {
         $accounts = BankAccount::query()
             ->visibleInPortfolio()
@@ -58,7 +58,7 @@ class BankAccountsOverviewService
 
         $selectedHolder = (string) $selectedHolder;
         $holderKeys = array_column($holderGroups, 'key');
-        if ($selectedHolder !== '' && ! in_array($selectedHolder, $holderKeys, true)) {
+        if ($selectedHolder !== '' && ! $keepHolderWithoutAccounts && ! in_array($selectedHolder, $holderKeys, true)) {
             $selectedHolder = '';
         }
 
