@@ -14,7 +14,7 @@ link_label: Open Invoices
 1. Open **Accounting → Invoices**, select **New Invoice** and choose the issuing entity.
 2. Choose a **Lease / Tenant** to fill in the customer, or type the customer's name.
 3. Check the dates. The due date defaults to seven days after the issue date.
-4. Choose the **GST Treatment**. Use **Mixed rates** when lines are taxed differently.
+4. Choose the **GST Treatment**. Use **Mixed rates — tax per line** when lines are taxed differently.
 5. Add each line with a description, price and **Account**.
 6. Select **Save Draft** to finish later, or **Save & Post**.
 

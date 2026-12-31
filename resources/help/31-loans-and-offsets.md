@@ -8,8 +8,9 @@ routes: bank-accounts.transactions.*, bank-accounts.unmatched-lines.*
 
 ## Set up
 
-1. Create one bank account with **Purpose** set to **Loan** and, if you have one, another set to **Offset**.
-2. Open the property and, under **Linked Accounts** on the **Details** tab, select **Manage links** and choose both accounts.
+1. Add the bank accounts under **Accounting → Bank accounts**. New accounts start as **General**.
+2. Open **Edit account** and set **Purpose** to **Loan**, and set the other account to **Offset** if you have one. Choose the **Business Entity**. You can also open the entity's **Bank Accounts** tab, select **Add Account**, then **Link existing**, and set **Purpose on this entity**.
+3. Open the property and, under **Linked Accounts** on the **Details** tab, select **Manage links** and choose both accounts.
 
 ## Where each item goes
 

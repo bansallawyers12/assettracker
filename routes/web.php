@@ -49,6 +49,7 @@ use App\Http\Controllers\TrackingCategoryController;
 use App\Http\Controllers\TrackingSubCategoryController;
 use App\Http\Controllers\VendorController;
 use App\Http\Controllers\VendorsWorkspaceController;
+use App\Http\Controllers\WorkingEntityController;
 use App\Models\BusinessEntity;
 use App\Models\ChartOfAccount;
 use Illuminate\Http\Request;
@@ -159,6 +160,7 @@ Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
 // -----------------------------------------------------------------------
 Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
     Route::get('/dashboard', [BusinessEntityController::class, 'dashboard'])->name('dashboard');
+    Route::post('/working-entity', [WorkingEntityController::class, 'update'])->name('working-entity.update');
     Route::get('/bills-tasks', [BillsTasksController::class, 'index'])->name('bills-tasks.index');
     Route::get('/help', [HelpController::class, 'index'])->name('help.index');
     Route::get('/help/panel', [HelpController::class, 'panel'])->name('help.panel');

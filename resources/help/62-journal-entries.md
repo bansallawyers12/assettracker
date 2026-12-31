@@ -13,13 +13,13 @@ Use a manual journal for entries that do not come from a transaction or invoice,
 ## Post a journal
 
 1. Open **Reports → Journal entries** and select **New journal**.
-2. Choose the entity and enter the date and description.
+2. If asked, choose the entity under **Entity (applies to both forms below)**, then enter the date and description.
 3. Add lines with an account and either a debit or a credit.
 4. When the totals show **Balanced**, select **Post journal**.
 
 ## Set opening balances
 
-On the same page, use **Entity opening balances**. Choose the **As of date**, enter each account's net balance and select **Post opening balances**. Each amount is balanced against 3190 Opening Balance Equity.
+Opening balances are on the **New journal** page, not the journal list. Select **New journal**. If asked, choose the entity under **Entity (applies to both forms below)**. Then use **Entity opening balances**, choose the **As of date**, enter each account's net balance and select **Post opening balances**. Each amount is balanced against 3190 Opening Balance Equity.
 
 ## Correct a journal
 

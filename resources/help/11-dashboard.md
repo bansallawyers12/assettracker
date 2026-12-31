@@ -12,7 +12,7 @@ The dashboard summarises money, tasks and due dates across all your entities.
 
 ## Focus on one entity
 
-Choose an entity in the overview filter and select **Apply**. Choose **All entities** to see everything again.
+Choose an entity under **View entity**. The figures update when you change the list, or you can select **Apply**. Choose **All entities** to see everything again.
 
 ## What the figures mean
 

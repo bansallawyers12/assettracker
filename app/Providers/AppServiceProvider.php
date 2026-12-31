@@ -7,6 +7,7 @@ use App\Models\Transaction;
 use App\Observers\TransactionObserver;
 use App\Support\HeaderSearchIndex;
 use App\Support\PasswordPolicy;
+use App\Support\WorkingEntityScope;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
@@ -44,13 +45,26 @@ class AppServiceProvider extends ServiceProvider
         Password::defaults(fn () => PasswordPolicy::rule());
 
         View::composer('layouts.navigation', function ($view) {
+            $emptySwitcher = [
+                'headerSearchIndex' => [],
+                'workingEntityOptions' => collect(),
+                'workingEntityId' => null,
+                'workingEntityName' => null,
+            ];
+
             if (! auth()->check() || ! Gate::allows('viewAny', BusinessEntity::class)) {
-                $view->with('headerSearchIndex', []);
+                $view->with($emptySwitcher);
 
                 return;
             }
 
+            $scope = app(WorkingEntityScope::class);
+            $selected = $scope->selectedEntity();
+
             $view->with('headerSearchIndex', HeaderSearchIndex::build());
+            $view->with('workingEntityOptions', $scope->options());
+            $view->with('workingEntityId', $selected?->id);
+            $view->with('workingEntityName', $selected?->legal_name);
         });
 
         $glReportViews = [

@@ -33,7 +33,8 @@ it('includes all primary modules in desktop top navigation', function () {
         ->and($nav)->toContain("route('bank-accounts.overview')")
         ->and($nav)->toContain("{{ __('Bank overview') }}")
         // Admin link for primary administrators
-        ->and($nav)->toContain("route('admin.users.index')");
+        ->and($nav)->toContain("route('admin.users.index')")
+        ->and($nav)->toContain('partials.header-entity-switcher');
 });
 
 it('includes categorized module sections in mobile primary navigation drawer', function () {

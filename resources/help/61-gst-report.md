@@ -10,9 +10,10 @@ link_label: Open GST report
 
 The GST report is a worksheet for preparing a BAS. It does not lodge anything with the ATO.
 
-1. Choose the **Financial year**.
-2. Set **Columns** to **Quarterly** or **Annual** and select **Update**. This changes the layout only.
-3. Select **Export CSV** to share the figures.
+1. Choose the **Financial year** and select **Update**.
+2. Choose **Quarterly** or **Annual** under **Columns**. That changes the layout only.
+3. Tick **Include entities not registered for GST** if you want those entities listed. They stay out of the GST totals.
+4. Select **Export CSV** to share the figures.
 
 ## How the figures are worked out
 

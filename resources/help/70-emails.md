@@ -16,9 +16,9 @@ link_label: Open Emails
 
 ## File an email
 
-Select an email, then use **Allocate to entity** or **Allocate to asset**. It will then appear on that record's **Emails** tab.
+On the email, select **Allocate**, then **Allocate to entity** or **Allocate to asset**. It will then appear on that record's **Emails** tab.
 
-Use **Filters** to search by text, sender, recipient or label.
+Use **Filters** to search by subject or sender, limit the dates with **From** and **To**, or choose a **Label**.
 
 ## Send email
 

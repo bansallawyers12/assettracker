@@ -11,12 +11,12 @@ Everything here belongs to a **business entity**, such as a company or trust. As
 
 ## Set up a new entity
 
-1. Open **Entities → Business entities** and select **Add entity**. Fill in the registration date and the GST and BAS settings, because compliance reminders and the GST report use them.
+1. Open **Entities → Business entities** and select **Add entity**. Fill in the date shown for the type: **Registration date** for a company, **Commencement date** for a sole trader, **Formation date** for a partnership, or **Establishment date** for a trust. Also set **GST registered**, **BAS reporting** and **Income tax return required**, because compliance reminders and the GST report use them.
 2. Add the people involved under **Entities → Persons** and give each one a role, such as Director or Trustee.
-3. Add the entity's bank accounts under **Accounting → Bank accounts**. Choose the right **Purpose**, especially for loan and offset accounts.
+3. Add the entity's bank accounts under **Accounting → Bank accounts**. New accounts start as **General**. Open **Edit account** and set **Purpose** to **Loan**, **Offset** or **Rent receiving** when that is what the account is for.
 4. Open the entity and add its properties or cars on the **Assets** tab. For a property, link its loan, offset and rent accounts.
 5. Add tenants and leases on each property.
-6. Record opening balances under **Reports → Journal entries** if the entity has history before you started using this app.
+6. If the entity has history before you started using this app, open **Reports → Journal entries**, select **New journal**, and post **Entity opening balances**.
 7. Import a bank statement and reconcile it. See [Importing and reconciling bank statements](help:bank-reconciliation).
 8. Check the results under **Reports**.
 
@@ -32,6 +32,8 @@ Everything here belongs to a **business entity**, such as a company or trust. As
 
 Use the search box in the top bar to jump straight to an entity, asset or person by name.
 
+The entity menu beside Help remembers **All entities** or one entity while you move between pages. In this first step it only remembers the choice. Pages still use their own filters.
+
 ## Where each kind of contact goes
 
 | Contact | Use it for | Where |
@@ -45,4 +47,4 @@ Add real estate agencies when you add a tenant on a property.
 
 ## Get help on any page
 
-Select the question mark in the top right to open help for the page you are on. The panel stays open beside your work, and links in it open in a new tab so you keep anything you have typed.
+Select the question mark in the top right to open help for the page you are on. The panel stays open beside your work. Links to other pages open in a new tab so you keep anything you have typed. Links to other help topics stay in the panel.

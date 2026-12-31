@@ -20,4 +20,4 @@ link_label: Open Chart of accounts
 
 [Vendors](route:vendors.index) are the suppliers you choose on expenses and bills. Editing a vendor updates every transaction linked to it.
 
-If older transactions have a typed vendor name that is not linked, use **Resolve unlinked vendor names** on the Vendors page. **Auto-link and create** handles them in bulk, or you can link each one yourself.
+If older transactions have a typed vendor name that is not linked, the Vendors page shows **Resolve unlinked vendor names**. **Auto-link and create** handles them in bulk, or you can link each one yourself. That section appears only when unlinked names exist.

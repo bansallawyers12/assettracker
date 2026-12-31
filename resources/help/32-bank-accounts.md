@@ -12,10 +12,10 @@ link_label: Open Bank accounts
 
 1. Open **Accounting → Bank accounts** and select **Add Account**.
 2. Enter the account name, bank, BSB and account number.
-3. Choose a **Purpose**. Loan, offset and rent accounts must belong to a business entity.
-4. Choose the **Account Holder** whose name is on the statement.
+3. Choose the **Account Holder** whose name is on the statement, then select **Save account**. New accounts start as **General**.
+4. Open **Edit account**, choose the **Purpose**, and choose the **Business Entity**. Loan, offset and rent accounts must belong to a business entity.
 
-To reuse an account, open an entity's **Bank Accounts** tab, select **Add Account** and choose **Link existing**.
+To reuse an account, open an entity's **Bank Accounts** tab, select **Add Account**, choose **Link existing**, and set **Purpose on this entity**.
 
 ## Bank overview
 

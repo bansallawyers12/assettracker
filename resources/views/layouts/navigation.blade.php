@@ -136,6 +136,7 @@
 
             <div class="flex items-center gap-1 shrink-0 ml-auto">
                 @auth
+                    @include('partials.header-entity-switcher', ['variant' => 'desktop'])
                     @include('help.partials.trigger')
                 @endauth
 
@@ -204,7 +205,8 @@
          x-transition:leave-end="opacity-0 -translate-y-1"
          class="sm:hidden border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
         @auth
-            <div class="px-3 pt-3 pb-2 border-b border-gray-100 dark:border-gray-700/80">
+            <div class="px-3 pt-3 pb-2 border-b border-gray-100 dark:border-gray-700/80 space-y-2">
+                @include('partials.header-entity-switcher', ['variant' => 'mobile'])
                 @include('partials.header-global-search-field', ['variant' => 'mobile'])
             </div>
         @endauth
