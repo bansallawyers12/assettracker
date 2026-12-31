@@ -28,6 +28,7 @@ use App\Services\BankStatementMatchSuggester;
 use App\Services\BusinessEntityDeletionService;
 use App\Services\CompanyStoredFileResolver;
 use App\Services\ComplianceYearService;
+use App\Services\DashboardOverviewService;
 use App\Services\DocumentUploadService;
 use App\Services\FinancialReportService;
 use App\Services\LoanOffsetTransactionGuard;
@@ -756,7 +757,7 @@ class BusinessEntityController extends Controller
      *
      * @return View
      */
-    public function dashboard()
+    public function dashboard(Request $request, DashboardOverviewService $dashboardOverview)
     {
         $this->authorize('viewAny', BusinessEntity::class);
 
@@ -884,10 +885,14 @@ class BusinessEntityController extends Controller
         $payerOptions = TransactionPayerResolver::payerOptions();
         $vendors = Vendor::orderedForSelect();
 
-        return view('dashboard', compact(
+        $selectedEntityId = $request->integer('entity') ?: null;
+        $period = (string) $request->query('period', 'month');
+        $overview = $dashboardOverview->build($businessEntities, $selectedEntityId, $period);
+
+        return view('dashboard', array_merge(compact(
             'businessEntities',
             'assets',
-            'allReminders', // Pass combined reminders
+            'allReminders',
             'persons',
             'uniquePersons',
             'assetDueDateItems',
@@ -896,7 +901,7 @@ class BusinessEntityController extends Controller
             'companiesMissingAsicRenewalDate',
             'payerOptions',
             'vendors'
-        ));
+        ), $overview));
     }
 
     /**

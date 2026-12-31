@@ -9,7 +9,7 @@
                 <div class="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                     <div>
                         <h1 class="text-2xl lg:text-3xl font-bold">Welcome back, {{ Auth::user()->name }}</h1>
-                        <p class="mt-1 text-blue-100 text-sm lg:text-base">{{ now()->format('l, F j, Y') }} &mdash; Here's your overview.</p>
+                        <p class="mt-1 text-blue-100 text-sm lg:text-base">{{ now()->format('l, F j, Y') }} &mdash; {{ $scopeLabel }} · money, tasks, and due dates at a glance.</p>
                     </div>
                     <div class="flex flex-wrap gap-2.5 sm:gap-3">
                         <a href="{{ route('business-entities.create') }}"
@@ -414,51 +414,28 @@
                 </div>
             </div>
 
-            {{-- Stats Grid --}}
+            @include('partials.dashboard-overview')
+
+            {{-- Record counts kept for portfolio navigation --}}
             <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
                 <a href="{{ route('business-entities.index') }}" class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs p-5 border border-gray-100 dark:border-gray-700 hover:shadow-md hover:border-blue-200 dark:hover:border-blue-800 transition-all block group">
-                    <div class="flex items-center justify-between mb-3">
-                        <div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center group-hover:scale-105 transition-transform">
-                            <x-lucide-building-2 class="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                        </div>
-                    </div>
-                    <div class="text-2xl font-bold text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{{ $businessEntities->count() }}</div>
+                    <div class="text-2xl font-bold text-gray-900 dark:text-white">{{ $businessEntities->count() }}</div>
                     <div class="text-xs font-medium text-gray-500 dark:text-gray-400 mt-0.5">Entities</div>
                 </a>
                 <a href="{{ route('assets.index') }}" class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs p-5 border border-gray-100 dark:border-gray-700 hover:shadow-md hover:border-emerald-200 dark:hover:border-emerald-800 transition-all block group">
-                    <div class="flex items-center justify-between mb-3">
-                        <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center group-hover:scale-105 transition-transform">
-                            <x-lucide-package class="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                        </div>
-                    </div>
-                    <div class="text-2xl font-bold text-gray-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">{{ $assets->count() }}</div>
+                    <div class="text-2xl font-bold text-gray-900 dark:text-white">{{ $assets->count() }}</div>
                     <div class="text-xs font-medium text-gray-500 dark:text-gray-400 mt-0.5">Assets</div>
                 </a>
                 <a href="{{ route('persons.index') }}" class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs p-5 border border-gray-100 dark:border-gray-700 hover:shadow-md hover:border-violet-200 dark:hover:border-violet-800 transition-all block group">
-                    <div class="flex items-center justify-between mb-3">
-                        <div class="w-10 h-10 rounded-xl bg-violet-100 dark:bg-violet-900/30 flex items-center justify-center group-hover:scale-105 transition-transform">
-                            <x-lucide-users class="w-5 h-5 text-violet-600 dark:text-violet-400" />
-                        </div>
-                    </div>
-                    <div class="text-2xl font-bold text-gray-900 dark:text-white group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors">{{ $uniquePersons->count() }}</div>
+                    <div class="text-2xl font-bold text-gray-900 dark:text-white">{{ $uniquePersons->count() }}</div>
                     <div class="text-xs font-medium text-gray-500 dark:text-gray-400 mt-0.5">Persons</div>
                 </a>
                 <a href="{{ route('bills-tasks.index', ['tab' => 'reminders']) }}" class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs p-5 border border-gray-100 dark:border-gray-700 hover:shadow-md hover:border-amber-200 dark:hover:border-amber-800 transition-all block group">
-                    <div class="flex items-center justify-between mb-3">
-                        <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center group-hover:scale-105 transition-transform">
-                            <x-lucide-bell class="w-5 h-5 text-amber-600 dark:text-amber-400" />
-                        </div>
-                    </div>
-                    <div class="text-2xl font-bold text-gray-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">{{ $allReminders->count() }}</div>
+                    <div class="text-2xl font-bold text-gray-900 dark:text-white">{{ $allReminders->count() }}</div>
                     <div class="text-xs font-medium text-gray-500 dark:text-gray-400 mt-0.5">Reminders</div>
                 </a>
                 <a href="{{ route('bills-tasks.index', ['tab' => 'due']) }}" class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs p-5 border border-gray-100 dark:border-gray-700 hover:shadow-md hover:border-red-200 dark:hover:border-red-800 transition-all block group">
-                    <div class="flex items-center justify-between mb-3">
-                        <div class="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-900/30 flex items-center justify-center group-hover:scale-105 transition-transform">
-                            <x-lucide-clock class="w-5 h-5 text-red-600 dark:text-red-400" />
-                        </div>
-                    </div>
-                    <div class="text-2xl font-bold text-gray-900 dark:text-white group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors">{{ $assetDueDateItems->count() + $entityDueDates->count() + $asicRenewalDueDates->count() + $companiesMissingAsicRenewalDate->count() }}</div>
+                    <div class="text-2xl font-bold text-gray-900 dark:text-white">{{ $assetDueDateItems->count() + $entityDueDates->count() + $asicRenewalDueDates->count() + $companiesMissingAsicRenewalDate->count() }}</div>
                     <div class="text-xs font-medium text-gray-500 dark:text-gray-400 mt-0.5">Due Soon</div>
                 </a>
             </div>
