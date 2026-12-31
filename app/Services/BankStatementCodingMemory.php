@@ -221,9 +221,9 @@ class BankStatementCodingMemory
             return ChartAccountTransactionTypeMapper::typeFor($chartAccount, $isIncome ? 'income' : 'expense');
         }
 
-        $mapped = ChartAccountTransactionTypeMapper::codeTypeMap()[trim((string) $chartAccount->account_code)] ?? null;
-        if ($mapped !== null) {
-            return $mapped;
+        $dedicated = ChartAccountTransactionTypeMapper::statementDedicatedType($chartAccount, $amount);
+        if ($dedicated !== null) {
+            return $dedicated;
         }
 
         return match ($chartAccount->account_type) {

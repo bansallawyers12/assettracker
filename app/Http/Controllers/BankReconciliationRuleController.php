@@ -23,7 +23,12 @@ class BankReconciliationRuleController extends Controller
     {
         $this->authorize('viewAny', BusinessEntity::class);
 
-        $entities = BusinessEntity::query()->operationalEntities()->orderBy('legal_name')->get();
+        $entities = BusinessEntity::query()
+            ->operationalEntities()
+            ->orderBy('legal_name')
+            ->get()
+            ->filter(fn (BusinessEntity $entity): bool => (bool) $request->user()?->can('view', $entity))
+            ->values();
         $entityId = $request->integer('business_entity_id') ?: $workingEntity->selectedId();
         $selectedEntity = $entityId ? $entities->firstWhere('id', $entityId) : null;
 
@@ -35,11 +40,14 @@ class BankReconciliationRuleController extends Controller
                 ->orderBy('name')
                 ->get();
 
-        $bankAccounts = BankAccount::query()
-            ->orderBy('account_name')
-            ->get()
-            ->filter(fn (BankAccount $account): bool => $account->isAccessibleByCurrentUser())
-            ->values();
+        $bankAccounts = $selectedEntity === null
+            ? collect()
+            : BankAccount::query()
+                ->orderBy('account_name')
+                ->get()
+                ->filter(fn (BankAccount $account): bool => $account->isAccessibleByCurrentUser()
+                    && $account->canUseForTransaction($selectedEntity))
+                ->values();
 
         $chartAccounts = ChartOfAccount::activeForSelect($selectedEntity?->id);
 
@@ -60,7 +68,7 @@ class BankReconciliationRuleController extends Controller
         $entity = BusinessEntity::query()->findOrFail((int) $validated['business_entity_id']);
         $this->authorize('update', $entity);
         $this->ensureOperationalForAccounting($entity);
-        $this->assertRuleCoding($validated);
+        $this->assertRuleCoding($validated, $entity);
 
         BankReconciliationRule::query()->create($validated);
 
@@ -77,7 +85,7 @@ class BankReconciliationRuleController extends Controller
         $this->ensureOperationalForAccounting($entity);
 
         $validated = $this->validatedRule($request, $entity->id);
-        $this->assertRuleCoding($validated);
+        $this->assertRuleCoding($validated, $entity);
 
         $bankReconciliationRule->update($validated);
 
@@ -138,7 +146,7 @@ class BankReconciliationRuleController extends Controller
     /**
      * @param  array<string, mixed>  $validated
      */
-    private function assertRuleCoding(array $validated): void
+    private function assertRuleCoding(array $validated, BusinessEntity $entity): void
     {
         if ($validated['chart_account_id'] === null && $validated['transaction_type'] === null) {
             throw ValidationException::withMessages([
@@ -148,7 +156,9 @@ class BankReconciliationRuleController extends Controller
 
         if ($validated['bank_account_id'] !== null) {
             $account = BankAccount::query()->find($validated['bank_account_id']);
-            if ($account === null || ! $account->isAccessibleByCurrentUser()) {
+            if ($account === null
+                || ! $account->isAccessibleByCurrentUser()
+                || ! $account->canUseForTransaction($entity)) {
                 throw ValidationException::withMessages([
                     'bank_account_id' => 'Choose a bank account you can use.',
                 ]);

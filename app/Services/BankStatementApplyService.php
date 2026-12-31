@@ -153,10 +153,23 @@ class BankStatementApplyService
 
                 $resolvedType = $transactionType;
                 if ($chartAccount !== null) {
-                    $resolvedType = $this->mapTransactionType(
-                        $chartAccount,
-                        (float) $bankEntry->amount
-                    );
+                    if ($resolvedType === null) {
+                        $resolvedType = $this->mapTransactionType(
+                            $chartAccount,
+                            (float) $bankEntry->amount
+                        );
+                    } elseif (! $bankAccount->isLoanLedgerAccount()
+                        && ! Transaction::isInternalTransfer($resolvedType)) {
+                        // A cash coding line can carry a keyword type with a different account chosen.
+                        $dedicated = ChartAccountTransactionTypeMapper::statementDedicatedType(
+                            $chartAccount,
+                            (float) $bankEntry->amount
+                        );
+                        if ($dedicated !== null
+                            && Transaction::directionFromType($dedicated) === Transaction::directionFromType($resolvedType)) {
+                            $resolvedType = $dedicated;
+                        }
+                    }
                 }
 
                 if ($resolvedType === null) {
@@ -431,9 +444,9 @@ class BankStatementApplyService
             return ChartAccountTransactionTypeMapper::typeFor($chartAccount, $isIncome ? 'income' : 'expense');
         }
 
-        $mapped = ChartAccountTransactionTypeMapper::codeTypeMap()[trim((string) $chartAccount->account_code)] ?? null;
-        if ($mapped !== null) {
-            return $mapped;
+        $dedicated = ChartAccountTransactionTypeMapper::statementDedicatedType($chartAccount, $amount);
+        if ($dedicated !== null) {
+            return $dedicated;
         }
 
         return match ($chartAccount->account_type) {

@@ -9,6 +9,7 @@ use App\Models\ChartOfAccount;
 use App\Models\Invoice;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\BankStatementApplyService;
 use Database\Seeders\ChartOfAccountSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -245,6 +246,80 @@ it('posts cash coding 5100 as water service expenses even when the keyword type 
 
     expect($entry->fresh()->transaction?->transaction_type)->toBe('water_service_expenses')
         ->and($entry->fresh()->transaction?->chart_of_account_id)->toBe($water->id);
+});
+
+it('keeps the generic type when a refund lands in an expense account or the code is a loan charge', function () {
+    $this->seed(ChartOfAccountSeeder::class);
+
+    $apply = app(BankStatementApplyService::class);
+    $water = ChartOfAccount::query()->where('account_code', '5100')->firstOrFail();
+    $interest = ChartOfAccount::query()->where('account_code', '7500')->firstOrFail();
+
+    expect($apply->mapTransactionType($water, -84.20))->toBe('water_service_expenses')
+        ->and($apply->mapTransactionType($water, 84.20))->toBe('sales_revenue')
+        ->and($apply->mapTransactionType($interest, -120.00))->toBe('cogs');
+});
+
+it('keeps an explicit loan type when a chart account is sent on a loan ledger', function () {
+    $this->seed(ChartOfAccountSeeder::class);
+
+    $user = User::factory()->create();
+    $entity = phaseTwoReconEntity($user);
+    $account = phaseTwoReconAccount($entity, $user, BankAccount::PURPOSE_LOAN);
+    $water = ChartOfAccount::query()->where('account_code', '5100')->firstOrFail();
+
+    $entry = BankStatementEntry::create([
+        'bank_account_id' => $account->id,
+        'date' => '2026-08-09',
+        'amount' => -120.00,
+        'description' => 'Loan fee',
+        'transaction_type' => 'debit',
+    ]);
+
+    $this->actingAs($user)
+        ->postJson(route('bank-accounts.import.apply', $account), [
+            'business_entity_id' => $entity->id,
+            'matches' => [
+                [
+                    'bank_entry_id' => $entry->id,
+                    'action' => 'create_transaction',
+                    'transaction_type' => 'loan_fees',
+                    'chart_account_id' => $water->id,
+                ],
+            ],
+        ])
+        ->assertOk();
+
+    expect($entry->fresh()->transaction?->transaction_type)->toBe('loan_fees');
+});
+
+it('matches a bank rule when the statement description has extra spaces', function () {
+    $rule = new BankReconciliationRule(['match_text' => 'SOUTH EAST WATER']);
+
+    expect($rule->matchesDescription('Direct debit  south   east  water 1234'))->toBeTrue()
+        ->and($rule->matchesDescription('YARRA VALLEY WATER'))->toBeFalse();
+});
+
+it('rejects a bank rule for an account the entity cannot use', function () {
+    $this->seed(ChartOfAccountSeeder::class);
+
+    $user = User::factory()->create();
+    $entity = phaseTwoReconEntity($user);
+    $other = phaseTwoReconEntity($user, 'Phase Two Other Pty Ltd');
+    $otherAccount = phaseTwoReconAccount($other, $user);
+    $water = ChartOfAccount::query()->where('account_code', '5100')->firstOrFail();
+
+    $this->actingAs($user)
+        ->post(route('bank-accounts.rules.store'), [
+            'business_entity_id' => $entity->id,
+            'bank_account_id' => $otherAccount->id,
+            'name' => 'Water',
+            'match_text' => 'SOUTH EAST WATER',
+            'chart_account_id' => $water->id,
+        ])
+        ->assertSessionHasErrors('bank_account_id');
+
+    expect(BankReconciliationRule::query()->count())->toBe(0);
 });
 
 it('saves a bank rule from the rules page', function () {

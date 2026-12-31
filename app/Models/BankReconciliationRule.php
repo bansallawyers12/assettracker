@@ -59,8 +59,8 @@ class BankReconciliationRule extends Model
 
     public function matchesDescription(?string $description): bool
     {
-        $haystack = strtolower(trim((string) $description));
-        $needle = strtolower(trim($this->match_text));
+        $haystack = strtolower(trim((string) preg_replace('/\s+/', ' ', (string) $description)));
+        $needle = strtolower(trim((string) preg_replace('/\s+/', ' ', (string) $this->match_text)));
 
         return $needle !== '' && str_contains($haystack, $needle);
     }

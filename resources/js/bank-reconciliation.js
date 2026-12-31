@@ -916,8 +916,6 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
         5230: 'cogs',
         5240: 'rent_to_related_party',
         5900: 'other_expenses',
-        7500: 'loan_interest',
-        7510: 'loan_fees',
     };
 
     /**
@@ -952,8 +950,11 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
             return isIncome ? 'income_tax_refund' : 'income_tax_payment';
         }
 
-        const mapped = CHART_CODE_TYPE_MAP[String(accountCode)] || CHART_CODE_TYPE_MAP[Number(accountCode)];
-        if (mapped) {
+        // Mirrors ChartAccountTransactionTypeMapper::statementDedicatedType.
+        const mapped = CHART_CODE_TYPE_MAP[String(accountCode)];
+        const mappedDirection = String(accountCode).startsWith('4') ? 'income' : 'expense';
+        const direction = isIncome ? 'income' : 'expense';
+        if (mapped && mappedDirection === direction && String(accountType || '') === direction) {
             return mapped;
         }
 
@@ -1349,7 +1350,10 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
                 invoiceId = suggestedInvoiceId;
                 allocations = suggestedAllocations;
                 transactionType = suggestedType;
-                chartAccountId = chartSelect?.value || suggestedChartAccountId;
+                // A cash coding line shows its account, so an emptied picker must not fall back.
+                chartAccountId = entryEl.dataset.cashCodingRow === '1' && chartSelect
+                    ? chartSelect.value
+                    : (chartSelect?.value || suggestedChartAccountId);
                 if (chartAccountId && chartSelect) {
                     const option = chartSelect.selectedOptions?.[0]
                         || chartSelect.querySelector(`option[value="${CSS.escape(chartAccountId)}"]`);
