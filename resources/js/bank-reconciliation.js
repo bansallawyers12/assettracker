@@ -1354,6 +1354,10 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
                 chartAccountId = entryEl.dataset.cashCodingRow === '1' && chartSelect
                     ? chartSelect.value
                     : (chartSelect?.value || suggestedChartAccountId);
+                if (entryEl.dataset.cashCodingRow === '1' && chartSelect && !chartSelect.value && suggestedChartAccountId) {
+                    // The suggested type came with that account. Clearing it must not still post the type.
+                    transactionType = '';
+                }
                 if (chartAccountId && chartSelect) {
                     const option = chartSelect.selectedOptions?.[0]
                         || chartSelect.querySelector(`option[value="${CSS.escape(chartAccountId)}"]`);

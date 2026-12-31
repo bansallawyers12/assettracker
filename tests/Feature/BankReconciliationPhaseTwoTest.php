@@ -322,6 +322,13 @@ it('rejects a bank rule for an account the entity cannot use', function () {
     expect(BankReconciliationRule::query()->count())->toBe(0);
 });
 
+it('does not post a cash coding suggestion after the account picker is cleared', function () {
+    $js = file_get_contents(resource_path('js/bank-reconciliation.js'));
+
+    expect($js)->toContain("entryEl.dataset.cashCodingRow === '1' && chartSelect && !chartSelect.value && suggestedChartAccountId")
+        ->and($js)->toContain("transactionType = '';");
+});
+
 it('saves a bank rule from the rules page', function () {
     $this->seed(ChartOfAccountSeeder::class);
 
