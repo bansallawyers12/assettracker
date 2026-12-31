@@ -2,7 +2,7 @@
 title: Using the dashboard
 category: Getting started
 summary: Read the overview figures and act on what needs attention.
-keywords: home, overview, cash, profit, watchlist, reminders
+keywords: home, overview, cash, profit, watchlist, reminders, bills, payables, draft
 routes: dashboard
 link: dashboard
 link_label: Open Dashboard

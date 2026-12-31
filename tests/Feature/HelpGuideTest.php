@@ -85,8 +85,26 @@ it('has a topic for every page in the main navigation', function (string $route)
     'financial-reports.balance-sheet', 'financial-reports.cash-flow', 'financial-reports.account-transactions',
     'financial-reports.entity-summary',
     'bank-accounts.overview', 'bills-tasks.index', 'emails.index', 'financial-reports.index', 'portfolio.index',
+    'financial-reports.aged-receivables', 'financial-reports.aged-payables',
     'admin.users.index', 'profile.edit',
 ]);
+
+it('covers draft bills and aged payables in the guide', function () {
+    $viewer = User::factory()->viewer()->create();
+
+    $this->actingAs($viewer)
+        ->get(route('help.index'))
+        ->assertOk()
+        ->assertSee('data-help-topic="aged-payables"', false)
+        ->assertSee('Aged payables')
+        ->assertSee('Drafts');
+
+    $this->actingAs($viewer)
+        ->get(route('help.panel', ['route' => 'financial-reports.aged-payables']))
+        ->assertOk()
+        ->assertSee('data-help-current="aged-payables"', false)
+        ->assertSee('unpaid approved bills');
+});
 
 it('hides the shortcut to the page the user is already on', function () {
     $this->actingAs(User::factory()->create());

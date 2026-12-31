@@ -24,11 +24,11 @@ Everything here belongs to a **business entity**, such as a company or trust. As
 
 - **Dashboard** shows cash, money owed, bills, profit and upcoming tasks.
 - **Invoices** is the list of money customers owe you.
-- **Bills & tasks** collects unpaid bills, due dates and reminders.
+- **Bills & tasks** collects draft and unpaid bills, due dates and reminders.
 - **Bank overview** compares statement balances with your books for every account.
 - **Accounting** holds bank accounts, transactions, the chart of accounts, journal entries and vendors.
 - **Tax** holds the GST worksheet and ATO lodgements.
-- **Reports** opens profit and loss, balance sheet and the other usual reports.
+- **Reports** opens profit and loss, balance sheet, aged receivables, aged payables and the other usual reports.
 - **Entities** holds business entities, assets and persons.
 - **Portfolio** covers property performance.
 - **Emails** is your mailbox, with uploads and templates.

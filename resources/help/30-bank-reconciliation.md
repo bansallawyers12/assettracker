@@ -34,7 +34,7 @@ Reconcile remembers the last coding for a description, and can suggest a saved [
 
 | Option | When to use it |
 | --- | --- |
-| **Match existing** | The transaction is already recorded, for example one entered on the dashboard. |
+| **Match existing** | The transaction is already recorded, for example a draft or unpaid bill entered on the dashboard. Matching a draft or unpaid bill marks it Paid. |
 | **Match invoice(s)** | The money received pays one or more open invoices. |
 | **Or create as type** | Nothing is recorded yet and a standard type fits, such as Internal Transfer. |
 | **Or create from chart account** | Nothing is recorded yet and you want to pick the ledger account. The type it will create is shown underneath. |

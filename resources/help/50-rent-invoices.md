@@ -28,7 +28,7 @@ These invoices start as drafts. Open each one and select **Post to Ledger**.
 
 ## Management commission
 
-On **Generate All Invoices**, enter **Management Commission %** and **Agent Name** to record the agent's fee. The fee becomes a separate unpaid bill, including GST, and the tenant's invoice stays at the full rent.
+On **Generate All Invoices**, enter **Management Commission %** and **Agent Name** to record the agent's fee. The fee becomes a separate unpaid bill, including GST, and the tenant's invoice stays at the full rent. That bill appears on [Aged payables](help:aged-payables) until it is paid.
 
 ## Automate monthly rent
 

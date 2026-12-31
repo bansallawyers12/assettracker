@@ -11,7 +11,7 @@ link_label: Open Reports
 
 ## Run a report
 
-1. Open **Reports**, then choose a report such as **Profit & loss** or **All reports**. Reports follow the entity chosen in the top bar.
+1. Open **Reports**, then choose a report such as **Profit & loss**, **Aged payables** or **All reports**. Reports follow the entity chosen in the top bar.
 2. Under **Entity scope**, keep all entities or pick specific ones. A report with several entities keeps that selection. The header stays on **All entities** or the one entity you chose.
 3. Open a report, set the dates and select **Update**.
 
@@ -28,7 +28,7 @@ Reports add up posted ledger entries from paid transactions, posted invoices, ma
 ## Why is something missing?
 
 1. Check the date range and entity scope.
-2. Check whether the transaction is still unpaid in [Bills & tasks](route:bills-tasks.index).
+2. Check whether the transaction is still a draft or unpaid in [Bills & tasks](route:bills-tasks.index).
 3. Check whether the invoice is still a draft.
 4. Check whether the statement line is still waiting to be [reconciled](help:bank-reconciliation).
 

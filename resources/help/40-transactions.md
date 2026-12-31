@@ -2,7 +2,7 @@
 title: Recording transactions
 category: Accounting
 summary: Enter income and expenses, split payments and handle GST.
-keywords: expense, income, bill, gst, split, allocation, edit, locked, paid, unpaid
+keywords: expense, income, bill, gst, split, allocation, edit, locked, paid, unpaid, draft
 routes: transactions.*, business-entities.transactions.*, business-entities.bank-accounts.transactions.*
 tabs: business-entities.show#tab_transactions, business-entities.assets.show#tab_transactions
 link: dashboard?open_add_transaction=1
@@ -17,10 +17,10 @@ The transactions list follows the entity chosen in the top bar. Choose **All ent
 2. Choose the **Business Entity**, an optional **Asset** and the **Transaction Date**.
 3. Fill in the allocation: **Expense (−)** or **Income (+)**, the amount, a description, the **Chart of Account** and the GST treatment.
 4. Attach the invoice or bill if you have it.
-5. Under **Payment & Settlement**, choose **Paid**, **Unpaid**, or **Draft**, then the **Payment Channel** and **Paid By**.
+5. Under **Payment & Settlement**, choose **Paid**, **Unpaid**, or **Draft**. Draft and Unpaid can take a **Due Date**. Paid needs the payment details, including **Payment Channel** and **Paid By**.
 6. Select **Save transaction**.
 
-**Draft** is a bill that is still being checked. **Unpaid** is an approved bill waiting to be paid. Unpaid transactions appear in **Bills & tasks** and [Aged payables](help:aged-payables). They reach the Profit & Loss and Balance Sheet only once they are marked paid.
+**Draft** is a bill that is still being checked. It stays on the **Drafts** tab in [Bills & tasks](help:bills-and-tasks). **Unpaid** is an approved bill waiting to be paid. Unpaid transactions appear in **Bills & tasks** and [Aged payables](help:aged-payables). They reach the Profit & Loss and Balance Sheet only once they are marked paid.
 
 ## Split one payment
 

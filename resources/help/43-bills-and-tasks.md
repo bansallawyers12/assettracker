@@ -1,7 +1,7 @@
 ---
 title: Bills and tasks
 category: Accounting
-summary: Follow up unpaid bills, due dates and reminders.
+summary: Follow up draft and unpaid bills, due dates and reminders.
 keywords: bills, tasks, reminders, overdue, due, unpaid, draft
 routes: bills-tasks.*, reminders.*
 tabs: business-entities.assets.show#tab_reminders
@@ -19,9 +19,9 @@ link_label: Open Bills & tasks
 
 ## Pay a bill
 
-Select **Edit / pay** on the bill, change its status to **Paid**, enter the payment details and save. The expense then appears in your reports.
+Select **Edit / pay** on an unpaid bill, change its status to **Paid**, enter the payment details and save. The expense then appears in your reports.
 
-If a bill is still a draft, change it to **Unpaid** when the amount is ready. Then it appears on aged payables.
+If a bill is still a draft, select **Review**, then change it to **Unpaid** when the amount is ready. Then it appears on [Aged payables](help:aged-payables).
 
 If the payment is already on an imported bank statement, you can match it there instead. See [Importing and reconciling bank statements](help:bank-reconciliation).
 
