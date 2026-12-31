@@ -1,0 +1,52 @@
+---
+title: Importing and reconciling bank statements
+category: Banking
+summary: Upload a statement and match or create a transaction for each line.
+keywords: csv, xlsx, excel, import, upload, reconcile, match, unmatch, statement
+routes: bank-accounts.transactions.*, bank-accounts.unmatched-lines.*, bank-accounts.import.*
+tabs: business-entities.show#tab_bank_accounts
+link: bank-accounts.overview
+link_label: Open Bank overview
+---
+
+## Import a statement
+
+1. Open **Accounting → Bank accounts** and select the **Transactions** icon on the account's row. For an account with no statement yet, you can also select **Import statement** on **Bank overview**.
+2. Under **Reconcile statement**, choose the **Booking entity** if asked, then choose your file. CSV, TXT and Excel (.xlsx) files work. Re-save older .xls files first.
+3. Select **Upload & preview**.
+4. Check that Date, Description and Amount (or Debit and Credit) are mapped to the right columns. To fix one, click the file column and then the target field.
+5. Select **Confirm import**.
+
+Importing the same file again does not duplicate lines that are already there.
+
+## Reconcile the lines
+
+Each imported line waits under **Unmatched lines**. Nothing reaches your books until you accept it. To come back later, select **Reconcile** on **Bank overview**.
+
+1. Review the suggestion on each line, or select **Change ▾** to choose something else.
+2. Tick the lines you want. **Select suggestions** ticks every line that has one.
+3. Select **Accept selected**.
+
+## Match or create?
+
+| Option | When to use it |
+| --- | --- |
+| **Match existing** | The transaction is already recorded, for example one entered on the dashboard. |
+| **Match invoice(s)** | The money received pays one or more open invoices. |
+| **Or create as type** | Nothing is recorded yet and a standard type fits, such as Internal Transfer. |
+| **Or create from chart account** | Nothing is recorded yet and you want to pick the ledger account. The type it will create is shown underneath. |
+
+An empty **Match existing** list is normal when nothing has been recorded in advance. Create the transaction instead.
+
+> If a customer is paying an invoice, always use **Match invoice(s)**. Creating new income would count that income twice and leave the invoice unpaid.
+
+## Pay several invoices with one deposit
+
+Tick each invoice under **Match invoice(s)**. The amounts fill in automatically and you can adjust them. The total allocated must equal the deposit, and the invoices must be for the same lease or, when there is no lease, the same customer.
+
+## Fix a mistake
+
+- **Unmatch** keeps the transaction and unlocks its date, amount and account.
+- **Remove & Redo** deletes the transaction and puts the statement line back in the unmatched list.
+
+Loan accounts work differently. See [Loans and offset accounts](help:loans-and-offsets).

@@ -1,0 +1,23 @@
+---
+title: Chart of accounts and vendors
+category: Accounting
+summary: Manage ledger accounts and supplier records.
+keywords: coa, ledger, gl, account code, supplier, payee, vendor
+routes: chart-of-accounts.*, business-entities.financial-reports.chart-of-accounts, vendors.*
+link: chart-of-accounts.index
+link_label: Open Chart of accounts
+---
+
+## Chart of accounts
+
+**Accounting → Chart of accounts** holds the accounts shared by every entity. Select **Add account** to create one. An account added from the chart under an entity's **Financial Reports** tab belongs to that entity only. Every account code must be unique.
+
+- System accounts, which the app posts to automatically, have a fixed code, type and category. You can still rename them.
+- Making an account inactive hides it from pickers and from the Profit & Loss, Balance Sheet and Account transactions reports.
+- To enter starting balances, use [opening balances](help:journal-entries).
+
+## Vendors
+
+[Vendors](route:vendors.index) are the suppliers you choose on expenses and bills. Editing a vendor updates every transaction linked to it.
+
+If older transactions have a typed vendor name that is not linked, use **Resolve unlinked vendor names** on the Vendors page. **Auto-link and create** handles them in bulk, or you can link each one yourself.

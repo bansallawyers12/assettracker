@@ -9,6 +9,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Console/Commands/AuditUnmatchedLoanRepayments.php, app/Services/UnmatchedLoanRepaymentAuditor.php | .ai/rules/commands.md |
 | app/Http/Controllers/BalanceSheetEntryController.php, app/Http/Controllers/InvoiceController.php | .ai/rules/controllers.md |
 | resources/views/emails/** | .ai/rules/emails.md |
+| resources/help/**, resources/views/help/**, app/Support/HelpGuide.php, app/Http/Controllers/HelpController.php, resources/js/help-guide.js | .ai/rules/help.md |
 | app/Models/ChartOfAccount.php, app/Http/Controllers/ChartOfAccountController.php, config/financial.php | .ai/rules/http-controllers.md |
 | resources/views/invoices/** | .ai/rules/invoices.md |
 | app/Mcp/** | .ai/rules/mcp.md |

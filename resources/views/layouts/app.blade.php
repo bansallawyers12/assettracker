@@ -44,6 +44,10 @@
             </main>
         </div>
 
+        @if (Auth::check() && ! request()->routeIs('help.*'))
+            @include('help.partials.panel')
+        @endif
+
         @unless ($skipWorkspacePanels ?? false)
             @stack('bank-panel-config')
             @include('bank-accounts.partials.bank-account-panel-shell')

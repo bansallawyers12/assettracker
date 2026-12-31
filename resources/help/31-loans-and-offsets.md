@@ -1,0 +1,42 @@
+---
+title: Loans and offset accounts
+category: Banking
+summary: Which account to use for interest, fees, repayments and redraws.
+keywords: mortgage, loan, offset, interest, repayment, redraw, internal transfer, 4000
+routes: bank-accounts.transactions.*, bank-accounts.unmatched-lines.*
+---
+
+## Set up
+
+1. Create one bank account with **Purpose** set to **Loan** and, if you have one, another set to **Offset**.
+2. Open the property and, under **Linked Accounts** on the **Details** tab, select **Manage links** and choose both accounts.
+
+## Where each item goes
+
+| What happened | Account | Type |
+| --- | --- | --- |
+| Interest charged | Loan | Loan Interest |
+| Loan fee charged | Loan | Loan Fees |
+| Repayment shown on the loan statement | Loan | Loan Repayment |
+| Money sent from your offset or general account to the loan | Offset or general | Internal Transfer |
+| Money redrawn from the loan into your offset | Offset | Internal Transfer |
+| Purchase cost added to the loan | Loan | Asset Purchase |
+| Director pays into the loan directly | Loan | Director Loan In |
+| Director redraws from the loan | Loan | Director Loan Out |
+
+An offset account holds cash, so loan interest, fees and repayments cannot be recorded on it.
+
+## Repayments need both sides
+
+A **Loan Repayment** on the loan account is a record of the statement line only. It does not change your reports. The loan balance goes down when you record the matching **Internal Transfer** on the offset or general account that paid it.
+
+If the loan account warns that repayments are missing their cash side, import the paying account's statement and record those payments as Internal Transfer.
+
+## Importing a loan statement
+
+On a loan account the import is called **Update loan activity**, and waiting lines are counted as **to apply**. The steps are the same as for [other statements](help:bank-reconciliation), with two differences:
+
+- **Match invoice(s)** is not available.
+- Anything you create from a chart account is charged to the loan (account 4000) and does not touch Bank/Cash.
+
+Interest and fees charged to a loan appear as expenses and increase the loan balance, even though no cash left your bank.

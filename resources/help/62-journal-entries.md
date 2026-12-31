@@ -1,0 +1,30 @@
+---
+title: Journal entries and opening balances
+category: Reports
+summary: Post manual adjustments and starting balances.
+keywords: journal, manual, opening balance, reverse, void, adjustment, debit, credit
+routes: financial-reports.journal-entries.*, business-entities.financial-reports.journal-entries.*
+link: financial-reports.journal-entries.index
+link_label: Open Journal entries
+---
+
+Use a manual journal for entries that do not come from a transaction or invoice, such as opening balances or equity adjustments.
+
+## Post a journal
+
+1. Open **Reports → Journal entries** and select **New journal**.
+2. Choose the entity and enter the date and description.
+3. Add lines with an account and either a debit or a credit.
+4. When the totals show **Balanced**, select **Post journal**.
+
+## Set opening balances
+
+On the same page, use **Entity opening balances**. Choose the **As of date**, enter each account's net balance and select **Post opening balances**. Each amount is balanced against 3190 Opening Balance Equity.
+
+## Correct a journal
+
+- **Edit** changes the journal in place.
+- **Reverse** posts an opposite entry on a date you choose.
+- **Void** posts an opposite entry on the original date, so the two cancel out.
+
+Journals are kept for the audit trail and cannot be deleted.

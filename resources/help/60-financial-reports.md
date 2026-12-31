@@ -1,0 +1,51 @@
+---
+title: Financial reports
+category: Reports
+summary: Run reports and understand why a figure looks the way it does.
+keywords: profit, loss, p&l, balance sheet, cash flow, consolidated, export, csv, pdf
+routes: financial-reports.*, business-entities.financial-reports.*, business-entities.tracking-categories.*
+tabs: business-entities.show#tab_financial_reports
+link: financial-reports.index
+link_label: Open Reports
+---
+
+## Run a report
+
+1. Open **Reports**.
+2. Under **Entity scope**, keep all entities or pick specific ones.
+3. Open a report, set the dates and select **Update**.
+
+Most reports offer **Export CSV** or **Print / PDF**. **Compare → Prior year** puts the same period last year alongside.
+
+## What feeds the reports
+
+Reports add up posted ledger entries from paid transactions, posted invoices, manual journals and depreciation.
+
+- **Unpaid bills are left out** until they are marked paid.
+- **Invoices count when posted**, even before the customer pays. Draft invoices are left out.
+- Income and expenses on the Profit & Loss exclude GST.
+
+## Why is something missing?
+
+1. Check the date range and entity scope.
+2. Check whether the transaction is still unpaid in [Bills & tasks](route:bills-tasks.index).
+3. Check whether the invoice is still a draft.
+4. Check whether the statement line is still waiting to be [reconciled](help:bank-reconciliation).
+
+## See what makes up a figure
+
+Select an amount or account line to open the transactions behind it. **Account transactions** shows the same detail for any accounts you choose.
+
+## Reporting on several entities
+
+A combined report simply adds the entities together. Loans between your entities are not removed, so totals can look larger than expected. Use **Entity summary** to compare entities side by side.
+
+## Balance sheet notes
+
+- The lines under **Bank / Cash** are a guide to which account holds the money. The parent row is the official total.
+- **Unallocated / reconciliation difference** holds manual journals and cash that cannot be tied to one bank account. This is expected.
+- For **Director / Entity Loan (2500)**, rely on the Balance sheet figure if Account transactions differs.
+
+## Cash flow notes
+
+Cash flow is built from movements in each account category, so it will not match a bank statement exactly. Interest added to a loan can appear even though no cash moved, and transfers between two cash accounts do not appear.

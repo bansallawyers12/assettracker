@@ -134,7 +134,11 @@
                 </div>
             @endauth
 
-            <div class="flex items-center gap-2 shrink-0 ml-auto">
+            <div class="flex items-center gap-1 shrink-0 ml-auto">
+                @auth
+                    @include('help.partials.trigger')
+                @endauth
+
                 {{-- User menu (md+) --}}
                 <div class="hidden sm:flex sm:items-center sm:gap-2">
                     @auth
@@ -144,7 +148,7 @@
                                     <div class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-semibold shrink-0">
                                         {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
                                     </div>
-                                    <span class="hidden lg:inline max-w-[8rem] truncate">{{ Auth::user()->name }}</span>
+                                    <span class="hidden 2xl:inline max-w-[8rem] truncate">{{ Auth::user()->name }}</span>
                                     <x-lucide-chevron-down class="w-4 h-4 opacity-50 shrink-0" aria-hidden="true" />
                                 </button>
                             </x-slot>

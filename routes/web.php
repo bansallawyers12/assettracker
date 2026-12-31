@@ -25,6 +25,7 @@ use App\Http\Controllers\ComplianceWorkspaceController;
 use App\Http\Controllers\ContactListController;
 use App\Http\Controllers\ContactListsWorkspaceController;
 use App\Http\Controllers\Dev\BankStatementPdfTestController;
+use App\Http\Controllers\Dev\NavigationSampleController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentWorkspaceController;
 use App\Http\Controllers\Email\GmailController;
@@ -34,6 +35,7 @@ use App\Http\Controllers\EmailTemplatesWorkspaceController;
 use App\Http\Controllers\EntityPersonController;
 use App\Http\Controllers\EntityShowWorkspaceController;
 use App\Http\Controllers\FinancialReportController;
+use App\Http\Controllers\HelpController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\ManualJournalEntryController;
 use App\Http\Controllers\PersonShowWorkspaceController;
@@ -121,6 +123,8 @@ if (app()->environment('local')) {
             ->name('dev.bank-statement-pdf-test.show');
         Route::post('/dev/bank-statement-pdf-test', [BankStatementPdfTestController::class, 'parse'])
             ->name('dev.bank-statement-pdf-test.parse');
+        Route::get('/dev/navigation-sample', [NavigationSampleController::class, 'show'])
+            ->name('dev.navigation-sample.show');
     });
 }
 
@@ -156,6 +160,8 @@ Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
 Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
     Route::get('/dashboard', [BusinessEntityController::class, 'dashboard'])->name('dashboard');
     Route::get('/bills-tasks', [BillsTasksController::class, 'index'])->name('bills-tasks.index');
+    Route::get('/help', [HelpController::class, 'index'])->name('help.index');
+    Route::get('/help/panel', [HelpController::class, 'panel'])->name('help.panel');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

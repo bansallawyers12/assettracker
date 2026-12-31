@@ -34,6 +34,7 @@ import { sealOverlayPanels } from './overlay-panels.js';
 import { showToast } from './notify.js';
 import { showWorkspaceConfirm } from './workspace-dialog.js';
 import { initConfirmableForms } from './form-confirm.js';
+import { initHelpGuide } from './help-guide.js';
 
 import Alpine from 'alpinejs';
 import { registerAssetShowPage } from './asset-show-page.js';
@@ -122,6 +123,7 @@ function bootApp() {
     initBankAccountFormFields();
     initFinancialReportsHub();
     initTenantFormFields();
+    initHelpGuide();
 
     if (document.querySelector('[data-rich-text]')) {
         loadRichTextModule().then(exposeRichTextHelpers);
