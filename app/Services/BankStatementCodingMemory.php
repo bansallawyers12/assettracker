@@ -25,24 +25,48 @@ class BankStatementCodingMemory
         int $businessEntityId,
         ?int $defaultAssetId = null
     ): ?array {
+        return $this->ruleSuggestionFor($entry, $bankAccount, $businessEntityId, $defaultAssetId)
+            ?? $this->lastCodingSuggestionFor($entry, $bankAccount, $businessEntityId, $defaultAssetId);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function ruleSuggestionFor(
+        BankStatementEntry $entry,
+        BankAccount $bankAccount,
+        int $businessEntityId,
+        ?int $defaultAssetId = null
+    ): ?array {
         $rule = $this->matchingRule($entry, $bankAccount, $businessEntityId);
-        if ($rule !== null) {
-            $suggestion = $rule->isTransfer()
-                ? $this->transferSuggestionFromRule($rule, $bankAccount, $entry, $defaultAssetId)
-                : $this->createSuggestionFromCoding(
-                    $bankAccount,
-                    $entry,
-                    $rule->transaction_type,
-                    $rule->chart_account_id ? (int) $rule->chart_account_id : null,
-                    $rule->asset_id ? (int) $rule->asset_id : $defaultAssetId,
-                    'high',
-                    'Bank rule: '.$rule->name
-                );
-            if ($suggestion !== null) {
-                return $suggestion;
-            }
+        if ($rule === null) {
+            return null;
         }
 
+        if ($rule->isTransfer()) {
+            return $this->transferSuggestionFromRule($rule, $bankAccount, $entry, $defaultAssetId);
+        }
+
+        return $this->createSuggestionFromCoding(
+            $bankAccount,
+            $entry,
+            $rule->transaction_type,
+            $rule->chart_account_id ? (int) $rule->chart_account_id : null,
+            $rule->asset_id ? (int) $rule->asset_id : $defaultAssetId,
+            'high',
+            'Bank rule: '.$rule->name
+        );
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function lastCodingSuggestionFor(
+        BankStatementEntry $entry,
+        BankAccount $bankAccount,
+        int $businessEntityId,
+        ?int $defaultAssetId = null
+    ): ?array {
         $descriptionKey = BankStatementDescriptionKey::from($entry->description);
         if ($descriptionKey === '') {
             return null;

@@ -82,6 +82,18 @@ class BankStatementMatchSuggester
             }
         }
 
+        if ($this->codingMemory !== null && $businessEntityId !== null) {
+            $rule = $this->codingMemory->ruleSuggestionFor(
+                $entry,
+                $bankAccount,
+                $businessEntityId,
+                $defaultAssetId
+            );
+            if ($rule !== null) {
+                return $rule;
+            }
+        }
+
         if ($bankAccount->isLoanLedgerAccount()) {
             $loan = $this->suggestLoanCreate($entry, $defaultAssetId);
             if ($loan !== null) {
@@ -97,7 +109,7 @@ class BankStatementMatchSuggester
         }
 
         if ($this->codingMemory !== null && $businessEntityId !== null) {
-            $coded = $this->codingMemory->suggestionFor(
+            $coded = $this->codingMemory->lastCodingSuggestionFor(
                 $entry,
                 $bankAccount,
                 $businessEntityId,

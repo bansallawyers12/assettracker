@@ -64,8 +64,8 @@ Invoice matches and matches to an existing transaction still win over a rule or 
 1. Match an existing transaction
 2. Match an invoice
 3. A paired transfer on the other account
-4. Loan or offset account suggestions
-5. A saved bank rule
+4. A saved bank rule
+5. Loan or offset account suggestions
 6. Last coding
 7. Built-in keywords
 
