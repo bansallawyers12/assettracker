@@ -8,7 +8,7 @@ link: financial-reports.gst
 link_label: Open GST report
 ---
 
-The GST report is a worksheet for preparing a BAS. It does not lodge anything with the ATO.
+The GST report is a worksheet for preparing a BAS. Open it from **Tax → GST**. It does not lodge anything with the ATO. It follows the entity chosen in the top bar. You can still pick several entities on the report.
 
 1. Choose the **Financial year** and select **Update**.
 2. Choose **Quarterly** or **Annual** under **Columns**. That changes the layout only.

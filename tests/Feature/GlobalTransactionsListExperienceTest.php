@@ -172,7 +172,7 @@ it('keeps the financial year notice on later pages of the default list', functio
         ->assertDontSee('matching filters');
 });
 
-it('keeps the entity filter when showing all dates', function () {
+it('keeps the working entity when showing all dates', function () {
     $this->travelTo('2026-12-22');
     [$user, $entity] = globalTransactionsListFixture();
     $other = BusinessEntity::create([
@@ -205,16 +205,14 @@ it('keeps the entity filter when showing all dates', function () {
     $default->assertOk();
     $default->assertSee('Kept entity rent');
     $default->assertDontSee('Other entity rent');
-    $default->assertSee('entity_id='.$entity->id, false);
+    $default->assertDontSee('id="global_tx_filter_entity"', false);
     $default->assertSee('all_dates=1', false);
     $default->assertSee('data-tx-filters-clear-url="'.e(route('transactions.index', [
         'all_dates' => 1,
-        'entity_id' => $entity->id,
     ])).'"', false);
 
     $this->actingAs($user)
         ->get(route('transactions.index', [
-            'entity_id' => $entity->id,
             'all_dates' => 1,
         ]))
         ->assertOk()

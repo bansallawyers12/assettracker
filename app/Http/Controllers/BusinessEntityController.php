@@ -3915,7 +3915,9 @@ class BusinessEntityController extends Controller
             $formFilters['date_to'] = null;
         }
 
-        $listIsFiltered = TransactionListFilters::isActive($formFilters);
+        $uiFilters = $formFilters;
+        $uiFilters['entity_id'] = null;
+        $listIsFiltered = TransactionListFilters::isActive($uiFilters);
         $filtersActive = $listIsFiltered;
 
         $businessEntities = BusinessEntity::operationalEntities()->orderBy('legal_name')->get();
@@ -4047,7 +4049,7 @@ class BusinessEntityController extends Controller
         // Preserve filters only — sort/order are set by the header component.
         $sortQuery = TransactionListFilters::queryParams($formFilters, array_filter([
             'all_dates' => $allDates ? 1 : null,
-        ]));
+        ]), false);
 
         $dateScopeFilters = array_merge($formFilters, [
             'date_from' => null,
@@ -4055,7 +4057,7 @@ class BusinessEntityController extends Controller
         ]);
         $showAllDatesQuery = TransactionListFilters::queryParams($dateScopeFilters, [
             'all_dates' => 1,
-        ]);
+        ], false);
 
         $listReturnQuery = http_build_query(array_filter(array_merge(
             $sortQuery,

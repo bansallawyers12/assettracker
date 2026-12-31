@@ -13,7 +13,7 @@ The invoice list follows the entity chosen in the top bar. Choose **All entities
 
 ## Create an invoice
 
-1. Open **Accounting → Invoices**, select **New Invoice** and choose the issuing entity.
+1. Open **Invoices**, select **New Invoice** and choose the issuing entity.
 2. Choose a **Lease / Tenant** to fill in the customer, or type the customer's name.
 3. Check the dates. The due date defaults to seven days after the issue date.
 4. Choose the **GST Treatment**. Use **Mixed rates — tax per line** when lines are taxed differently.

@@ -58,6 +58,7 @@ it('renders the sample navigation page from the controller', function () {
 
     expect($html)->toContain('Sample preview only')
         ->and($html)->toContain('Current bar and a practical first cut')
+        ->and($html)->toContain('The recommended bar is now the live top bar.')
         ->and($html)->toContain('Sample Nav Trust')
         ->and($html)->toContain('Open invoices')
         ->and($html)->toContain('GST figures and lodgement status belong together.')

@@ -41,7 +41,7 @@
                 'sort' => $tableSort->column,
                 'order' => $tableSort->order,
                 'all_dates' => ! empty($allDates) ? 1 : null,
-            ])) as $hiddenName => $hiddenValue)
+            ]), false) as $hiddenName => $hiddenValue)
                 @if ($hiddenName !== 'q')
                     <input type="hidden" name="{{ $hiddenName }}" value="{{ $hiddenValue }}">
                 @endif
@@ -81,7 +81,7 @@
                 'storageKey' => 'global-tx-filters-expanded',
                 'mode' => 'page',
                 'wideGrid' => true,
-                'showEntityFilter' => true,
+                'showEntityFilter' => false,
                 'entities' => $businessEntities,
                 'showVendorFilter' => true,
                 'vendors' => $vendors ?? collect(),

@@ -33,4 +33,4 @@ The **Compliance** tab tracks obligations for each financial year, such as incom
 
 ## ATO lodgements
 
-**Entities → ATO lodgements** shows which entities have outstanding obligations across one or more years. Open a tile to see what is missing, or select **Export CSV**. Returns that are not due yet are left off the outstanding tiles.
+**Tax → ATO lodgements** shows which entities have outstanding obligations across one or more years. It follows the entity chosen in the top bar. You can still pick several entities on the report. Open a tile to see what is missing, or select **Export CSV**. Returns that are not due yet are left off the outstanding tiles.

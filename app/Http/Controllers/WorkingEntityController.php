@@ -55,6 +55,17 @@ class WorkingEntityController extends Controller
             return $query === [] ? $path : $path.'?'.Arr::query($query);
         }
 
+        foreach (WorkingEntityScope::REPORT_SCOPE_ROUTES as $routeName) {
+            if (rtrim($path, '/') !== rtrim(route($routeName), '/')) {
+                continue;
+            }
+
+            parse_str($queryString, $query);
+            unset($query['scope'], $query['entity_ids'], $query['page']);
+
+            return $query === [] ? $path : $path.'?'.Arr::query($query);
+        }
+
         return $previous;
     }
 }

@@ -9,6 +9,7 @@ it('includes all 1-click destinations in top navigation', function () {
 
     // Top nav 1-click links
     expect($nav)->toContain("route('dashboard')")
+        ->and($nav)->toContain("route('invoices.index')")
         ->and($nav)->toContain("route('bills-tasks.index')")
         ->and($nav)->toContain("route('emails.index')")
         ->and($nav)->toContain("route('financial-reports.index')")

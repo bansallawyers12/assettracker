@@ -73,7 +73,7 @@ it('filters dashboard invoices and transactions to the working entity', function
         ->assertSee('Phase Two Alpha Pty Ltd')
         ->assertSee('INV-P2-ALPHA')
         ->assertDontSee('INV-P2-BETA')
-        ->assertSee('entity_id='.$alpha->id, false);
+        ->assertSee(route('invoices.index'), false);
 
     $this->actingAs($user)
         ->get(route('invoices.index'))
@@ -128,7 +128,7 @@ it('shows every entity again after the switcher is cleared', function () {
         ->assertSee('Beta clear rent');
 });
 
-it('lets the dashboard view entity control update the working entity', function () {
+it('lets a dashboard entity bookmark update the working entity', function () {
     $user = User::factory()->create();
     $alpha = phaseTwoEntity('Phase Two View Alpha Pty Ltd');
     $beta = phaseTwoEntity('Phase Two View Beta Pty Ltd');

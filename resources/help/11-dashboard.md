@@ -12,7 +12,7 @@ The dashboard summarises money, tasks and due dates across all your entities, or
 
 ## Focus on one entity
 
-Choose **All entities** or one entity in the top bar. The dashboard figures follow that choice, and **Invoices owed** and **Bills to pay** open the matching lists. You can also use **View entity** on the dashboard. Choose **All entities** to see everything again.
+Choose **All entities** or one entity in the top bar. The dashboard figures follow that choice, and **Invoices owed** and **Bills to pay** open the matching lists. Choose **All entities** to see everything again.
 
 ## What the figures mean
 

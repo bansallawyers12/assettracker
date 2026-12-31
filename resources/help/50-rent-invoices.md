@@ -15,7 +15,7 @@ Rent invoices take their amount and GST from the lease. Each lease gets one invo
 
 If you are already on the entity's invoice list, select **Rent Invoices**. Otherwise:
 
-1. Open **Accounting → Invoices** and select **New Invoice**.
+1. Open **Invoices** and select **New Invoice**.
 2. Choose the entity that owns the property.
 3. Select **Rent Invoices** at the top of the form.
 

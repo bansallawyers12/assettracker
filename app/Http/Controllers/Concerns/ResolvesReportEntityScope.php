@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Concerns;
 
 use App\Models\BusinessEntity;
 use App\Support\ReportEntityScopeResolver;
+use App\Support\WorkingEntityScope;
 use Illuminate\Http\Request;
 
 trait ResolvesReportEntityScope
@@ -15,6 +16,8 @@ trait ResolvesReportEntityScope
      */
     protected function resolveReportEntityIds(Request $request): ?array
     {
+        $this->applyWorkingEntityWhenReportScopeMissing($request);
+
         $allowed = $this->allowedReportEntityIds($request);
 
         $ids = ReportEntityScopeResolver::resolve(
@@ -79,6 +82,8 @@ trait ResolvesReportEntityScope
      */
     protected function restoredReportEntityScope(Request $request, array $allowedIds): array
     {
+        $this->applyWorkingEntityWhenReportScopeMissing($request);
+
         $scope = $request->input('scope');
         $entityIds = (array) $request->input('entity_ids', []);
 
@@ -101,5 +106,27 @@ trait ResolvesReportEntityScope
         }
 
         return $formState;
+    }
+
+    /**
+     * Reports opened without their own entity scope follow the header choice.
+     * An explicit report scope, including several entities, stays independent.
+     */
+    protected function applyWorkingEntityWhenReportScopeMissing(Request $request): void
+    {
+        if ($request->exists('scope') || $request->exists('entity_ids')) {
+            return;
+        }
+
+        $entityId = app(WorkingEntityScope::class)->selectedId();
+
+        if ($entityId === null) {
+            return;
+        }
+
+        $request->merge([
+            'scope' => 'selected',
+            'entity_ids' => [$entityId],
+        ]);
     }
 }

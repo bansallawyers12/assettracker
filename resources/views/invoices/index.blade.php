@@ -9,7 +9,6 @@
             'overdue' => ! empty($overdueOnly) ? 1 : null,
             'asset_id' => $assetIdFilter ?? null,
             'lease_id' => $leaseIdFilter ?? null,
-            'entity_id' => $entityIdFilter ?? null,
         ], fn ($v) => $v !== null && $v !== '');
         $showQuery = $filterQuery;
         if (! isset($businessEntity)) {
@@ -34,10 +33,10 @@
         $formAction = $clearUrl;
         $unpaidArUrl = isset($businessEntity)
             ? route('business-entities.invoices.index', [$businessEntity, 'receivable' => 1])
-            : route('invoices.index', array_filter(['receivable' => 1, 'entity_id' => $entityIdFilter ?? null]));
+            : route('invoices.index', ['receivable' => 1]);
         $overdueUrl = isset($businessEntity)
             ? route('business-entities.invoices.index', [$businessEntity, 'overdue' => 1])
-            : route('invoices.index', array_filter(['overdue' => 1, 'entity_id' => $entityIdFilter ?? null]));
+            : route('invoices.index', ['overdue' => 1]);
         $arSummary = $arSummary ?? ['count' => 0, 'overdue_count' => 0, 'total' => 0];
         $statusLocked = ! empty($receivableOnly) || ! empty($overdueOnly);
     @endphp
@@ -163,14 +162,6 @@
                                     Overdue
                                 </span>
                             @endif
-                            @if (! empty($entityIdFilter) && isset($filterEntities))
-                                @php $selectedEntity = collect($filterEntities)->firstWhere('id', (int) $entityIdFilter); @endphp
-                                @if ($selectedEntity)
-                                    <span class="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-800 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-200 dark:ring-indigo-900">
-                                        {{ $selectedEntity->legal_name }}
-                                    </span>
-                                @endif
-                            @endif
                             @if (! empty($assetIdFilter) && isset($filterAssets))
                                 @php $selectedAsset = collect($filterAssets)->firstWhere('id', (int) $assetIdFilter); @endphp
                                 @if ($selectedAsset)
@@ -241,21 +232,6 @@
                                 @endforeach
                             </select>
                         </div>
-                        @unless(isset($businessEntity))
-                            <div class="flex min-w-[10rem] flex-1 items-center gap-2 sm:max-w-xs">
-                                <label for="invoice_filter_entity" class="shrink-0 text-xs font-medium text-gray-600 dark:text-gray-400">Entity</label>
-                                <select
-                                    id="invoice_filter_entity"
-                                    name="entity_id"
-                                    class="w-full min-w-0 rounded-lg border-gray-300 text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
-                                >
-                                    <option value="">All Entities</option>
-                                    @foreach ($filterEntities ?? [] as $entity)
-                                        <option value="{{ $entity->id }}" @selected((int) ($entityIdFilter ?? 0) === (int) $entity->id)>{{ $entity->legal_name }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        @endunless
                         @isset($businessEntity)
                             <div class="flex min-w-[10rem] flex-1 items-center gap-2 sm:max-w-xs">
                                 <label for="invoice_filter_asset" class="shrink-0 text-xs font-medium text-gray-600 dark:text-gray-400">Asset</label>

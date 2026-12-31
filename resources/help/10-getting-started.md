@@ -16,23 +16,26 @@ Everything here belongs to a **business entity**, such as a company or trust. As
 3. Add the entity's bank accounts under **Accounting → Bank accounts**. New accounts start as **General**. Open **Edit account** and set **Purpose** to **Loan**, **Offset** or **Rent receiving** when that is what the account is for.
 4. Open the entity and add its properties or cars on the **Assets** tab. For a property, link its loan, offset and rent accounts.
 5. Add tenants and leases on each property.
-6. If the entity has history before you started using this app, open **Reports → Journal entries**, select **New journal**, and post **Entity opening balances**.
+6. If the entity has history before you started using this app, open **Accounting → Journal entries**, select **New journal**, and post **Entity opening balances**.
 7. Import a bank statement and reconcile it. See [Importing and reconciling bank statements](help:bank-reconciliation).
 8. Check the results under **Reports**.
 
 ## Find your way around
 
 - **Dashboard** shows cash, money owed, bills, profit and upcoming tasks.
-- **Entities** holds business entities, assets, persons and ATO lodgements.
-- **Accounting** holds bank accounts, transactions, invoices, the chart of accounts and vendors.
-- **Bank overview** compares statement balances with your books for every account.
+- **Invoices** is the list of money customers owe you.
 - **Bills & tasks** collects unpaid bills, due dates and reminders.
+- **Bank overview** compares statement balances with your books for every account.
+- **Accounting** holds bank accounts, transactions, the chart of accounts, journal entries and vendors.
+- **Tax** holds the GST worksheet and ATO lodgements.
+- **Reports** opens profit and loss, balance sheet and the other usual reports.
+- **Entities** holds business entities, assets and persons.
+- **Portfolio** covers property performance.
 - **Emails** is your mailbox, with uploads and templates.
-- **Reports** and **Portfolio** cover financial and property performance.
 
 Use the search box in the top bar to jump straight to an entity, asset or person by name.
 
-The entity menu beside Help remembers **All entities** or one entity while you move between pages. Dashboard, Invoices, Transactions, Bills & tasks, Bank overview, Bank accounts, and Assets follow that choice. Person-held bank accounts stay under **All entities**. Other pages still use their own filters.
+Choose the entity once in the menu beside Help. It remembers **All entities** or one entity while you move between pages. Dashboard, Invoices, Transactions, Bills & tasks, Bank overview, Bank accounts, Assets, GST, ATO lodgements, and reports follow that choice. Person-held bank accounts stay under **All entities**. **Bank overview** still has **View holder** so you can open a person-held account. If you pick several entities on a report, that report keeps its own selection and the header stays as it was.
 
 ## Where each kind of contact goes
 

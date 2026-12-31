@@ -9,7 +9,7 @@ use Illuminate\Support\Collection;
 
 /**
  * Remembers the entity chosen in the header switcher.
- * Dashboard, invoices, transactions, bills, bank pages, and assets follow this choice.
+ * Dashboard, invoices, transactions, bills, bank pages, assets, and reports follow this choice.
  */
 final class WorkingEntityScope
 {
@@ -28,6 +28,27 @@ final class WorkingEntityScope
         'assets.index' => 'entity_id',
         'bank-accounts.index' => 'entity_id',
         'bank-accounts.overview' => 'holder',
+    ];
+
+    /**
+     * Report pages keep their own entity scope in the URL.
+     *
+     * @var list<string>
+     */
+    public const REPORT_SCOPE_ROUTES = [
+        'financial-reports.index',
+        'financial-reports.entity-summary',
+        'financial-reports.profit-loss',
+        'financial-reports.gst',
+        'financial-reports.balance-sheet',
+        'financial-reports.cash-flow',
+        'financial-reports.account-transactions',
+        'financial-reports.tracking-categories',
+        'financial-reports.journal-entries.index',
+        'financial-reports.car-register',
+        'financial-reports.ato-lodgements',
+        'financial-reports.asset-summary',
+        'portfolio.index',
     ];
 
     public function selectedId(): ?int

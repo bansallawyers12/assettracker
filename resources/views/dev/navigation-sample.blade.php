@@ -299,7 +299,7 @@
         <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100">
             <p class="font-semibold">Sample preview only</p>
             <p class="mt-1 text-amber-800 dark:text-amber-200/90">
-                The live top bar is unchanged. Use the preview bars below to see how daily jobs would feel.
+                The recommended bar is now the live top bar. This page still shows the earlier layouts for comparison.
                 Entity names come from your current list. No records are changed.
             </p>
         </div>

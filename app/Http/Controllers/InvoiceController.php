@@ -141,10 +141,7 @@ class InvoiceController extends Controller
 
         $invoices = $query->paginate(30)->withQueryString();
         $filterAssets = collect();
-        $filterEntities = BusinessEntity::query()
-            ->operationalEntities()
-            ->orderBy('legal_name')
-            ->get(['id', 'legal_name']);
+        $filterEntities = collect();
 
         return view('invoices.index', compact(
             'invoices',

@@ -11,8 +11,8 @@ link_label: Open Reports
 
 ## Run a report
 
-1. Open **Reports**.
-2. Under **Entity scope**, keep all entities or pick specific ones.
+1. Open **Reports**, then choose a report such as **Profit & loss** or **All reports**. Reports follow the entity chosen in the top bar.
+2. Under **Entity scope**, keep all entities or pick specific ones. A report with several entities keeps that selection. The header stays on **All entities** or the one entity you chose.
 3. Open a report, set the dates and select **Update**.
 
 Most reports offer **Export CSV** or **Print / PDF**. **Compare → Prior year** puts the same period last year alongside.
