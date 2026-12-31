@@ -118,6 +118,7 @@ it('covers the current reconcile tools in the bank help', function () {
         ->assertSee('Discuss with accountant')
         ->assertSee('Paired with Loan repayment')
         ->assertSee('Payee, Reference and Balance are optional')
+        ->assertSee('search by description, date, amount, payee, or reference')
         ->assertDontSee('href="#cash-coding"', false);
 });
 
@@ -129,8 +130,10 @@ it('covers amount order and transfer rules in the bank rules help', function () 
         ->assertOk()
         ->assertSee('data-help-current="bank-rules"', false)
         ->assertSee('Amount equals')
-        ->assertSee('The first matching rule in the list wins')
-        ->assertSee('Add a transfer rule');
+        ->assertSee('tries rules from the top of the list')
+        ->assertSee('Add a transfer rule')
+        ->assertSee('Update rule')
+        ->assertSee('Other bank account');
 });
 
 it('hides the shortcut to the page the user is already on', function () {

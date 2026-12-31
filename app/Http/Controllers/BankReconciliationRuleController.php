@@ -127,11 +127,15 @@ class BankReconciliationRuleController extends Controller
 
         $swapWith = $direction === 'up' ? $index - 1 : $index + 1;
         if ($swapWith >= 0 && $swapWith < $ordered->count()) {
-            $current = $ordered[$index];
-            $other = $ordered[$swapWith];
-            $currentOrder = (int) $current->sort_order;
-            $current->update(['sort_order' => (int) $other->sort_order]);
-            $other->update(['sort_order' => $currentOrder]);
+            $reordered = $ordered->all();
+            [$reordered[$index], $reordered[$swapWith]] = [$reordered[$swapWith], $reordered[$index]];
+
+            // Renumber the whole list so rules that share an order value still move.
+            foreach ($reordered as $position => $rule) {
+                if ((int) $rule->sort_order !== $position + 1) {
+                    $rule->update(['sort_order' => $position + 1]);
+                }
+            }
         }
 
         return redirect()

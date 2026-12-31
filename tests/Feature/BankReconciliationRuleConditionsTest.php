@@ -390,6 +390,128 @@ it('saves a transfer rule from the rules page', function () {
         ->assertSee('Transfer');
 });
 
+it('falls through to the next rule when the first match cannot be used on the account', function () {
+    $this->seed(ChartOfAccountSeeder::class);
+
+    $user = User::factory()->create();
+    $entity = ruleConditionEntity($user);
+    $account = ruleConditionAccount($entity, $user);
+    $water = ChartOfAccount::query()->where('account_code', '5100')->firstOrFail();
+
+    BankReconciliationRule::factory()->create([
+        'business_entity_id' => $entity->id,
+        'name' => 'Transfer into this account',
+        'rule_type' => BankReconciliationRule::TYPE_TRANSFER,
+        'match_text' => 'WATER',
+        'counterpart_bank_account_id' => $account->id,
+        'transaction_type' => null,
+        'sort_order' => 1,
+    ]);
+    BankReconciliationRule::factory()->create([
+        'business_entity_id' => $entity->id,
+        'name' => 'South East Water',
+        'match_text' => 'SOUTH EAST WATER',
+        'chart_account_id' => $water->id,
+        'sort_order' => 2,
+    ]);
+
+    BankStatementEntry::create([
+        'bank_account_id' => $account->id,
+        'date' => '2026-08-09',
+        'amount' => -84.20,
+        'description' => 'SOUTH EAST WATER',
+        'transaction_type' => 'debit',
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('bank-accounts.unmatched-lines.page', [
+            'bankAccount' => $account,
+            'business_entity_id' => $entity->id,
+        ]))
+        ->assertOk()
+        ->assertSee('Bank rule: South East Water');
+});
+
+it('moves a rule up even when two rules share the same order value', function () {
+    $user = User::factory()->create();
+    $entity = ruleConditionEntity($user);
+
+    $first = BankReconciliationRule::factory()->create([
+        'business_entity_id' => $entity->id,
+        'name' => 'First',
+        'sort_order' => 1,
+    ]);
+    $second = BankReconciliationRule::factory()->create([
+        'business_entity_id' => $entity->id,
+        'name' => 'Second',
+        'sort_order' => 1,
+    ]);
+
+    $this->actingAs($user)
+        ->post(route('bank-accounts.rules.move', $second), ['direction' => 'up'])
+        ->assertRedirect(route('bank-accounts.rules.index', ['business_entity_id' => $entity->id]));
+
+    expect($second->fresh()->sort_order)->toBe(1)
+        ->and($first->fresh()->sort_order)->toBe(2);
+});
+
+it('saves a transfer rule with its other account when a transfer line is saved as a rule', function () {
+    $this->seed(ChartOfAccountSeeder::class);
+
+    $user = User::factory()->create();
+    $entity = ruleConditionEntity($user);
+    $offset = ruleConditionAccount($entity, $user, BankAccount::PURPOSE_OFFSET, '88880001');
+    $loan = ruleConditionAccount($entity, $user, BankAccount::PURPOSE_LOAN, '88880002');
+
+    $offsetEntry = BankStatementEntry::create([
+        'bank_account_id' => $offset->id,
+        'date' => '2026-08-16',
+        'amount' => -1500,
+        'description' => 'REGULAR LOAN TOPUP',
+        'transaction_type' => 'debit',
+    ]);
+    $loanEntry = BankStatementEntry::create([
+        'bank_account_id' => $loan->id,
+        'date' => '2026-08-20',
+        'amount' => -900,
+        'description' => 'SCHEDULED REPAYMENT',
+        'transaction_type' => 'debit',
+    ]);
+
+    $this->actingAs($user)
+        ->postJson(route('bank-accounts.import.apply', $offset), [
+            'business_entity_id' => $entity->id,
+            'matches' => [[
+                'bank_entry_id' => $offsetEntry->id,
+                'action' => 'create_transaction',
+                'transaction_type' => 'internal_transfer',
+                'counterpart_bank_account_id' => $loan->id,
+                'save_as_rule' => true,
+            ]],
+        ])
+        ->assertOk();
+
+    $this->actingAs($user)
+        ->postJson(route('bank-accounts.import.apply', $loan), [
+            'business_entity_id' => $entity->id,
+            'matches' => [[
+                'bank_entry_id' => $loanEntry->id,
+                'action' => 'create_transaction',
+                'transaction_type' => 'loan_repayments',
+                'save_as_rule' => true,
+            ]],
+        ])
+        ->assertOk();
+
+    $transferRule = BankReconciliationRule::query()->where('bank_account_id', $offset->id)->firstOrFail();
+    $loanRule = BankReconciliationRule::query()->where('bank_account_id', $loan->id)->firstOrFail();
+
+    expect($transferRule->rule_type)->toBe(BankReconciliationRule::TYPE_TRANSFER)
+        ->and($transferRule->counterpart_bank_account_id)->toBe($loan->id)
+        ->and($loanRule->rule_type)->toBe(BankReconciliationRule::TYPE_CODING)
+        ->and($loanRule->transaction_type)->toBe('loan_repayments');
+});
+
 it('maps a separate payee column and stores it on the parsed line', function () {
     $path = tempnam(sys_get_temp_dir(), 'bankcsv_').'.csv';
     file_put_contents($path, <<<'CSV'

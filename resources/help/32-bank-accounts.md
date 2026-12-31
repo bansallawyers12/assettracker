@@ -2,7 +2,7 @@
 title: Bank accounts and Bank overview
 category: Banking
 summary: Add accounts, link them to entities and check balances.
-keywords: bank, bsb, account, balance, difference, overview, pdf
+keywords: bank, bsb, account, balance, difference, overview, pdf, bank rules
 routes: bank-accounts.*
 link: bank-accounts.index
 link_label: Open Bank accounts

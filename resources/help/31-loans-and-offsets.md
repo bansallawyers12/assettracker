@@ -38,7 +38,7 @@ If the loan account warns that repayments are missing their cash side, import th
 
 Select **OK** on that suggestion. Nothing posts until you accept it, and accepting one side does not create the other. Loan interest and fees are not paired with a cash transfer of the same amount.
 
-A [transfer bank rule](help:bank-rules) can also suggest the regular offset-to-loan movement when no paired line is waiting. Pairing still wins when the other side is already imported or booked.
+A [transfer bank rule](help:bank-rules) can also suggest the regular offset-to-loan movement when no paired line is waiting. On the offset or general account that suggestion is **Internal Transfer**. On the loan account it is **Loan Repayment**. Pairing still wins when the other side is already imported or booked.
 
 ## Importing a loan statement
 

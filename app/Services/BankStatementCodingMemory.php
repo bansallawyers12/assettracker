@@ -11,6 +11,7 @@ use App\Models\ChartOfAccount;
 use App\Models\Transaction;
 use App\Support\BankStatementDescriptionKey;
 use App\Support\ChartAccountTransactionTypeMapper;
+use Illuminate\Database\Eloquent\Collection;
 
 class BankStatementCodingMemory
 {
@@ -38,24 +39,26 @@ class BankStatementCodingMemory
         int $businessEntityId,
         ?int $defaultAssetId = null
     ): ?array {
-        $rule = $this->matchingRule($entry, $bankAccount, $businessEntityId);
-        if ($rule === null) {
-            return null;
+        foreach ($this->matchingRules($entry, $bankAccount, $businessEntityId) as $rule) {
+            $suggestion = $rule->isTransfer()
+                ? $this->transferSuggestionFromRule($rule, $bankAccount, $entry, $defaultAssetId)
+                : $this->createSuggestionFromCoding(
+                    $bankAccount,
+                    $entry,
+                    $rule->transaction_type,
+                    $rule->chart_account_id ? (int) $rule->chart_account_id : null,
+                    $rule->asset_id ? (int) $rule->asset_id : $defaultAssetId,
+                    'high',
+                    'Bank rule: '.$rule->name
+                );
+
+            // A rule this account cannot use must not block the next rule in the list.
+            if ($suggestion !== null) {
+                return $suggestion;
+            }
         }
 
-        if ($rule->isTransfer()) {
-            return $this->transferSuggestionFromRule($rule, $bankAccount, $entry, $defaultAssetId);
-        }
-
-        return $this->createSuggestionFromCoding(
-            $bankAccount,
-            $entry,
-            $rule->transaction_type,
-            $rule->chart_account_id ? (int) $rule->chart_account_id : null,
-            $rule->asset_id ? (int) $rule->asset_id : $defaultAssetId,
-            'high',
-            'Bank rule: '.$rule->name
-        );
+        return null;
     }
 
     /**
@@ -139,17 +142,19 @@ class BankStatementCodingMemory
             ->where('match_text', $matchText)
             ->first();
 
+        // A transfer rule with no other account never suggests, so keep those as coding rules.
+        $isTransfer = $transaction->counterpart_bank_account_id !== null
+            && (Transaction::isInternalTransfer((string) $transaction->transaction_type)
+                || $transaction->transaction_type === 'loan_repayments');
+
         $payload = [
             'name' => $matchText,
-            'rule_type' => Transaction::isInternalTransfer((string) $transaction->transaction_type)
-                || $transaction->transaction_type === 'loan_repayments'
-                ? BankReconciliationRule::TYPE_TRANSFER
-                : BankReconciliationRule::TYPE_CODING,
+            'rule_type' => $isTransfer ? BankReconciliationRule::TYPE_TRANSFER : BankReconciliationRule::TYPE_CODING,
             'direction' => $direction,
-            'transaction_type' => $transaction->transaction_type,
-            'chart_account_id' => $transaction->chart_of_account_id,
+            'transaction_type' => $isTransfer ? null : $transaction->transaction_type,
+            'chart_account_id' => $isTransfer ? null : $transaction->chart_of_account_id,
             'asset_id' => $transaction->asset_id,
-            'counterpart_bank_account_id' => $transaction->counterpart_bank_account_id,
+            'counterpart_bank_account_id' => $isTransfer ? $transaction->counterpart_bank_account_id : null,
             'is_active' => true,
         ];
 
@@ -175,12 +180,15 @@ class BankStatementCodingMemory
             ->max('sort_order')) + 1;
     }
 
-    private function matchingRule(
+    /**
+     * @return Collection<int, BankReconciliationRule>
+     */
+    private function matchingRules(
         BankStatementEntry $entry,
         BankAccount $bankAccount,
         int $businessEntityId
-    ): ?BankReconciliationRule {
-        $rules = BankReconciliationRule::query()
+    ): Collection {
+        return BankReconciliationRule::query()
             ->active()
             ->where('business_entity_id', $businessEntityId)
             ->where(function ($query) use ($bankAccount): void {
@@ -189,11 +197,9 @@ class BankStatementCodingMemory
             })
             ->orderBy('sort_order')
             ->orderBy('id')
-            ->get();
-
-        return $rules->first(
-            fn (BankReconciliationRule $rule): bool => $rule->matchesEntry($entry)
-        );
+            ->get()
+            ->filter(fn (BankReconciliationRule $rule): bool => $rule->matchesEntry($entry))
+            ->values();
     }
 
     /**

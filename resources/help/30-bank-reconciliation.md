@@ -29,11 +29,13 @@ Each imported line waits under **Unmatched lines**. Nothing reaches your books u
 4. To accept several lines at once, tick them. **Select suggestions** ticks every line that has one. Then select **Accept selected**.
 5. Use the unmatched filters, or add a note, before you accept a line.
 
-Reconcile remembers the last coding for a description, and can suggest a saved [bank rule](help:bank-rules). A transfer rule can suggest **Internal Transfer**. A paired line on the other account still wins. Those suggestions still wait for **OK** or **Accept selected**.
+Reconcile remembers the last coding for a description, and can suggest a saved [bank rule](help:bank-rules). A transfer rule can suggest **Internal Transfer** on a cash or offset account, or **Loan Repayment** on a loan account. A paired line on the other account still wins. Those suggestions still wait for **OK** or **Accept selected**.
+
+When Payee or Reference was imported, the unmatched line shows **Payee** and **Ref** under the description.
 
 ## Find unmatched lines
 
-Above the unmatched list you can search by description, date, or amount. You can also narrow the list with **From**, **To**, **Amount**, and **Money** (**In and out**, **Money in**, or **Money out**). Select **Clear filters** to show every waiting line again.
+Above the unmatched list you can search by description, date, amount, payee, or reference. You can also narrow the list with **From**, **To**, **Amount**, and **Money** (**In and out**, **Money in**, or **Money out**). Select **Clear filters** to show every waiting line again.
 
 ## Notes on a statement line
 
@@ -46,7 +48,7 @@ Each unmatched line has a **Note** field and a **Discuss with accountant** tick.
 1. Use **Sort** to order the list by **Date**, **Description**, or **Amount**.
 2. Tick the lines that share an account.
 3. Choose that account under **Bulk account**, then select **Apply to selected**.
-4. Change a single row's **Account** if needed. You can also tick **Save as bank rule**.
+4. Change a single row's **Account** if needed. You can also tick **Save as bank rule**. That saves the description and whether the line was money in or money out. It does not save the amount.
 5. Select **OK** on a line, or **Accept selected**.
 
 Cash coding does not set GST. After the line is matched, recode GST on the reconciled list. Prefills come from a bank rule or last coding. Nothing posts until you accept.

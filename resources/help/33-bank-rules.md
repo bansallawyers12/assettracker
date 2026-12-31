@@ -2,7 +2,7 @@
 title: Bank rules
 category: Banking
 summary: Save coding or a transfer that Reconcile can suggest when a statement line matches.
-keywords: bank rules, last coding, cash coding, reconcile, chart account, transfer, amount, payee, reference, rule order
+keywords: bank rules, last coding, cash coding, reconcile, chart account, transfer, amount, payee, reference, rule order, save as bank rule
 routes: bank-accounts.rules.*
 link: bank-accounts.rules.index
 link_label: Open Bank rules
@@ -12,9 +12,9 @@ link_label: Open Bank rules
 
 A bank rule looks at a statement line. If the line matches the rule's conditions, Reconcile suggests the chart account, type, or transfer saved on the rule. Nothing posts until you select **OK** or **Accept selected**.
 
-Rules belong to one business entity. You can limit a rule to one bank account, or leave the account blank so it applies to every account for that entity.
+Rules belong to one business entity. You can limit a rule to one bank account, or leave **Bank account (optional)** as **All accounts for this entity**.
 
-The first matching rule in the list wins. Put a specific rule above a broad one.
+Reconcile tries rules from the top of the list. If a matching rule cannot be used on that account, it tries the next matching rule.
 
 ## Add a spend or receive rule
 
@@ -23,17 +23,19 @@ The first matching rule in the list wins. Put a specific rule above a broad one.
 3. Enter a **Name**.
 4. Leave **Rule type** as **Spend or receive**.
 5. Enter at least one of **Description contains**, **Payee contains**, or **Reference contains**. For example, `SOUTH EAST WATER`.
-6. Choose **Match all conditions** or **Match any condition**.
-7. Optionally set **Money** to **Money out** or **Money in**, and set **Amount equals**, or **Amount from** and **Amount to**.
-8. Choose a **Chart account**, such as 5100 Water Service Expenses, or a transaction type.
+6. Under **Conditions**, choose **Match all conditions** or **Match any condition**.
+7. Optionally set **Money** to **Money out**, **Money in**, or leave **In and out**. You can also set **Amount equals**, or **Amount from** and **Amount to**.
+8. Choose a **Chart account**, such as 5100 Water Service Expenses, or **Or transaction type**.
 9. Optionally choose one bank account.
-10. Select **Save rule**.
+10. Leave **Active** ticked, then select **Save rule**.
 
-Use **Amount equals** `12.00` with **Money out** when a bank fee is always $12.00. That stops the rule matching a $1,200.00 payment with similar text.
+Use **Amount equals** `12.00` with **Money out** when a bank fee is always $12.00. That stops the rule matching a $1,200.00 payment with similar text. If **Amount equals** is filled, **Amount from** and **Amount to** are ignored.
+
+**Match any condition** still has to meet **Money** and the amount, when those are set.
 
 **Payee contains** and **Reference contains** work only when those columns were mapped on import. See [Importing and reconciling bank statements](help:bank-reconciliation).
 
-On a cash coding line you can also tick **Save as bank rule** before you accept it. That saves the description and whether the line was money in or money out. It does not save the amount, because bills can change from month to month.
+On a cash coding line you can also tick **Save as bank rule** before you accept it. That saves the description and whether the line was money in or money out. It does not save the amount, because bills can change from month to month. If the line is an **Internal Transfer** and the other account is known, it saves a transfer rule instead.
 
 ## Add a transfer rule
 
@@ -47,11 +49,9 @@ Use a transfer rule for a regular movement, such as offset to loan or rent accou
 
 On a cash or offset account, Reconcile suggests **Internal Transfer** to that other account. On a loan account, it suggests **Loan Repayment**. A paired line on the other account still wins over the rule. Accept each side separately. See [Loans and offset accounts](help:loans-and-offsets).
 
-## Change the order
+## Change, reorder, or remove a rule
 
-Use **Up** and **Down** on the rules list. Reconcile tries rules from the top. The first active rule that matches the line is the one it suggests.
-
-Select **Edit** to change a rule, or **Delete** to remove it.
+Use **Up** and **Down** on the rules list. Select **Edit** to change a rule, then **Update rule**. Select **Cancel edit** to leave the form without saving. Select **Delete** to remove a rule. Untick **Active** if you want to keep the rule but stop Reconcile using it.
 
 ## Last coding
 
