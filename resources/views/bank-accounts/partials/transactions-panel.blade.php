@@ -66,6 +66,8 @@
     $importUnmatchUrl = route('bank-accounts.import.unmatch', $bankAccount);
     $importRemoveAndRedoUrl = route('bank-accounts.import.remove-and-redo', $bankAccount);
     $importClearEntriesUrl = route('bank-accounts.import.clear-entries', $bankAccount);
+    $importNoteUrlTemplate = route('bank-accounts.import.entry-note', ['bankAccount' => $bankAccount, 'entry' => 'ENTRY_ID']);
+    $importRecodeUrl = route('bank-accounts.import.recode', $bankAccount);
     $chartAccountsUrl = route('chart-of-accounts.api');
     $unmatchedFullPageUrl = route('bank-accounts.unmatched-lines.page', array_merge(
         ['bankAccount' => $bankAccount],
@@ -94,6 +96,8 @@
     data-bank-import-unmatch-url="{{ $importUnmatchUrl }}"
     data-bank-import-remove-and-redo-url="{{ $importRemoveAndRedoUrl }}"
     data-bank-import-clear-entries-url="{{ $importClearEntriesUrl }}"
+    data-bank-import-note-url-template="{{ $importNoteUrlTemplate }}"
+    data-bank-import-recode-url="{{ $importRecodeUrl }}"
     data-chart-accounts-url="{{ $chartAccountsUrl }}"
 >
     @include('bank-accounts.partials.balance-snapshot', [
@@ -243,6 +247,7 @@
                 'bankAccount' => $bankAccount,
                 'filtersActive' => $filtersActive,
                 'transferGroupsWithSiblings' => $transferGroupsWithSiblings ?? [],
+                'chartAccounts' => $chartAccounts ?? collect(),
             ])
         </div>
     </div>

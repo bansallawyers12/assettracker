@@ -13,6 +13,7 @@ use App\Services\BankStatementApplyService;
 use App\Services\BankStatementMatchCorrectionService;
 use App\Services\BankStatementMatchSuggester;
 use App\Services\BankStatementParseService;
+use App\Services\BankStatementRecodeService;
 use App\Services\DocumentUploadService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,6 +35,7 @@ class BankAccountImportController extends Controller
         private BankStatementMatchCorrectionService $matchCorrectionService,
         private BankStatementMatchSuggester $suggester,
         private DocumentUploadService $documentUploadService,
+        private BankStatementRecodeService $recodeService,
     ) {}
 
     public function preview(Request $request, BankAccount $bankAccount): JsonResponse
@@ -304,6 +306,7 @@ class BankAccountImportController extends Controller
             'matches.*.is_flagged' => 'nullable|boolean',
             'matches.*.comments' => 'nullable|string',
             'matches.*.save_as_rule' => 'nullable|boolean',
+            'matches.*.counterpart_bank_account_id' => 'nullable|integer|exists:bank_accounts,id',
         ]);
 
         $businessEntity = BusinessEntity::query()->findOrFail((int) $validated['business_entity_id']);
@@ -328,6 +331,87 @@ class BankAccountImportController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'An error occurred while applying matches.',
+            ], 500);
+        }
+    }
+
+    public function saveEntryNote(Request $request, BankAccount $bankAccount, BankStatementEntry $entry): JsonResponse
+    {
+        $this->ensureAccessible($bankAccount);
+
+        if ((int) $entry->bank_account_id !== (int) $bankAccount->id) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'business_entity_id' => ['required', BusinessEntity::ruleExistsOperational()],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'discuss_with_accountant' => ['sometimes', 'boolean'],
+        ]);
+
+        $businessEntity = BusinessEntity::query()->findOrFail((int) $validated['business_entity_id']);
+        $this->authorizeImportEntity($bankAccount, $businessEntity);
+
+        $entry->notes = filled($validated['notes'] ?? null) ? (string) $validated['notes'] : null;
+        $entry->discuss_with_accountant = (bool) ($validated['discuss_with_accountant'] ?? false);
+        $entry->save();
+
+        if ($entry->transaction_id) {
+            $transaction = Transaction::query()->find($entry->transaction_id);
+            if ($transaction && blank($transaction->comments) && filled($entry->notes)) {
+                $transaction->comments = $entry->notes;
+                $transaction->save();
+            }
+            if ($transaction && $entry->discuss_with_accountant && ! $transaction->is_flagged) {
+                $transaction->is_flagged = true;
+                $transaction->save();
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'notes' => $entry->notes,
+            'discuss_with_accountant' => (bool) $entry->discuss_with_accountant,
+        ]);
+    }
+
+    public function recode(Request $request, BankAccount $bankAccount): JsonResponse
+    {
+        $this->ensureAccessible($bankAccount);
+
+        $validated = $request->validate([
+            'business_entity_id' => ['required', BusinessEntity::ruleExistsOperational()],
+            'transaction_id' => ['required', 'integer', 'exists:transactions,id'],
+            'chart_of_account_id' => ['nullable', 'integer', 'exists:chart_of_accounts,id'],
+            'gst_basis' => ['nullable', 'string', 'in:inclusive,manual'],
+            'gst_amount' => ['nullable', 'numeric', 'min:0'],
+        ]);
+
+        $businessEntity = BusinessEntity::query()->findOrFail((int) $validated['business_entity_id']);
+        $this->authorizeImportEntity($bankAccount, $businessEntity);
+
+        $transaction = Transaction::query()->findOrFail((int) $validated['transaction_id']);
+
+        try {
+            $updated = $this->recodeService->recode($bankAccount, $businessEntity, $transaction, $validated);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Account and GST updated. The bank match is unchanged.',
+                'transaction_id' => $updated->id,
+                'transaction_type' => $updated->transaction_type,
+                'chart_of_account_id' => $updated->chart_of_account_id,
+                'gst_basis' => $updated->gst_basis,
+                'gst_amount' => $updated->gst_amount,
+            ]);
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            Log::error('Bank account recode error: '.$e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred while recoding this line.',
             ], 500);
         }
     }
@@ -584,6 +668,8 @@ class BankAccountImportController extends Controller
             'transaction_type' => $entry->transaction_type,
             'meta' => $meta,
             'balance_after' => $meta['balance_after'] ?? null,
+            'notes' => $entry->notes,
+            'discuss_with_accountant' => (bool) $entry->discuss_with_accountant,
         ];
     }
 

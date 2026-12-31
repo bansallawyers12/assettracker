@@ -498,6 +498,8 @@ Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
     Route::post('/bank-accounts/{bankAccount}/import/process', [BankAccountImportController::class, 'process'])->name('bank-accounts.import.process');
     Route::get('/bank-accounts/{bankAccount}/import/unmatched', [BankAccountImportController::class, 'unmatched'])->name('bank-accounts.import.unmatched');
     Route::post('/bank-accounts/{bankAccount}/import/apply', [BankAccountImportController::class, 'apply'])->name('bank-accounts.import.apply');
+    Route::post('/bank-accounts/{bankAccount}/import/entries/{entry}/note', [BankAccountImportController::class, 'saveEntryNote'])->name('bank-accounts.import.entry-note');
+    Route::post('/bank-accounts/{bankAccount}/import/recode', [BankAccountImportController::class, 'recode'])->name('bank-accounts.import.recode');
     Route::post('/bank-accounts/{bankAccount}/import/unmatch', [BankAccountImportController::class, 'unmatch'])->name('bank-accounts.import.unmatch');
     Route::post('/bank-accounts/{bankAccount}/import/remove-and-redo', [BankAccountImportController::class, 'removeAndRedo'])->name('bank-accounts.import.remove-and-redo');
     Route::post('/bank-accounts/{bankAccount}/import/clear-entries', [BankAccountImportController::class, 'destroyEntries'])->name('bank-accounts.import.clear-entries');

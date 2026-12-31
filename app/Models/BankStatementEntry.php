@@ -12,6 +12,8 @@ class BankStatementEntry extends Model
         'date',
         'amount',
         'description',
+        'notes',
+        'discuss_with_accountant',
         'transaction_type',
         'transaction_id',
         'meta',
@@ -20,6 +22,7 @@ class BankStatementEntry extends Model
     protected $casts = [
         'date' => 'date',
         'amount' => 'decimal:2',
+        'discuss_with_accountant' => 'boolean',
         'meta' => 'array',
     ];
 

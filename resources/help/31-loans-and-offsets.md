@@ -31,7 +31,7 @@ An offset account holds cash, so loan interest, fees and repayments cannot be re
 
 A **Loan Repayment** on the loan account is a record of the statement line only. It does not change your reports. The loan balance goes down when you record the matching **Internal Transfer** on the offset or general account that paid it.
 
-If the loan account warns that repayments are missing their cash side, import the paying account's statement and record those payments as Internal Transfer.
+If the loan account warns that repayments are missing their cash side, import the paying account's statement and record those payments as Internal Transfer. After one side is accepted, Reconcile suggests the matching line on the other account. Select **OK** on that suggestion; nothing posts until you accept it.
 
 ## Importing a loan statement
 

@@ -181,6 +181,56 @@ function bindTransactionsPanel(root, signal, refreshUrl, options = {}) {
     bindCollapsibleFilters(root, signal);
     bindReconciliationPanel(panel, signal, refreshTransactionsPanel);
     bindMatchCorrectionActions(panel, signal, refreshTransactionsPanel);
+    bindRecodeActions(panel, signal, refreshTransactionsPanel);
+}
+
+function bindRecodeActions(panel, signal, refreshTransactionsPanel) {
+    const recodeUrl = panel.dataset.bankImportRecodeUrl;
+    if (!recodeUrl) {
+        return;
+    }
+
+    panel.querySelectorAll('[data-bank-tx-recode-save]').forEach((button) => {
+        button.addEventListener('click', async () => {
+            const wrap = button.closest('[data-bank-tx-recode]');
+            if (!wrap) {
+                return;
+            }
+
+            const transactionId = Number(wrap.dataset.transactionId || 0);
+            const businessEntityId = Number(wrap.dataset.businessEntityId || 0);
+            if (!transactionId || !businessEntityId) {
+                return;
+            }
+
+            button.disabled = true;
+            try {
+                const { response, payload } = await postMatchCorrection(recodeUrl, {
+                    business_entity_id: businessEntityId,
+                    transaction_id: transactionId,
+                    chart_of_account_id: wrap.querySelector('[data-bank-tx-recode-account]')?.value || null,
+                    gst_basis: wrap.querySelector('[data-bank-tx-recode-gst-basis]')?.value || null,
+                    gst_amount: wrap.querySelector('[data-bank-tx-recode-gst-amount]')?.value || null,
+                });
+
+                if (!response.ok || !payload?.success) {
+                    notifyFormFailure(null, payload, { title: 'Could not recode' });
+                    return;
+                }
+
+                notifyFormSuccess(payload.message || 'Coding updated.', 'Recoded');
+                await refreshTransactionsPanel();
+            } catch (error) {
+                showWorkspaceAlert({
+                    title: 'Could not recode',
+                    message: error?.message || 'Could not update account or GST.',
+                    variant: 'error',
+                });
+            } finally {
+                button.disabled = false;
+            }
+        }, { signal });
+    });
 }
 
 async function postMatchCorrection(url, body) {

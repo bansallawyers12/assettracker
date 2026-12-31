@@ -21,6 +21,7 @@
                     <th class="px-4 py-2 text-left text-xs font-semibold uppercase text-gray-600 dark:text-gray-300">Entity</th>
                     <th class="px-4 py-2 text-left text-xs font-semibold uppercase text-gray-600 dark:text-gray-300">Asset</th>
                     <th class="px-4 py-2 text-left text-xs font-semibold uppercase text-gray-600 dark:text-gray-300">Type</th>
+                    <th class="px-4 py-2 text-left text-xs font-semibold uppercase text-gray-600 dark:text-gray-300">Account / GST</th>
                     <th class="px-4 py-2 text-left text-xs font-semibold uppercase text-gray-600 dark:text-gray-300">Markers</th>
                     <th class="px-4 py-2 text-left text-xs font-semibold uppercase text-gray-600 dark:text-gray-300">Payment</th>
                     <th class="px-4 py-2 text-left text-xs font-semibold uppercase text-gray-600 dark:text-gray-300">Bank</th>
@@ -65,6 +66,47 @@
                         </td>
                         <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 max-w-[10rem] truncate">
                             {{ Transaction::allTypes()[$transaction->transaction_type] ?? 'Unknown' }}
+                        </td>
+                        <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
+                            @php
+                                $canRecode = $transaction->bankStatementEntries->isNotEmpty()
+                                    && $transaction->transaction_type !== Transaction::TYPE_INVOICE_PAYMENT
+                                    && ! $transaction->isSplit()
+                                    && ! Transaction::isInternalTransfer((string) $transaction->transaction_type)
+                                    && ! $transaction->isLoanLedgerMemoRepayment();
+                                $statementEntry = $transaction->bankStatementEntries->first();
+                            @endphp
+                            @if ($canRecode)
+                                <div class="min-w-[12rem] space-y-1" data-bank-tx-recode data-transaction-id="{{ $transaction->id }}" data-business-entity-id="{{ $txEntityId }}">
+                                    <select data-bank-tx-recode-account class="block w-full rounded-md border-gray-300 py-1 text-xs shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                                        <option value="">Account…</option>
+                                        @foreach(($chartAccounts ?? collect()) as $chartAccount)
+                                            <option value="{{ $chartAccount->id }}" @selected((int) $transaction->chart_of_account_id === (int) $chartAccount->id)>
+                                                {{ $chartAccount->account_code }} - {{ $chartAccount->account_name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <div class="flex gap-1">
+                                        <select data-bank-tx-recode-gst-basis class="block w-full rounded-md border-gray-300 py-1 text-xs shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                                            <option value="" @selected(! $transaction->gst_basis)>No GST</option>
+                                            <option value="inclusive" @selected($transaction->gst_basis === 'inclusive')>Inclusive</option>
+                                            <option value="manual" @selected($transaction->gst_basis === 'manual')>Manual</option>
+                                        </select>
+                                        <input type="number" step="0.01" min="0" data-bank-tx-recode-gst-amount value="{{ $transaction->gst_amount }}" placeholder="GST" class="w-20 rounded-md border-gray-300 py-1 text-xs shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                                    </div>
+                                    <button type="button" data-bank-tx-recode-save class="rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-800 hover:bg-indigo-100">Save coding</button>
+                                    @if($statementEntry?->notes)
+                                        <p class="text-[11px] text-gray-500" title="{{ $statementEntry->notes }}">{{ \Illuminate\Support\Str::limit($statementEntry->notes, 40) }}</p>
+                                    @endif
+                                </div>
+                            @else
+                                <span class="text-xs text-gray-500">
+                                    {{ $transaction->chart_of_account_id ? 'Coded' : '—' }}
+                                    @if($transaction->gst_amount)
+                                        · GST {{ number_format((float) $transaction->gst_amount, 2) }}
+                                    @endif
+                                </span>
+                            @endif
                         </td>
                         <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
                             <div class="flex flex-wrap items-center gap-1">

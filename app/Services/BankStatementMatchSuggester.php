@@ -22,8 +22,10 @@ class BankStatementMatchSuggester
     public function __construct(
         private InvoicePaymentAllocator $allocator = new InvoicePaymentAllocator,
         private ?BankStatementCodingMemory $codingMemory = null,
+        private ?BankStatementTransferPairingSuggester $transferPairing = null,
     ) {
         $this->codingMemory ??= app(BankStatementCodingMemory::class);
+        $this->transferPairing ??= app(BankStatementTransferPairingSuggester::class);
     }
 
     /**
@@ -51,7 +53,8 @@ class BankStatementMatchSuggester
         ?int $defaultAssetId = null,
         ?Collection $invoices = null,
         ?array $remainingByInvoiceId = null,
-        ?int $businessEntityId = null
+        ?int $businessEntityId = null,
+        array $claimedPairKeys = []
     ): array {
         $none = $this->none();
         $invoices ??= collect();
@@ -64,6 +67,19 @@ class BankStatementMatchSuggester
         $invoiceMatch = $this->suggestInvoiceMatch($entry, $bankAccount, $invoices, $remainingByInvoiceId);
         if ($invoiceMatch !== null) {
             return $invoiceMatch;
+        }
+
+        if ($this->transferPairing !== null && $businessEntityId !== null && $entry->bank_account_id) {
+            $paired = $this->transferPairing->suggestionFor(
+                $entry,
+                $bankAccount,
+                $businessEntityId,
+                $defaultAssetId,
+                $claimedPairKeys
+            );
+            if ($paired !== null) {
+                return $paired;
+            }
         }
 
         if ($bankAccount->isLoanLedgerAccount()) {
@@ -157,6 +173,9 @@ class BankStatementMatchSuggester
             $remainingByInvoiceId[(int) $invoice->id] = $invoice->amountDue();
         }
 
+        /** @var array<string, true> $claimedPairKeys */
+        $claimedPairKeys = [];
+
         foreach ($entries as $entry) {
             $suggestion = $this->suggest(
                 $entry,
@@ -165,9 +184,15 @@ class BankStatementMatchSuggester
                 $defaultAssetId,
                 $availableInvoices,
                 $remainingByInvoiceId,
-                $businessEntityId
+                $businessEntityId,
+                $claimedPairKeys
             );
             $out[(int) $entry->id] = $suggestion;
+
+            $pairKey = $this->transferPairing?->pairKeyForSuggestion($suggestion);
+            if ($pairKey !== null) {
+                $claimedPairKeys[$pairKey] = true;
+            }
 
             if (($suggestion['action'] ?? null) === 'match_transaction'
                 && ! empty($suggestion['transaction_id'])) {
@@ -716,6 +741,7 @@ class BankStatementMatchSuggester
             'invoice_number' => null,
             'allocations' => [],
             'alternates' => [],
+            'counterpart_bank_account_id' => null,
         ];
     }
 

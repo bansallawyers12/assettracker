@@ -9,6 +9,7 @@ use App\Models\ChartOfAccount;
 use App\Models\Invoice;
 use App\Models\Transaction;
 use App\Support\ChartAccountTransactionTypeMapper;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -196,7 +197,17 @@ class BankStatementApplyService
                     $counterpartId = ! empty($match['counterpart_bank_account_id'])
                         ? (int) $match['counterpart_bank_account_id']
                         : $guard->suggestCounterpartBankAccountId($bankAccount, $businessEntity, $assetId);
-                    $transferGroupId = (string) Str::uuid();
+                    $transferGroupId = $this->existingTransferGroupId(
+                        $businessEntity,
+                        $counterpartId,
+                        (float) $bankEntry->amount,
+                        $bankEntry->date
+                    ) ?? (string) Str::uuid();
+                }
+
+                $comments = ! empty($match['comments']) ? (string) $match['comments'] : null;
+                if ($comments === null && filled($bankEntry->notes)) {
+                    $comments = (string) $bankEntry->notes;
                 }
 
                 $transaction = Transaction::create([
@@ -217,8 +228,8 @@ class BankStatementApplyService
                     'gst_status' => 'gst_free',
                     'gst_basis' => null,
                     'subject_to_bas' => (bool) ($match['subject_to_bas'] ?? false),
-                    'is_flagged' => (bool) ($match['is_flagged'] ?? false),
-                    'comments' => ! empty($match['comments']) ? (string) $match['comments'] : null,
+                    'is_flagged' => (bool) ($match['is_flagged'] ?? false) || (bool) $bankEntry->discuss_with_accountant,
+                    'comments' => $comments,
                 ]);
 
                 $bankEntry->update(['transaction_id' => $transaction->id]);
@@ -415,6 +426,53 @@ class BankStatementApplyService
                 'matches' => 'Statement line direction does not match the selected transaction.',
             ]);
         }
+    }
+
+    private function existingTransferGroupId(
+        BusinessEntity $businessEntity,
+        ?int $counterpartId,
+        float $statementAmount,
+        mixed $date
+    ): ?string {
+        if ($counterpartId === null) {
+            return null;
+        }
+
+        $entryDate = $date instanceof \DateTimeInterface
+            ? Carbon::instance(\DateTimeImmutable::createFromInterface($date))
+            : (is_string($date) && $date !== '' ? Carbon::parse($date) : null);
+
+        $query = Transaction::query()
+            ->where('business_entity_id', $businessEntity->id)
+            ->where('bank_account_id', $counterpartId)
+            ->where('transaction_type', Transaction::TYPE_INTERNAL_TRANSFER)
+            ->where('payment_status', 'paid')
+            ->whereNotNull('transfer_group_id')
+            ->with('bankStatementEntries');
+
+        if ($entryDate !== null) {
+            $query->whereRaw(
+                'COALESCE(paid_at, date) between ? and ?',
+                [
+                    $entryDate->copy()->subDays(7)->toDateString(),
+                    $entryDate->copy()->addDays(7)->toDateString(),
+                ]
+            );
+        }
+
+        foreach ($query->orderBy('id')->get() as $candidate) {
+            if (abs(abs((float) $candidate->amount) - abs($statementAmount)) > 0.01) {
+                continue;
+            }
+
+            $signed = $candidate->bankAccountSignedAmount();
+            $opposite = ($statementAmount < 0 && $signed > 0) || ($statementAmount > 0 && $signed < 0);
+            if ($opposite) {
+                return (string) $candidate->transfer_group_id;
+            }
+        }
+
+        return null;
     }
 
     /**

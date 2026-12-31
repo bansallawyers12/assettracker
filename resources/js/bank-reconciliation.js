@@ -78,27 +78,170 @@ function bindUnmatchedLinesSearch(importPanel, signal) {
 
     const emptyInline = importPanel.querySelector('[data-bank-import-unmatched-search-empty]');
     const emptyInList = importPanel.querySelector('[data-bank-import-unmatched-search-empty-list]');
+    const dateFromInput = importPanel.querySelector('[data-bank-import-unmatched-date-from]');
+    const dateToInput = importPanel.querySelector('[data-bank-import-unmatched-date-to]');
+    const amountInput = importPanel.querySelector('[data-bank-import-unmatched-amount]');
+    const directionInput = importPanel.querySelector('[data-bank-import-unmatched-direction]');
+    const clearBtn = importPanel.querySelector('[data-bank-import-unmatched-filter-clear]');
 
     const applyUnmatchedSearch = () => {
         const query = searchInput.value.trim().toLowerCase();
+        const dateFrom = dateFromInput?.value || '';
+        const dateTo = dateToInput?.value || '';
+        const amountFilter = amountInput?.value !== '' && amountInput?.value != null
+            ? Math.abs(Number(amountInput.value))
+            : null;
+        const direction = directionInput?.value || '';
         let visibleCount = 0;
+        const filtersActive = query !== '' || dateFrom !== '' || dateTo !== '' || amountFilter !== null || direction !== '';
 
         importPanel.querySelectorAll('[data-bank-import-entry]').forEach((entryEl) => {
             const haystack = (entryEl.dataset.entrySearch || '').toLowerCase();
-            const matches = query === '' || haystack.includes(query);
+            const entryDate = entryEl.dataset.entryDate || '';
+            const entryAmount = Number(entryEl.dataset.entryAmount || 0);
+            const matchesQuery = query === '' || haystack.includes(query);
+            const matchesFrom = dateFrom === '' || (entryDate !== '' && entryDate >= dateFrom);
+            const matchesTo = dateTo === '' || (entryDate !== '' && entryDate <= dateTo);
+            const matchesAmount = amountFilter === null || Math.abs(Math.abs(entryAmount) - amountFilter) < 0.005;
+            const matchesDirection = direction === ''
+                || (direction === 'in' && entryAmount > 0)
+                || (direction === 'out' && entryAmount < 0);
+            const matches = matchesQuery && matchesFrom && matchesTo && matchesAmount && matchesDirection;
             entryEl.classList.toggle('hidden', !matches);
             if (matches) {
                 visibleCount += 1;
             }
         });
 
-        const showEmpty = query !== '' && visibleCount === 0;
+        const showEmpty = filtersActive && visibleCount === 0;
         emptyInline?.classList.toggle('hidden', !showEmpty);
         emptyInList?.classList.toggle('hidden', !showEmpty);
     };
 
     searchInput.addEventListener('input', applyUnmatchedSearch, { signal });
     searchInput.addEventListener('search', applyUnmatchedSearch, { signal });
+    dateFromInput?.addEventListener('change', applyUnmatchedSearch, { signal });
+    dateToInput?.addEventListener('change', applyUnmatchedSearch, { signal });
+    amountInput?.addEventListener('input', applyUnmatchedSearch, { signal });
+    directionInput?.addEventListener('change', applyUnmatchedSearch, { signal });
+    clearBtn?.addEventListener('click', () => {
+        searchInput.value = '';
+        if (dateFromInput) {
+            dateFromInput.value = '';
+        }
+        if (dateToInput) {
+            dateToInput.value = '';
+        }
+        if (amountInput) {
+            amountInput.value = '';
+        }
+        if (directionInput) {
+            directionInput.value = '';
+        }
+        applyUnmatchedSearch();
+    }, { signal });
+}
+
+function bindCashCodingSpreadsheet(importPanel, signal) {
+    const grid = importPanel.querySelector('[data-cash-coding-grid]');
+    if (!grid) {
+        return;
+    }
+
+    const rowsHost = grid.querySelector('[data-cash-coding-rows]');
+    const sortSelect = grid.querySelector('[data-cash-coding-sort]');
+    const bulkAccount = grid.querySelector('[data-cash-coding-bulk-account]');
+    const bulkApply = grid.querySelector('[data-cash-coding-bulk-apply]');
+
+    const sortRows = () => {
+        if (!rowsHost || !sortSelect) {
+            return;
+        }
+
+        const rows = Array.from(rowsHost.querySelectorAll('[data-cash-coding-row]'));
+        const key = sortSelect.value;
+        rows.sort((a, b) => {
+            if (key === 'description') {
+                return (a.dataset.entryDescription || '').localeCompare(b.dataset.entryDescription || '');
+            }
+            if (key === 'amount') {
+                return Math.abs(Number(a.dataset.entryAmount || 0)) - Math.abs(Number(b.dataset.entryAmount || 0));
+            }
+
+            return (a.dataset.entryDate || '').localeCompare(b.dataset.entryDate || '');
+        });
+        rows.forEach((row) => rowsHost.appendChild(row));
+    };
+
+    sortSelect?.addEventListener('change', sortRows, { signal });
+    bulkApply?.addEventListener('click', () => {
+        const accountId = bulkAccount?.value || '';
+        if (!accountId) {
+            return;
+        }
+
+        grid.querySelectorAll('[data-cash-coding-row]').forEach((entryEl) => {
+            if (entryEl.classList.contains('hidden')) {
+                return;
+            }
+            const checkbox = entryEl.querySelector('[data-bank-import-select]');
+            if (!checkbox?.checked) {
+                return;
+            }
+            const select = entryEl.querySelector('[data-bank-import-chart-account]');
+            if (!select) {
+                return;
+            }
+            select.value = accountId;
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+            if (select.tomselect) {
+                select.tomselect.setValue(accountId, true);
+            }
+        });
+    }, { signal });
+}
+
+function bindStatementLineNotes(panel, importPanel, signal) {
+    const template = panel.dataset.bankImportNoteUrlTemplate;
+    if (!template) {
+        return;
+    }
+
+    const entityInput = importPanel.querySelector('[data-bank-import-entity]');
+
+    const saveNote = async (entryEl) => {
+        const entryId = entryEl.dataset.entryId;
+        const businessEntityId = entityInput?.value || '';
+        if (!entryId || !businessEntityId) {
+            return;
+        }
+
+        const url = template.replace('ENTRY_ID', entryId);
+        try {
+            await apiFetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({
+                    business_entity_id: Number(businessEntityId),
+                    notes: entryEl.querySelector('[data-bank-import-note]')?.value || null,
+                    discuss_with_accountant: Boolean(entryEl.querySelector('[data-bank-import-discuss]')?.checked),
+                }),
+            });
+        } catch (error) {
+            // Keep the typed note; the next refresh will retry from the saved value.
+        }
+    };
+
+    importPanel.addEventListener('change', (event) => {
+        const field = event.target.closest('[data-bank-import-note], [data-bank-import-discuss]');
+        if (!field || !importPanel.contains(field)) {
+            return;
+        }
+        const entryEl = field.closest('[data-bank-import-entry]');
+        if (entryEl) {
+            saveNote(entryEl);
+        }
+    }, { signal });
 }
 
 function unmatchedEntryIsVisible(entryEl) {
@@ -113,6 +256,8 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
 
     bindUnmatchedLinesViewControls(importPanel, signal);
     bindUnmatchedLinesSearch(importPanel, signal);
+    bindCashCodingSpreadsheet(importPanel, signal);
+    bindStatementLineNotes(panel, importPanel, signal);
 
     const uploadForm = importPanel.querySelector('[data-bank-import-upload-form]');
     const acceptBtn = importPanel.querySelector('[data-bank-import-accept-selected]');
@@ -1290,6 +1435,9 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
             const suggestedType = entryEl.querySelector('[data-bank-import-suggested-type]')?.value || '';
             const suggestedChartAccountId = entryEl.querySelector('[data-bank-import-suggested-chart-account]')?.value || '';
             const saveAsRule = Boolean(entryEl.querySelector('[data-bank-import-save-as-rule]')?.checked);
+            const suggestedCounterpartId = entryEl.querySelector('[data-bank-import-suggested-counterpart]')?.value || '';
+            const noteValue = entryEl.querySelector('[data-bank-import-note]')?.value?.trim() || '';
+            const discuss = Boolean(entryEl.querySelector('[data-bank-import-discuss]')?.checked);
 
             if (changeOpen) {
                 transactionId = txSelect?.value || '';
@@ -1417,9 +1565,10 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
                 chart_account_id: chartAccountId ? Number(chartAccountId) : null,
                 asset_id: assetId ? Number(assetId) : null,
                 subject_to_bas: Boolean(subjectToBasCheckbox?.checked),
-                is_flagged: Boolean(isFlaggedCheckbox?.checked),
-                comments: commentsInput?.value?.trim() || null,
+                is_flagged: Boolean(isFlaggedCheckbox?.checked) || discuss,
+                comments: commentsInput?.value?.trim() || noteValue || null,
                 save_as_rule: saveAsRule,
+                counterpart_bank_account_id: suggestedCounterpartId ? Number(suggestedCounterpartId) : null,
             });
         });
 

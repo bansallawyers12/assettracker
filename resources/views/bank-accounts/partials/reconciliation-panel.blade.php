@@ -393,21 +393,50 @@
         </div>
 
         <div data-bank-import-unmatched-body>
-        <div class="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div class="relative min-w-0 flex-1 sm:max-w-md">
-                <label class="sr-only" for="bank_import_unmatched_search_{{ $bankAccount->id }}">Search unmatched lines</label>
-                <input
-                    type="search"
-                    id="bank_import_unmatched_search_{{ $bankAccount->id }}"
-                    data-bank-import-unmatched-search
-                    placeholder="Search description, date, or amount…"
-                    autocomplete="off"
-                    class="block w-full rounded-md border-gray-300 py-1.5 pl-3 pr-8 text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
-                >
+        <div class="mt-3 space-y-2" data-bank-import-unmatched-filters>
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div class="relative min-w-0 flex-1 sm:max-w-md">
+                    <label class="sr-only" for="bank_import_unmatched_search_{{ $bankAccount->id }}">Search unmatched lines</label>
+                    <input
+                        type="search"
+                        id="bank_import_unmatched_search_{{ $bankAccount->id }}"
+                        data-bank-import-unmatched-search
+                        placeholder="Search description, date, or amount…"
+                        autocomplete="off"
+                        class="block w-full rounded-md border-gray-300 py-1.5 pl-3 pr-8 text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+                    >
+                </div>
+                <p class="hidden text-xs text-gray-500 dark:text-gray-400 sm:text-right" data-bank-import-unmatched-search-empty>
+                    No lines match your search.
+                </p>
             </div>
-            <p class="hidden text-xs text-gray-500 dark:text-gray-400 sm:text-right" data-bank-import-unmatched-search-empty>
-                No lines match your search.
-            </p>
+            <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+                <div>
+                    <label class="block text-[11px] font-medium text-gray-600 dark:text-gray-400" for="bank_import_unmatched_date_from_{{ $bankAccount->id }}">From</label>
+                    <input type="date" id="bank_import_unmatched_date_from_{{ $bankAccount->id }}" data-bank-import-unmatched-date-from class="mt-0.5 block w-full rounded-md border-gray-300 py-1 text-xs shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-gray-600 dark:text-gray-400" for="bank_import_unmatched_date_to_{{ $bankAccount->id }}">To</label>
+                    <input type="date" id="bank_import_unmatched_date_to_{{ $bankAccount->id }}" data-bank-import-unmatched-date-to class="mt-0.5 block w-full rounded-md border-gray-300 py-1 text-xs shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-gray-600 dark:text-gray-400" for="bank_import_unmatched_amount_{{ $bankAccount->id }}">Amount</label>
+                    <input type="number" step="0.01" min="0" id="bank_import_unmatched_amount_{{ $bankAccount->id }}" data-bank-import-unmatched-amount placeholder="Any" class="mt-0.5 block w-full rounded-md border-gray-300 py-1 text-xs shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-gray-600 dark:text-gray-400" for="bank_import_unmatched_direction_{{ $bankAccount->id }}">Money</label>
+                    <select id="bank_import_unmatched_direction_{{ $bankAccount->id }}" data-bank-import-unmatched-direction class="mt-0.5 block w-full rounded-md border-gray-300 py-1 text-xs shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                        <option value="">In and out</option>
+                        <option value="in">Money in</option>
+                        <option value="out">Money out</option>
+                    </select>
+                </div>
+                <div class="flex items-end">
+                    <button type="button" data-bank-import-unmatched-filter-clear class="rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200">
+                        Clear filters
+                    </button>
+                </div>
+            </div>
         </div>
         <div
             @class([
@@ -463,18 +492,53 @@
                 @endif
                 @if($cashCodingEnabled && $cashCodingEntries->isNotEmpty())
                     <div class="space-y-3 {{ $matchLineEntries->isNotEmpty() ? 'mt-4' : '' }}" data-cash-coding-grid>
-                        <div>
-                            <h5 class="text-xs font-semibold uppercase tracking-wide text-gray-700 dark:text-gray-300">Cash coding</h5>
-                            <p class="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
-                                Simple lines that only need an account. Prefills come from a bank rule or the last coding. Rent receipts stay on Match invoice(s). Nothing posts until you select OK or Accept selected.
-                            </p>
+                        <div class="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
+                            <div>
+                                <h5 class="text-xs font-semibold uppercase tracking-wide text-gray-700 dark:text-gray-300">Cash coding</h5>
+                                <p class="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
+                                    Spreadsheet of simple lines that only need an account. Sort, apply one account to the ticked rows, then OK or Accept selected. Prefills come from a bank rule or the last coding. Rent receipts stay on Match invoice(s). Nothing posts until you accept.
+                                </p>
+                            </div>
+                            <div class="flex flex-wrap items-end gap-2">
+                                <div>
+                                    <label class="block text-[11px] font-medium text-gray-600 dark:text-gray-400">Sort</label>
+                                    <select data-cash-coding-sort class="mt-0.5 rounded-md border-gray-300 py-1 text-xs shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                                        <option value="date">Date</option>
+                                        <option value="description">Description</option>
+                                        <option value="amount">Amount</option>
+                                    </select>
+                                </div>
+                                <div class="min-w-[12rem]">
+                                    <label class="block text-[11px] font-medium text-gray-600 dark:text-gray-400">Bulk account</label>
+                                    <select data-cash-coding-bulk-account class="mt-0.5 block w-full rounded-md border-gray-300 py-1 text-xs shadow-xs dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100">
+                                        <option value="">Choose account…</option>
+                                        @foreach(($chartAccounts ?? collect()) as $chartAccount)
+                                            @continue(in_array(trim((string) $chartAccount->account_code), $loanChartExcludedCodes, true))
+                                            <option value="{{ $chartAccount->id }}">{{ $chartAccount->account_code }} - {{ $chartAccount->account_name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <button type="button" data-cash-coding-bulk-apply class="rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-800 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-200">
+                                    Apply to selected
+                                </button>
+                            </div>
                         </div>
-                        @foreach($cashCodingEntries as $entry)
-                            @include('bank-accounts.partials.reconciliation-unmatched-entry', [
-                                'entry' => $entry,
-                                'cashCodingRow' => true,
-                            ])
-                        @endforeach
+                        <div class="overflow-hidden rounded-md border border-gray-200 dark:border-gray-700" data-cash-coding-rows>
+                            <div class="hidden grid-cols-[1.5rem_5.5rem_minmax(0,1.4fr)_6.5rem_minmax(10rem,1fr)_auto] gap-2 bg-gray-50 px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-gray-500 sm:grid dark:bg-gray-800/80">
+                                <span></span>
+                                <span>Date</span>
+                                <span>Description</span>
+                                <span class="text-right">Amount</span>
+                                <span>Account</span>
+                                <span></span>
+                            </div>
+                            @foreach($cashCodingEntries as $entry)
+                                @include('bank-accounts.partials.reconciliation-unmatched-entry', [
+                                    'entry' => $entry,
+                                    'cashCodingRow' => true,
+                                ])
+                            @endforeach
+                        </div>
                     </div>
                 @endif
             @endif

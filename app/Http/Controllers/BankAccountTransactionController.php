@@ -105,7 +105,7 @@ class BankAccountTransactionController extends Controller
         }
 
         $query = $bankAccount->transactions()
-            ->with(['businessEntity', 'asset', 'bankStatementEntries', 'vendor', 'lines'])
+            ->with(['businessEntity', 'asset', 'bankAccount', 'bankStatementEntries', 'vendor', 'lines'])
             ->orderByDesc('date')
             ->orderByDesc('id');
 

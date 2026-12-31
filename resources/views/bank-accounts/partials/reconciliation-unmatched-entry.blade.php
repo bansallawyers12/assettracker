@@ -37,18 +37,20 @@
         number_format(abs((float) $entry->amount), 2),
     ], fn ($part) => $part !== null && $part !== '')));
     $cashCodingRow = (bool) ($cashCodingRow ?? false);
+    $suggestedCounterpartId = $suggestion['counterpart_bank_account_id'] ?? null;
 @endphp
 <div
-    class="rounded-md border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900"
+    class="{{ $cashCodingRow ? 'border-b border-gray-100 px-2 py-2 last:border-b-0 dark:border-gray-800' : 'rounded-md border border-gray-200 bg-white p-2.5 dark:border-gray-700 dark:bg-gray-900' }}"
     data-bank-import-entry
     data-entry-id="{{ $entry->id }}"
     data-entry-amount="{{ $entry->amount }}"
     data-entry-date="{{ $entry->date?->format('Y-m-d') }}"
+    data-entry-description="{{ strtolower((string) ($entry->description ?? '')) }}"
     data-entry-search="{{ $entrySearchText }}"
     data-has-suggestion="{{ $hasSuggestion ? '1' : '0' }}"
     @if ($cashCodingRow) data-cash-coding-row="1" @endif
 >
-    <div class="flex items-start gap-3">
+    <div class="flex items-start gap-2">
         <input
             type="checkbox"
             class="mt-1 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
@@ -63,6 +65,9 @@
                         {{ $entry->date?->format('d/m/Y') ?? '—' }}
                         @if($balanceAfter !== null)
                             · Bal ${{ number_format((float) $balanceAfter, 2) }}
+                        @endif
+                        @if($entry->discuss_with_accountant)
+                            · Discuss
                         @endif
                     </div>
                 </div>
@@ -120,6 +125,23 @@
                 >
                     Change ▾
                 </button>
+            </div>
+
+            <div class="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]" data-bank-import-note-fields>
+                <div>
+                    <label class="block text-[11px] font-medium text-gray-600 dark:text-gray-400">Note</label>
+                    <input
+                        type="text"
+                        value="{{ $entry->notes }}"
+                        data-bank-import-note
+                        placeholder="Note or discuss with accountant"
+                        class="mt-0.5 block w-full rounded-md border-gray-300 py-1 text-xs shadow-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+                    >
+                </div>
+                <label class="inline-flex items-end gap-2 pb-1 text-xs text-gray-700 dark:text-gray-300">
+                    <input type="checkbox" value="1" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" data-bank-import-discuss @checked($entry->discuss_with_accountant)>
+                    Discuss with accountant
+                </label>
             </div>
 
             @if ($cashCodingRow)
@@ -383,6 +405,7 @@
             <input type="hidden" data-bank-import-suggested-type value="{{ $suggestedType ?? '' }}">
             <input type="hidden" data-bank-import-suggested-chart-account value="{{ $suggestedChartAccountId ?? '' }}">
             <input type="hidden" data-bank-import-suggested-asset value="{{ $suggestion['asset_id'] ?? '' }}">
+            <input type="hidden" data-bank-import-suggested-counterpart value="{{ $suggestedCounterpartId ?? '' }}">
             <input type="hidden" data-bank-import-suggested-alternates value="{{ json_encode($suggestedAlternates) }}">
         </div>
     </div>
