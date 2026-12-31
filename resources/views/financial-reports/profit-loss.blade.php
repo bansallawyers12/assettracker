@@ -157,7 +157,20 @@
         <span class="block mt-1.5 text-amber-800 dark:text-amber-200" data-pnl-paid-basis-notice>
             <strong>Paid basis:</strong> unpaid supplier bills and unpaid expenses are excluded until marked paid.
             Accrual-style unpaid costs will not appear here — mark them paid (or filter
-            <a href="{{ ($entity && ! $isConsolidated) ? route('transactions.index', ['entity_id' => $entity->id, 'payment_status' => 'unpaid']) : route('transactions.index', ['payment_status' => 'unpaid']) }}" class="underline hover:no-underline">unpaid transactions</a>)
+            @php
+                $unpaidTransactionsQuery = ['payment_status' => 'unpaid'];
+                if ($entity && ! $isConsolidated) {
+                    $unpaidTransactionsQuery['entity_id'] = $entity->id;
+                } elseif (($report['forms_scope'] ?? 'all') === 'selected' && count($report['forms_entity_ids'] ?? []) === 1) {
+                    $unpaidTransactionsQuery['entity_id'] = $report['forms_entity_ids'][0];
+                } elseif (($report['forms_scope'] ?? 'all') === 'selected') {
+                    $unpaidTransactionsQuery['scope'] = 'selected';
+                    $unpaidTransactionsQuery['entity_ids'] = $report['forms_entity_ids'];
+                } else {
+                    $unpaidTransactionsQuery['scope'] = 'all';
+                }
+            @endphp
+            <a href="{{ route('transactions.index', $unpaidTransactionsQuery) }}" class="underline hover:no-underline" data-pnl-unpaid-transactions>unpaid transactions</a>)
             so period P&amp;L is not understated.
         </span>
         @if($comparing)

@@ -54,6 +54,10 @@ class WorkingEntityController extends Controller
             parse_str($queryString, $query);
             unset($query[$filterKey], $query['page']);
 
+            if ($routeName === 'transactions.index') {
+                unset($query['entity_ids'], $query['scope']);
+            }
+
             return $query === [] ? $path : $path.'?'.Arr::query($query);
         }
 

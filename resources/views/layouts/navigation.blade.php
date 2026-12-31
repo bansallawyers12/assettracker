@@ -177,6 +177,7 @@
                             'business-entities.invoices.*',
                             'business-entities.rent-invoices.*',
                             'business-entities.financial-reports.*',
+                            'assets.financials',
                         );
                     $portfolioActive = request()->routeIs('portfolio.*', 'assets.financials');
                     $emailsActive = request()->routeIs('emails.*', 'email-templates.*');
@@ -197,7 +198,7 @@
                                     <span>{{ __('Business entities') }}</span>
                                 </div>
                             </x-dropdown-link>
-                            <x-dropdown-link :href="route('assets.index')" :active="request()->routeIs('assets.*')">
+                            <x-dropdown-link :href="route('assets.index')" :active="request()->routeIs('assets.*') && ! request()->routeIs('assets.financials')">
                                 <div class="flex items-center gap-2">
                                     <x-lucide-package class="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
                                     <span>{{ __('Assets') }}</span>
@@ -235,7 +236,7 @@
                                     <span>{{ __('Business entities') }}</span>
                                 </div>
                             </x-dropdown-link>
-                            <x-dropdown-link :href="route('assets.index')" :active="request()->routeIs('assets.*')">
+                            <x-dropdown-link :href="route('assets.index')" :active="request()->routeIs('assets.*') && ! request()->routeIs('assets.financials')">
                                 <div class="flex items-center gap-2">
                                     <x-lucide-package class="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
                                     <span>{{ __('Assets') }}</span>
@@ -441,7 +442,7 @@
             <x-responsive-nav-link :href="route('business-entities.index')" :active="request()->routeIs('business-entities.*') && ! request()->routeIs('business-entities.invoices.*', 'business-entities.rent-invoices.*', 'business-entities.financial-reports.*')">
                 {{ __('Business entities') }}
             </x-responsive-nav-link>
-            <x-responsive-nav-link :href="route('assets.index')" :active="request()->routeIs('assets.*')">
+            <x-responsive-nav-link :href="route('assets.index')" :active="request()->routeIs('assets.*') && ! request()->routeIs('assets.financials')">
                 {{ __('Assets') }}
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('persons.index')" :active="request()->routeIs('persons.*')">

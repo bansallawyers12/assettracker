@@ -25,7 +25,6 @@ use App\Http\Controllers\ComplianceWorkspaceController;
 use App\Http\Controllers\ContactListController;
 use App\Http\Controllers\ContactListsWorkspaceController;
 use App\Http\Controllers\Dev\BankStatementPdfTestController;
-use App\Http\Controllers\Dev\NavigationSampleController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentWorkspaceController;
 use App\Http\Controllers\Email\GmailController;
@@ -124,8 +123,6 @@ if (app()->environment('local')) {
             ->name('dev.bank-statement-pdf-test.show');
         Route::post('/dev/bank-statement-pdf-test', [BankStatementPdfTestController::class, 'parse'])
             ->name('dev.bank-statement-pdf-test.parse');
-        Route::get('/dev/navigation-sample', [NavigationSampleController::class, 'show'])
-            ->name('dev.navigation-sample.show');
     });
 }
 

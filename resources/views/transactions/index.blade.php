@@ -5,7 +5,11 @@
                 <h2 class="text-2xl font-bold text-gray-900 dark:text-white">
                     All Transactions
                 </h2>
-                @if (! empty($workingEntityName))
+                @if (! empty($reportEntityScope))
+                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400" data-global-transactions-scope-hint data-report-entity-scope>
+                        Income and expenses for {{ $reportEntityScopeLabel }}. The entity in the top bar is unchanged. Open a row for the full details.
+                    </p>
+                @elseif (! empty($workingEntityName))
                     <p class="mt-1 text-sm text-gray-500 dark:text-gray-400" data-global-transactions-scope-hint data-working-entity-hint="{{ $workingEntityId }}">
                         Income and expenses for {{ $workingEntityName }}. Open a row for the full details.
                     </p>
@@ -48,7 +52,11 @@
                 'order' => $tableSort->order,
                 'all_dates' => ! empty($allDates) ? 1 : null,
             ]), false) as $hiddenName => $hiddenValue)
-                @if ($hiddenName !== 'q')
+                @if ($hiddenName !== 'q' && is_array($hiddenValue))
+                    @foreach ($hiddenValue as $hiddenItem)
+                        <input type="hidden" name="{{ $hiddenName }}[]" value="{{ $hiddenItem }}">
+                    @endforeach
+                @elseif ($hiddenName !== 'q')
                     <input type="hidden" name="{{ $hiddenName }}" value="{{ $hiddenValue }}">
                 @endif
             @endforeach
@@ -100,6 +108,8 @@
                     'order' => $tableSort->order,
                     'q' => $filters['q'] ?? null,
                     'all_dates' => ! empty($allDates) ? 1 : null,
+                    'scope' => $filters['scope'] ?? null,
+                    'entity_ids' => $filters['entity_ids'] ?? [],
                 ],
             ])
         </div>
@@ -246,6 +256,8 @@
                                 <td colspan="{{ $tableColspan }}" class="px-4 py-10 text-center text-gray-500 dark:text-gray-400">
                                     @if ($listIsFiltered)
                                         No transactions match these filters.
+                                    @elseif (! empty($reportEntityScope))
+                                        No transactions found for {{ $reportEntityScopeLabel }}.
                                     @elseif (! empty($workingEntityName))
                                         No transactions found for {{ $workingEntityName }}.
                                     @else

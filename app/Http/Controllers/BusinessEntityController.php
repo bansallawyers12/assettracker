@@ -3895,7 +3895,13 @@ class BusinessEntityController extends Controller
         );
 
         $filters = TransactionListFilters::fromRequest($request);
-        $filters['entity_id'] = $workingEntity->idFromRequest($request, 'entity_id');
+        $reportEntityScope = TransactionListFilters::usesReportEntityScope($filters);
+
+        if ($reportEntityScope) {
+            $filters['entity_id'] = null;
+        } else {
+            $filters['entity_id'] = $workingEntity->idFromRequest($request, 'entity_id');
+        }
         $allDates = $request->boolean('all_dates');
         $defaultedFinancialYear = false;
 
@@ -3917,6 +3923,8 @@ class BusinessEntityController extends Controller
 
         $uiFilters = $formFilters;
         $uiFilters['entity_id'] = null;
+        $uiFilters['entity_ids'] = [];
+        $uiFilters['scope'] = null;
         $listIsFiltered = TransactionListFilters::isActive($uiFilters);
         $filtersActive = $listIsFiltered;
 
@@ -4086,7 +4094,37 @@ class BusinessEntityController extends Controller
             'showAllDatesQuery' => $showAllDatesQuery,
             'workingEntityId' => $filters['entity_id'],
             'workingEntityName' => $filters['entity_id'] ? $workingEntity->selectedEntity()?->legal_name : null,
+            'reportEntityScope' => $reportEntityScope,
+            'reportEntityScopeLabel' => $reportEntityScope
+                ? self::transactionReportScopeLabel($filters, $businessEntities)
+                : null,
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @param  Collection<int, BusinessEntity>  $businessEntities
+     */
+    private static function transactionReportScopeLabel(array $filters, Collection $businessEntities): string
+    {
+        if (($filters['scope'] ?? null) === 'all') {
+            return 'all entities';
+        }
+
+        $names = $businessEntities
+            ->whereIn('id', $filters['entity_ids'] ?? [])
+            ->pluck('legal_name')
+            ->values();
+
+        if ($names->count() === 1) {
+            return (string) $names->first();
+        }
+
+        if ($names->count() === 2) {
+            return $names->implode(' and ');
+        }
+
+        return $names->count().' entities';
     }
 
     /**

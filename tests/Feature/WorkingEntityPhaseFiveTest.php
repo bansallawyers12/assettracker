@@ -58,6 +58,7 @@ it('puts invoices on the top bar and groups tax reports and accounting', functio
         ->and($taxBlock)->toContain("route('financial-reports.ato-lodgements')")
         ->and($entitiesBlock)->toContain("route('business-entities.index')")
         ->and($entitiesBlock)->toContain("route('assets.index')")
+        ->and($entitiesBlock)->toContain("! request()->routeIs('assets.financials')")
         ->and($entitiesBlock)->toContain("route('persons.index')")
         ->and($entitiesBlock)->not->toContain("route('financial-reports.ato-lodgements')");
 

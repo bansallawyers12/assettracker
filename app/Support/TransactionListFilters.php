@@ -16,6 +16,8 @@ final class TransactionListFilters
      *     date_from: ?string,
      *     date_to: ?string,
      *     entity_id: ?int,
+     *     entity_ids: list<int>,
+     *     scope: ?string,
      *     type: ?string,
      *     direction: ?string,
      *     payment_status: ?string,
@@ -33,6 +35,8 @@ final class TransactionListFilters
             'date_from' => null,
             'date_to' => null,
             'entity_id' => null,
+            'entity_ids' => [],
+            'scope' => null,
             'type' => null,
             'direction' => null,
             'payment_status' => null,
@@ -50,6 +54,8 @@ final class TransactionListFilters
      *     date_from: ?string,
      *     date_to: ?string,
      *     entity_id: ?int,
+     *     entity_ids: list<int>,
+     *     scope: ?string,
      *     type: ?string,
      *     direction: ?string,
      *     payment_status: ?string,
@@ -69,6 +75,9 @@ final class TransactionListFilters
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
             'entity_id' => ['nullable', 'integer'],
+            'entity_ids' => ['nullable', 'array'],
+            'entity_ids.*' => ['integer'],
+            'scope' => ['nullable', 'in:all,selected'],
             'vendor_id' => ['nullable', 'integer', Rule::exists('vendors', 'id')],
             'type' => ['nullable', 'string', Rule::in(array_keys(Transaction::allTypes()))],
             'direction' => ['nullable', Rule::in(['income', 'expense'])],
@@ -82,12 +91,24 @@ final class TransactionListFilters
         ]);
 
         $q = isset($validated['q']) ? trim((string) $validated['q']) : '';
+        $entityIds = self::normalizeEntityIds($validated['entity_ids'] ?? []);
+        $scope = $validated['scope'] ?? null;
+
+        if ($scope === 'selected' && $entityIds === []) {
+            $scope = null;
+        }
+
+        if ($scope !== 'selected') {
+            $entityIds = [];
+        }
 
         return [
             'q' => $q !== '' ? $q : null,
             'date_from' => $validated['date_from'] ?? null,
             'date_to' => $validated['date_to'] ?? null,
             'entity_id' => isset($validated['entity_id']) ? (int) $validated['entity_id'] : null,
+            'entity_ids' => $entityIds,
+            'scope' => $scope,
             'vendor_id' => isset($validated['vendor_id']) ? (int) $validated['vendor_id'] : null,
             'type' => $validated['type'] ?? null,
             'direction' => $validated['direction'] ?? null,
@@ -108,6 +129,7 @@ final class TransactionListFilters
      *     date_from: ?string,
      *     date_to: ?string,
      *     entity_id: ?int,
+     *     entity_ids?: list<int>,
      *     type: ?string,
      *     direction: ?string,
      *     payment_status: ?string,
@@ -159,7 +181,9 @@ final class TransactionListFilters
             }
         }
 
-        if ($contextEntityId === null && $filters['entity_id']) {
+        if ($contextEntityId === null && ! empty($filters['entity_ids'])) {
+            $query->whereIn($table.'.business_entity_id', $filters['entity_ids']);
+        } elseif ($contextEntityId === null && $filters['entity_id']) {
             $query->where($table.'.business_entity_id', $filters['entity_id']);
         }
 
@@ -255,7 +279,41 @@ final class TransactionListFilters
      */
     public static function isActive(array $filters): bool
     {
-        return collect($filters)->contains(fn ($value) => $value !== null && $value !== '');
+        return collect($filters)->contains(function ($value): bool {
+            if (is_array($value)) {
+                return $value !== [];
+            }
+
+            return $value !== null && $value !== '';
+        });
+    }
+
+    /**
+     * A report can open this list for several entities, or for every entity.
+     * That scope stays on this page and does not change the header choice.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public static function usesReportEntityScope(array $filters): bool
+    {
+        return ($filters['scope'] ?? null) === 'all' || ! empty($filters['entity_ids']);
+    }
+
+    /**
+     * @return list<int>
+     */
+    public static function normalizeEntityIds(mixed $entityIds): array
+    {
+        if (! is_array($entityIds)) {
+            return [];
+        }
+
+        return collect($entityIds)
+            ->filter(fn ($id) => is_numeric($id) && (int) $id > 0)
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
     }
 
     /**
@@ -264,6 +322,8 @@ final class TransactionListFilters
      *     date_from: ?string,
      *     date_to: ?string,
      *     entity_id: ?int,
+     *     entity_ids?: list<int>,
+     *     scope?: ?string,
      *     type: ?string,
      *     direction: ?string,
      *     payment_status: ?string,
@@ -280,11 +340,16 @@ final class TransactionListFilters
      */
     public static function queryParams(array $filters, array $extra = [], bool $includeEntityId = true): array
     {
+        $entityIds = self::normalizeEntityIds($filters['entity_ids'] ?? []);
+        $scope = $filters['scope'] ?? null;
+
         $params = array_merge($extra, [
             'q' => $filters['q'] ?? null,
             'date_from' => $filters['date_from'] ?? null,
             'date_to' => $filters['date_to'] ?? null,
             'entity_id' => $includeEntityId ? ($filters['entity_id'] ?? null) : null,
+            'scope' => in_array($scope, ['all', 'selected'], true) ? $scope : null,
+            'entity_ids' => $scope === 'selected' && $entityIds !== [] ? $entityIds : null,
             'vendor_id' => $filters['vendor_id'] ?? null,
             'type' => $filters['type'] ?? null,
             'direction' => $filters['direction'] ?? null,
@@ -299,7 +364,7 @@ final class TransactionListFilters
 
         return array_filter(
             $params,
-            fn ($value) => $value !== null && $value !== ''
+            fn ($value) => $value !== null && $value !== '' && $value !== []
         );
     }
 
@@ -325,6 +390,7 @@ final class TransactionListFilters
             'date_from',
             'date_to',
             'entity_id',
+            'scope',
             'vendor_id',
             'type',
             'direction',
@@ -355,6 +421,11 @@ final class TransactionListFilters
             }
 
             $params[$key] = $value;
+        }
+
+        $entityIds = self::normalizeEntityIds($parsed['entity_ids'] ?? []);
+        if (($params['scope'] ?? null) === 'selected' && $entityIds !== []) {
+            $params['entity_ids'] = $entityIds;
         }
 
         return $params;

@@ -1,12 +1,16 @@
 <?php
 
+use App\Models\Asset;
 use App\Models\BusinessEntity;
 use App\Models\ChartOfAccount;
 use App\Models\JournalEntry;
+use App\Models\Transaction;
 use App\Models\User;
 use App\Services\ManualJournalEntryService;
+use App\Support\WorkingEntityScope;
 use Database\Seeders\ChartOfAccountSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
@@ -162,4 +166,108 @@ it('names the selected entity on the invoice and transaction lists', function ()
         ->assertOk()
         ->assertSee('data-working-entity-hint="'.$alpha->id.'"', false)
         ->assertDontSee('Portfolio-wide income and expenses');
+});
+
+it('opens unpaid transactions for every entity on a multi-entity profit and loss', function () {
+    $this->seed(ChartOfAccountSeeder::class);
+
+    $user = User::factory()->create();
+    $alpha = reviewEntity('Review Pnl Alpha Pty Ltd');
+    $beta = reviewEntity('Review Pnl Beta Pty Ltd');
+    $gamma = reviewEntity('Review Pnl Gamma Pty Ltd');
+
+    foreach ([$alpha, $beta, $gamma] as $entity) {
+        Transaction::create([
+            'business_entity_id' => $entity->id,
+            'date' => '2026-08-15',
+            'amount' => 80,
+            'description' => 'Unpaid bill '.$entity->id,
+            'transaction_type' => 'repairs_maintenance',
+            'payment_status' => 'unpaid',
+        ]);
+    }
+
+    $this->actingAs($user)
+        ->from(route('dashboard'))
+        ->post(route('working-entity.update'), ['entity_id' => $gamma->id]);
+
+    $pairUrl = route('transactions.index', [
+        'payment_status' => 'unpaid',
+        'scope' => 'selected',
+        'entity_ids' => [$alpha->id, $beta->id],
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('financial-reports.profit-loss', [
+            'scope' => 'selected',
+            'entity_ids' => [$alpha->id, $beta->id],
+        ]))
+        ->assertOk()
+        ->assertSee('data-pnl-unpaid-transactions', false)
+        ->assertSee($pairUrl);
+
+    $this->actingAs($user)
+        ->get($pairUrl.'&all_dates=1')
+        ->assertOk()
+        ->assertSee('data-report-entity-scope', false)
+        ->assertSee('Unpaid bill '.$alpha->id)
+        ->assertSee('Unpaid bill '.$beta->id)
+        ->assertDontSee('Unpaid bill '.$gamma->id)
+        ->assertDontSee('data-working-entity-hint', false);
+
+    expect(session(WorkingEntityScope::SESSION_KEY))->toBe($gamma->id);
+
+    $this->actingAs($user)
+        ->get(route('financial-reports.profit-loss', ['scope' => 'all']))
+        ->assertOk()
+        ->assertSee(route('transactions.index', [
+            'payment_status' => 'unpaid',
+            'scope' => 'all',
+        ]));
+
+    $this->actingAs($user)
+        ->get(route('transactions.index', [
+            'payment_status' => 'unpaid',
+            'scope' => 'all',
+            'all_dates' => 1,
+        ]))
+        ->assertOk()
+        ->assertSee('Unpaid bill '.$alpha->id)
+        ->assertSee('Unpaid bill '.$beta->id)
+        ->assertSee('Unpaid bill '.$gamma->id);
+
+    expect(session(WorkingEntityScope::SESSION_KEY))->toBe($gamma->id);
+});
+
+it('highlights only Portfolio on an asset financials page', function () {
+    $user = User::factory()->create();
+    $entity = reviewEntity('Review Nav House Pty Ltd');
+    $asset = Asset::create([
+        'business_entity_id' => $entity->id,
+        'asset_type' => 'House Rented',
+        'name' => 'Review Nav House',
+        'acquisition_date' => '2020-01-01',
+        'acquisition_cost' => 100000,
+        'current_value' => 100000,
+        'status' => 'Active',
+    ]);
+
+    $html = $this->actingAs($user)
+        ->get(route('assets.financials', [
+            'businessEntity' => $entity,
+            'asset' => $asset,
+        ]))
+        ->assertOk()
+        ->getContent();
+
+    preg_match('/<a\b[^>]*\bhref="'.preg_quote(route('portfolio.index'), '/').'"[^>]*>/', $html, $portfolioLink);
+    preg_match('/<button\b[^>]*>\s*<span>Entities<\/span>/', $html, $entitiesButton);
+
+    expect($portfolioLink[0] ?? '')->toContain('bg-blue-50')
+        ->and($entitiesButton[0] ?? '')->toContain('text-gray-600')
+        ->and($entitiesButton[0] ?? '')->not->toContain('bg-blue-50');
+});
+
+it('no longer serves the navigation sample page', function () {
+    expect(Route::has('dev.navigation-sample.show'))->toBeFalse();
 });

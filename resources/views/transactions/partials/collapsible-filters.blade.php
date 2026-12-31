@@ -81,7 +81,13 @@
         @endif
     >
         @foreach($hiddenInputs as $hiddenName => $hiddenValue)
-            @if($hiddenValue !== null && $hiddenValue !== '')
+            @if(is_array($hiddenValue))
+                @foreach($hiddenValue as $hiddenItem)
+                    @if($hiddenItem !== null && $hiddenItem !== '')
+                        <input type="hidden" name="{{ $hiddenName }}[]" value="{{ $hiddenItem }}">
+                    @endif
+                @endforeach
+            @elseif($hiddenValue !== null && $hiddenValue !== '')
                 <input type="hidden" name="{{ $hiddenName }}" value="{{ $hiddenValue }}">
             @endif
         @endforeach
