@@ -48,6 +48,7 @@ final class WorkingEntityScope
         'financial-reports.car-register',
         'financial-reports.ato-lodgements',
         'financial-reports.asset-summary',
+        'financial-reports.aged-receivables',
         'portfolio.index',
     ];
 

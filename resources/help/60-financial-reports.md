@@ -2,7 +2,7 @@
 title: Financial reports
 category: Reports
 summary: Run reports and understand why a figure looks the way it does.
-keywords: profit, loss, p&l, balance sheet, cash flow, consolidated, export, csv, pdf
+keywords: profit, loss, p&l, balance sheet, cash flow, aged receivables, consolidated, export, csv, pdf
 routes: financial-reports.*, business-entities.financial-reports.*, business-entities.tracking-categories.*
 tabs: business-entities.show#tab_financial_reports
 link: financial-reports.index
@@ -31,6 +31,10 @@ Reports add up posted ledger entries from paid transactions, posted invoices, ma
 2. Check whether the transaction is still unpaid in [Bills & tasks](route:bills-tasks.index).
 3. Check whether the invoice is still a draft.
 4. Check whether the statement line is still waiting to be [reconciled](help:bank-reconciliation).
+
+## Aged receivables
+
+**Aged receivables** shows who still owes you. Each row is a tenant, or the customer name when the invoice has no lease. Amounts are remaining balances after any partial payment, split into Current, 1–30, 31–60, 61–90, and Older by due date. Open a customer to see the invoices behind the total.
 
 ## See what makes up a figure
 

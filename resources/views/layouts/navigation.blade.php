@@ -114,6 +114,7 @@
                         'financial-reports.tracking-categories',
                         'financial-reports.car-register',
                         'financial-reports.asset-summary',
+                        'financial-reports.aged-receivables',
                         'business-entities.financial-reports.account-transactions',
                         'business-entities.financial-reports.profit-loss',
                         'business-entities.financial-reports.balance-sheet',
@@ -158,6 +159,12 @@
                             <div class="flex items-center gap-2">
                                 <x-lucide-clipboard class="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
                                 <span>{{ __('Account transactions') }}</span>
+                            </div>
+                        </x-dropdown-link>
+                        <x-dropdown-link :href="route('financial-reports.aged-receivables')" :active="request()->routeIs('financial-reports.aged-receivables')">
+                            <div class="flex items-center gap-2">
+                                <x-lucide-file-text class="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
+                                <span>{{ __('Aged receivables') }}</span>
                             </div>
                         </x-dropdown-link>
                         <div class="border-t border-gray-100 dark:border-gray-700 my-1"></div>
@@ -428,6 +435,9 @@
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('financial-reports.account-transactions')" :active="request()->routeIs('financial-reports.account-transactions', 'business-entities.financial-reports.account-transactions')">
                 {{ __('Account transactions') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('financial-reports.aged-receivables')" :active="request()->routeIs('financial-reports.aged-receivables')">
+                {{ __('Aged receivables') }}
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('financial-reports.index')" :active="request()->routeIs('financial-reports.index')">
                 {{ __('All reports') }}

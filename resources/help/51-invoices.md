@@ -9,7 +9,7 @@ link: invoices.index
 link_label: Open Invoices
 ---
 
-The invoice list follows the entity chosen in the top bar. Choose **All entities** to see every invoice again.
+The invoice list follows the entity chosen in the top bar. Choose **All entities** to see every invoice again. **Aged receivables** groups unpaid remaining balances by tenant or customer.
 
 ## Create an invoice
 

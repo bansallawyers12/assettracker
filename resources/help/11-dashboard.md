@@ -17,7 +17,7 @@ Choose **All entities** or one entity in the top bar. The dashboard figures foll
 ## What the figures mean
 
 - **Cash in books** covers operating, rent and offset accounts.
-- **Invoices owed** is money customers still owe you.
+- **Invoices owed** is money customers still owe you. **Aged receivables** groups that amount by tenant or customer.
 - **Bills to pay** is unpaid expenses.
 - **Profit this month** is income minus expenses.
 - **Next BAS due** is the next activity statement date.

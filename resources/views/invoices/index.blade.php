@@ -39,6 +39,9 @@
             : route('invoices.index', ['overdue' => 1]);
         $arSummary = $arSummary ?? ['count' => 0, 'overdue_count' => 0, 'total' => 0];
         $statusLocked = ! empty($receivableOnly) || ! empty($overdueOnly);
+        $agedReceivablesUrl = isset($businessEntity)
+            ? route('financial-reports.aged-receivables', ['scope' => 'selected', 'entity_ids' => [$businessEntity->id]])
+            : route('financial-reports.aged-receivables');
     @endphp
 
     <x-slot name="header">
@@ -79,6 +82,11 @@
                    class="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors {{ ! empty($receivableOnly) && empty($overdueOnly) ? 'bg-amber-600 text-white shadow-xs hover:bg-amber-500' : 'border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-900/40' }}">
                     <x-lucide-circle-dollar-sign class="h-4 w-4" aria-hidden="true" />
                     Unpaid Invoices
+                </a>
+                <a href="{{ $agedReceivablesUrl }}"
+                   class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 shadow-xs hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
+                    <x-lucide-file-text class="h-4 w-4" aria-hidden="true" />
+                    Aged receivables
                 </a>
                 @isset($businessEntity)
                     <a href="{{ route('business-entities.rent-invoices.index', $businessEntity) }}"

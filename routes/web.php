@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AdminUsersWorkspaceController;
 use App\Http\Controllers\Admin\UserManagementController;
+use App\Http\Controllers\AgedReceivablesReportController;
 use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AssetInvoiceController;
 use App\Http\Controllers\AssetShowWorkspaceController;
@@ -525,6 +526,7 @@ Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
     Route::redirect('/financial-reports/compliance-gaps', '/financial-reports/ato-lodgements');
     Route::get('/financial-reports/ato-lodgements', [ComplianceReportController::class, 'atoLodgements'])->name('financial-reports.ato-lodgements');
     Route::get('/financial-reports/asset-summary', [PropertyReportController::class, 'assetSummary'])->name('financial-reports.asset-summary');
+    Route::get('/financial-reports/aged-receivables', [AgedReceivablesReportController::class, 'index'])->name('financial-reports.aged-receivables');
     Route::get('/portfolio', [PropertyReportController::class, 'portfolio'])->name('portfolio.index');
     Route::get('/business-entities/{businessEntity}/assets/{asset}/financials', [PropertyReportController::class, 'show'])->name('assets.financials');
 });

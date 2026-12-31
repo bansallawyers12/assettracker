@@ -168,7 +168,10 @@
                     <h2 class="text-base font-bold text-gray-900 dark:text-white">Invoices owed to you</h2>
                     <p class="mt-0.5 text-xs text-gray-500">{{ $money($invoices['owed']) }} outstanding</p>
                 </div>
-                <a href="{{ route('invoices.index') }}" class="text-xs font-semibold text-indigo-600 hover:underline">View invoices</a>
+                <div class="flex flex-col items-end gap-1">
+                    <a href="{{ route('invoices.index') }}" class="text-xs font-semibold text-indigo-600 hover:underline">View invoices</a>
+                    <a href="{{ route('financial-reports.aged-receivables') }}" class="text-xs font-semibold text-indigo-600 hover:underline">Aged receivables</a>
+                </div>
             </div>
             <div class="mt-4 flex h-3 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700">
                 <div class="bg-amber-400" style="width: {{ ($invoices['due'] / $invoiceTotal) * 100 }}%"></div>

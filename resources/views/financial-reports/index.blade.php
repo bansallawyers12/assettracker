@@ -79,6 +79,21 @@
             ],
         ],
         [
+            'title' => 'Receivables',
+            'description' => 'Who still owes you, grouped and aged by due date.',
+            'reports' => [
+                [
+                    'route' => 'financial-reports.aged-receivables',
+                    'title' => 'Aged receivables',
+                    'description' => 'Remaining balances by tenant or customer',
+                    'icon' => 'lucide-file-text',
+                    'iconBg' => 'bg-rose-100 dark:bg-rose-950/50',
+                    'iconColor' => 'text-rose-600 dark:text-rose-400',
+                    'hoverBorder' => 'hover:border-rose-300 dark:hover:border-rose-600',
+                ],
+            ],
+        ],
+        [
             'title' => 'Property',
             'description' => 'Portfolio performance and asset register.',
             'reports' => [

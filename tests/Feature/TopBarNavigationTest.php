@@ -40,6 +40,7 @@ it('includes all primary modules in desktop top navigation', function () {
         // Reports dropdown
         ->and($nav)->toContain("route('financial-reports.profit-loss')")
         ->and($nav)->toContain("route('financial-reports.balance-sheet')")
+        ->and($nav)->toContain("route('financial-reports.aged-receivables')")
         // Admin link for primary administrators
         ->and($nav)->toContain("route('admin.users.index')")
         ->and($nav)->toContain('partials.header-entity-switcher');
