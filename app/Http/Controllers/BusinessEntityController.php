@@ -814,7 +814,7 @@ class BusinessEntityController extends Controller
 
         $transactionDueReminders = Transaction::query()
             ->whereIn('business_entity_id', $opIds)
-            ->where('payment_status', 'unpaid')
+            ->awaitingPayment()
             ->whereNotNull('due_date')
             ->whereDate('due_date', '<=', now()->addDays(15))
             ->with(['businessEntity.user', 'asset', 'vendor'])
@@ -920,7 +920,7 @@ class BusinessEntityController extends Controller
                 Rule::exists('assets', 'id')->where(fn ($q) => $q->where('business_entity_id', $resolvedEntityId)),
             ],
             'document_name' => 'nullable|string|max:255',
-            'payment_status' => 'required|in:unpaid,paid',
+            'payment_status' => 'required|in:'.implode(',', Transaction::paymentStatuses()),
             'due_date' => 'nullable|date',
             'paid_at' => 'nullable|date',
             'payment_method' => 'nullable|in:'.implode(',', array_keys(Transaction::$paymentMethods)),
@@ -1256,7 +1256,7 @@ class BusinessEntityController extends Controller
             'gst_amount' => 'nullable|numeric',
             'gst_basis' => 'nullable|in:'.implode(',', Transaction::$gstBasisValues),
             'document_name' => 'nullable|string|max:255',
-            'payment_status' => 'required|in:unpaid,paid',
+            'payment_status' => 'required|in:'.implode(',', Transaction::paymentStatuses()),
             'due_date' => 'nullable|date',
             'paid_at' => 'nullable|date',
             'payment_method' => 'nullable|in:'.implode(',', array_keys(Transaction::$paymentMethods)),
@@ -1653,7 +1653,7 @@ class BusinessEntityController extends Controller
             'lines.*.gst_basis' => 'nullable|in:'.implode(',', Transaction::$gstBasisValues),
             'gst_amount' => 'nullable|numeric',
             'gst_basis' => 'nullable|in:'.implode(',', Transaction::$gstBasisValues),
-            'payment_status' => 'required|in:unpaid,paid',
+            'payment_status' => 'required|in:'.implode(',', Transaction::paymentStatuses()),
             'due_date' => 'nullable|date',
             'paid_at' => 'nullable|date',
             'payment_method' => 'nullable|in:'.implode(',', array_keys(Transaction::$paymentMethods)),
@@ -1967,7 +1967,7 @@ class BusinessEntityController extends Controller
             ],
             'gst_amount' => 'nullable|numeric',
             'gst_basis' => 'nullable|in:'.implode(',', Transaction::$gstBasisValues),
-            'payment_status' => 'required|in:unpaid,paid',
+            'payment_status' => 'required|in:'.implode(',', Transaction::paymentStatuses()),
             'due_date' => 'nullable|date',
             'paid_at' => 'nullable|date',
             'payment_method' => 'nullable|in:'.implode(',', array_keys(Transaction::$paymentMethods)),
@@ -3066,7 +3066,7 @@ class BusinessEntityController extends Controller
 
         if ($request->filled('payment_status')) {
             $requestedStatus = (string) $request->input('payment_status');
-            if (in_array($requestedStatus, ['paid', 'unpaid'], true)) {
+            if (in_array($requestedStatus, Transaction::paymentStatuses(), true)) {
                 $transactionData['payment_status'] = $requestedStatus;
             }
         }

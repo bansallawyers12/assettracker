@@ -17,10 +17,10 @@ The transactions list follows the entity chosen in the top bar. Choose **All ent
 2. Choose the **Business Entity**, an optional **Asset** and the **Transaction Date**.
 3. Fill in the allocation: **Expense (−)** or **Income (+)**, the amount, a description, the **Chart of Account** and the GST treatment.
 4. Attach the invoice or bill if you have it.
-5. Under **Payment & Settlement**, choose **Paid** or **Unpaid**, then the **Payment Channel** and **Paid By**.
+5. Under **Payment & Settlement**, choose **Paid**, **Unpaid**, or **Draft**, then the **Payment Channel** and **Paid By**.
 6. Select **Save transaction**.
 
-Unpaid transactions appear in **Bills & tasks**. They reach the Profit & Loss and Balance Sheet only once they are marked paid.
+**Draft** is a bill that is still being checked. **Unpaid** is an approved bill waiting to be paid. Unpaid transactions appear in **Bills & tasks** and [Aged payables](help:aged-payables). They reach the Profit & Loss and Balance Sheet only once they are marked paid.
 
 ## Split one payment
 

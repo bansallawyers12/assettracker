@@ -48,8 +48,8 @@ class TransactionPostingService
 
     public function post(Transaction $transaction): ?JournalEntry
     {
-        // Unpaid transactions represent obligations only — no cash movement to post yet.
-        if ($transaction->payment_status === 'unpaid') {
+        // Draft and unpaid transactions represent obligations only — no cash movement to post yet.
+        if (! $transaction->postsToLedger()) {
             $this->unpost($transaction);
 
             return null;

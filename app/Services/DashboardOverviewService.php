@@ -156,7 +156,7 @@ class DashboardOverviewService
 
         $bills = Transaction::query()
             ->whereIn('business_entity_id', $entityIds)
-            ->where('payment_status', 'unpaid')
+            ->awaitingPayment()
             ->with(['businessEntity', 'vendor'])
             ->orderBy('due_date')
             ->orderBy('id')

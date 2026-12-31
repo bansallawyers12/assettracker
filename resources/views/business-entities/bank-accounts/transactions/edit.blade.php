@@ -236,7 +236,7 @@
                                     </div>
                                 </dl>
                             @else
-                                <div class="rounded-xl bg-gray-100/80 dark:bg-gray-900/50 p-1.5 grid grid-cols-2 gap-1.5 max-w-md">
+                                <div class="rounded-xl bg-gray-100/80 dark:bg-gray-900/50 p-1.5 grid grid-cols-3 gap-1.5 max-w-lg">
                                     <label class="cursor-pointer">
                                         <input type="radio" name="payment_status" value="paid" id="payment_status_paid" class="sr-only peer" {{ $oldStatus === 'paid' ? 'checked' : '' }}>
                                         <div class="flex items-center justify-center gap-2 rounded-lg py-2.5 px-4 text-sm font-semibold text-gray-600 dark:text-gray-400 transition-all peer-checked:bg-white dark:peer-checked:bg-gray-800 peer-checked:text-blue-600 peer-checked:shadow-sm">
@@ -249,8 +249,14 @@
                                             <x-lucide-clock class="w-4 h-4" /> Unpaid
                                         </div>
                                     </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="payment_status" value="draft" id="payment_status_draft" class="sr-only peer" {{ $oldStatus === 'draft' ? 'checked' : '' }}>
+                                        <div class="flex items-center justify-center gap-2 rounded-lg py-2.5 px-4 text-sm font-semibold text-gray-600 dark:text-gray-400 transition-all peer-checked:bg-white dark:peer-checked:bg-gray-800 peer-checked:text-slate-600 peer-checked:shadow-sm">
+                                            <x-lucide-pencil class="w-4 h-4" /> Draft
+                                        </div>
+                                    </label>
                                 </div>
-                                <div id="unpaid_block" class="{{ $oldStatus === 'unpaid' ? '' : 'hidden' }} grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                                <div id="unpaid_block" class="{{ in_array($oldStatus, ['unpaid', 'draft'], true) ? '' : 'hidden' }} grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                                     <div>
                                         <label class="{{ $txnLabel }}">Due Date</label>
                                         <x-date-input name="due_date" value="{{ old('due_date', $transaction->due_date?->toDateString()) }}" class="{{ $txnInput }}" />
@@ -400,6 +406,7 @@
             const paidBlock = document.getElementById('paid_block');
             const paymentStatusPaid = document.getElementById('payment_status_paid');
             const paymentStatusUnpaid = document.getElementById('payment_status_unpaid');
+            const paymentStatusDraft = document.getElementById('payment_status_draft');
 
             function syncPaymentStatusBlocks() {
                 const isPaid = paymentStatusPaid && paymentStatusPaid.checked;
@@ -409,6 +416,7 @@
             }
             if (paymentStatusPaid) paymentStatusPaid.addEventListener('change', syncPaymentStatusBlocks);
             if (paymentStatusUnpaid) paymentStatusUnpaid.addEventListener('change', syncPaymentStatusBlocks);
+            if (paymentStatusDraft) paymentStatusDraft.addEventListener('change', syncPaymentStatusBlocks);
             syncPaymentStatusBlocks();
 
             const paidBySelect = document.getElementById('paid_by_select');

@@ -115,6 +115,7 @@
                         'financial-reports.car-register',
                         'financial-reports.asset-summary',
                         'financial-reports.aged-receivables',
+                        'financial-reports.aged-payables',
                         'business-entities.financial-reports.account-transactions',
                         'business-entities.financial-reports.profit-loss',
                         'business-entities.financial-reports.balance-sheet',
@@ -165,6 +166,12 @@
                             <div class="flex items-center gap-2">
                                 <x-lucide-file-text class="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
                                 <span>{{ __('Aged receivables') }}</span>
+                            </div>
+                        </x-dropdown-link>
+                        <x-dropdown-link :href="route('financial-reports.aged-payables')" :active="request()->routeIs('financial-reports.aged-payables')">
+                            <div class="flex items-center gap-2">
+                                <x-lucide-receipt class="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
+                                <span>{{ __('Aged payables') }}</span>
                             </div>
                         </x-dropdown-link>
                         <div class="border-t border-gray-100 dark:border-gray-700 my-1"></div>
@@ -438,6 +445,9 @@
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('financial-reports.aged-receivables')" :active="request()->routeIs('financial-reports.aged-receivables')">
                 {{ __('Aged receivables') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('financial-reports.aged-payables')" :active="request()->routeIs('financial-reports.aged-payables')">
+                {{ __('Aged payables') }}
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('financial-reports.index')" :active="request()->routeIs('financial-reports.index')">
                 {{ __('All reports') }}

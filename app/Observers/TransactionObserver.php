@@ -26,8 +26,8 @@ class TransactionObserver
     {
         $transaction->loadMissing('lines');
 
-        // If changed to unpaid, remove any existing journal entry
-        if ($transaction->payment_status === 'unpaid') {
+        // If changed to draft or unpaid, remove any existing journal entry
+        if (! $transaction->postsToLedger()) {
             $this->postingService->unpost($transaction);
 
             return;

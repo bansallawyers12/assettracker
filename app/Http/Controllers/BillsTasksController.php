@@ -26,7 +26,7 @@ class BillsTasksController extends Controller
         $this->authorize('viewAny', Reminder::class);
 
         $tab = $request->query('tab', 'unpaid');
-        if (! in_array($tab, ['unpaid', 'due', 'paid', 'completed'], true)) {
+        if (! in_array($tab, ['unpaid', 'drafts', 'due', 'paid', 'completed'], true)) {
             $tab = 'unpaid';
         }
 
@@ -35,20 +35,31 @@ class BillsTasksController extends Controller
         $opIds = $this->operationalBusinessEntityIds($selectedEntityId);
 
         $tabCounts = [
-            'unpaid' => $this->transactionOperationalQuery($opIds)->where('payment_status', 'unpaid')->count(),
+            'unpaid' => $this->transactionOperationalQuery($opIds)->awaitingPayment()->count(),
+            'drafts' => $this->transactionOperationalQuery($opIds)->draft()->count(),
             'due' => $this->dueItemsTotalCount($opIds, $entityScoped),
             'paid' => $this->transactionOperationalQuery($opIds)->where('payment_status', 'paid')->count(),
             'completed' => $this->reminderOperationalQuery($opIds, $entityScoped)->where('is_completed', true)->count(),
         ];
 
         $unpaidTransactions = null;
+        $draftTransactions = null;
         $paidTransactions = null;
         $completedReminders = null;
         $duePaginator = null;
 
         if ($tab === 'unpaid') {
             $unpaidTransactions = $this->transactionOperationalQuery($opIds)
-                ->where('payment_status', 'unpaid')
+                ->awaitingPayment()
+                ->with(['businessEntity', 'asset', 'lines'])
+                ->orderByRaw('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END')
+                ->orderBy('due_date')
+                ->orderByDesc('date')
+                ->paginate(self::PER_PAGE)
+                ->withQueryString();
+        } elseif ($tab === 'drafts') {
+            $draftTransactions = $this->transactionOperationalQuery($opIds)
+                ->draft()
                 ->with(['businessEntity', 'asset', 'lines'])
                 ->orderByRaw('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END')
                 ->orderBy('due_date')
@@ -82,6 +93,7 @@ class BillsTasksController extends Controller
             'tab',
             'tabCounts',
             'unpaidTransactions',
+            'draftTransactions',
             'paidTransactions',
             'completedReminders',
             'duePaginator',
@@ -96,7 +108,7 @@ class BillsTasksController extends Controller
     {
         return $this->reminderOperationalQuery($opIds, $entityScoped)->active()->whereNotNull('next_due_date')->count()
             + $this->noteReminderOperationalQuery($opIds, $entityScoped)->whereNotNull('reminder_date')->count()
-            + $this->transactionOperationalQuery($opIds)->where('payment_status', 'unpaid')->whereNotNull('due_date')->count()
+            + $this->transactionOperationalQuery($opIds)->awaitingPayment()->whereNotNull('due_date')->count()
             + $this->assetDueItemsCount($opIds)
             + $this->entityPersonOperationalQuery($opIds)->whereNotNull('asic_due_date')->count()
             + $this->asicRenewalDueItemsCount($opIds);
@@ -146,7 +158,7 @@ class BillsTasksController extends Controller
             });
 
         $this->transactionOperationalQuery($opIds)
-            ->where('payment_status', 'unpaid')
+            ->awaitingPayment()
             ->whereNotNull('due_date')
             ->with(['businessEntity', 'asset', 'lines'])
             ->orderBy('due_date')

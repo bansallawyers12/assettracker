@@ -202,9 +202,13 @@
                                 <input type="radio" name="payment_status" value="unpaid" id="payment_status_unpaid" class="sr-only peer" {{ $oldPay === 'unpaid' ? 'checked' : '' }}>
                                 <div class="flex items-center justify-center gap-2 py-2 px-4 rounded-xl border-2 border-gray-200 dark:border-gray-600 peer-checked:border-amber-500 peer-checked:bg-amber-50 dark:peer-checked:bg-amber-900/20 peer-checked:text-amber-700 dark:peer-checked:text-amber-300 text-gray-600 dark:text-gray-400 font-semibold text-sm transition-all">Unpaid</div>
                             </label>
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="payment_status" value="draft" id="payment_status_draft" class="sr-only peer" {{ $oldPay === 'draft' ? 'checked' : '' }}>
+                                <div class="flex items-center justify-center gap-2 py-2 px-4 rounded-xl border-2 border-gray-200 dark:border-gray-600 peer-checked:border-slate-500 peer-checked:bg-slate-50 dark:peer-checked:bg-slate-900/20 peer-checked:text-slate-700 dark:peer-checked:text-slate-300 text-gray-600 dark:text-gray-400 font-semibold text-sm transition-all">Draft</div>
+                            </label>
                         </div>
 
-                        <div id="unpaid_block" class="{{ $oldPay === 'unpaid' ? '' : 'hidden' }} grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div id="unpaid_block" class="{{ in_array($oldPay, ['unpaid', 'draft'], true) ? '' : 'hidden' }} grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Due Date</label>
                                 <x-date-input  name="due_date" value="{{ old('due_date', $td['due_date'] ?? '') }}" class="mt-1 block w-full border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-md shadow-xs" />
@@ -297,6 +301,7 @@
             const relatedEntityField = document.getElementById('related_entity_field');
             const paymentStatusPaid = document.getElementById('payment_status_paid');
             const paymentStatusUnpaid = document.getElementById('payment_status_unpaid');
+            const paymentStatusDraft = document.getElementById('payment_status_draft');
             const unpaidBlock = document.getElementById('unpaid_block');
             const paidBlock = document.getElementById('paid_block');
             const paidByLabel = document.getElementById('paid_by_label');
@@ -337,6 +342,7 @@
             }
             if (paymentStatusPaid) paymentStatusPaid.addEventListener('change', syncPaymentBlocks);
             if (paymentStatusUnpaid) paymentStatusUnpaid.addEventListener('change', syncPaymentBlocks);
+            if (paymentStatusDraft) paymentStatusDraft.addEventListener('change', syncPaymentBlocks);
             syncPaymentBlocks();
 
             const paidBySelect = document.getElementById('paid_by_select');

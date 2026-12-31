@@ -2244,7 +2244,7 @@ class PropertyReportService
             ->with(['lines', 'bankAccount'])
             ->whereIn('asset_id', $ids)
             ->whereNotIn('transaction_type', self::EXCLUDED_TRANSACTION_TYPES)
-            ->where('payment_status', '!=', 'paid')
+            ->awaitingPayment()
             ->whereBetween('due_date', [$start->toDateString(), $end->toDateString()])
             ->orderBy('due_date')
             ->get();
@@ -2274,7 +2274,7 @@ class PropertyReportService
                     'oc_fees',
                 ])->orWhere('transaction_type', Transaction::TYPE_SPLIT);
             })
-            ->where('payment_status', '!=', 'paid')
+            ->awaitingPayment()
             ->whereBetween('due_date', [$start->toDateString(), $end->toDateString()])
             ->get()
             ->groupBy(fn (Transaction $transaction) => (int) $transaction->bank_account_id);

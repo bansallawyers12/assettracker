@@ -83,7 +83,9 @@
                             </div>
                         </td>
                         <td class="px-4 py-3 text-sm">
-                            @if (($transaction->payment_status ?? 'paid') === 'unpaid')
+                            @if (($transaction->payment_status ?? 'paid') === 'draft')
+                                <span class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-800 dark:bg-slate-800 dark:text-slate-200">Draft</span>
+                            @elseif (($transaction->payment_status ?? 'paid') === 'unpaid')
                                 <span class="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900 dark:text-amber-200">Unpaid</span>
                             @else
                                 <span class="inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800 dark:bg-blue-900 dark:text-blue-200">Paid</span>

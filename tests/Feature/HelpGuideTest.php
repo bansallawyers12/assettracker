@@ -67,6 +67,7 @@ it('opens the most relevant topic for the current page', function (string $route
     ['financial-reports.gst', null, 'gst-report'],
     ['financial-reports.profit-loss', null, 'financial-reports'],
     ['financial-reports.aged-receivables', null, 'aged-receivables'],
+    ['financial-reports.aged-payables', null, 'aged-payables'],
     ['business-entities.rent-invoices.index', null, 'rent-invoices'],
     ['business-entities.show', 'tab_notes', 'business-entities'],
     ['business-entities.show', 'tab_bank_accounts', 'bank-reconciliation'],

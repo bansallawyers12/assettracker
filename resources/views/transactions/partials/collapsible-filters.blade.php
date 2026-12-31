@@ -262,6 +262,7 @@
                     <option value="">All</option>
                     <option value="paid" @selected(($filters['payment_status'] ?? '') === 'paid')>Paid</option>
                     <option value="unpaid" @selected(($filters['payment_status'] ?? '') === 'unpaid')>Unpaid</option>
+                    <option value="draft" @selected(($filters['payment_status'] ?? '') === 'draft')>Draft</option>
                 </select>
             </div>
 

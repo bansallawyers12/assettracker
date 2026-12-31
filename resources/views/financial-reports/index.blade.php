@@ -94,6 +94,21 @@
             ],
         ],
         [
+            'title' => 'Payables',
+            'description' => 'Who you still owe, grouped and aged by due date.',
+            'reports' => [
+                [
+                    'route' => 'financial-reports.aged-payables',
+                    'title' => 'Aged payables',
+                    'description' => 'Unpaid bills by vendor',
+                    'icon' => 'lucide-receipt',
+                    'iconBg' => 'bg-amber-100 dark:bg-amber-950/50',
+                    'iconColor' => 'text-amber-600 dark:text-amber-400',
+                    'hoverBorder' => 'hover:border-amber-300 dark:hover:border-amber-600',
+                ],
+            ],
+        ],
+        [
             'title' => 'Property',
             'description' => 'Portfolio performance and asset register.',
             'reports' => [

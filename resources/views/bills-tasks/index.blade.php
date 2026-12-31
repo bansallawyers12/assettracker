@@ -54,6 +54,13 @@
 
                 <div class="flex items-center gap-3 shrink-0">
                     <a
+                        href="{{ route('financial-reports.aged-payables') }}"
+                        class="inline-flex items-center gap-2 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 shadow-2xs transition-colors"
+                    >
+                        <x-lucide-file-text class="h-4 w-4 text-gray-500 dark:text-gray-400" />
+                        {{ __('Aged payables') }}
+                    </a>
+                    <a
                         href="{{ route('dashboard') }}"
                         class="inline-flex items-center gap-2 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 shadow-2xs transition-colors"
                     >
@@ -155,6 +162,7 @@
                 @php
                     $tabDefs = [
                         'unpaid' => ['label' => __('Unpaid bills'), 'icon' => 'receipt'],
+                        'drafts' => ['label' => __('Drafts'), 'icon' => 'pencil'],
                         'due' => ['label' => __('Due (all)'), 'icon' => 'calendar-clock'],
                         'paid' => ['label' => __('Paid'), 'icon' => 'check-circle-2'],
                         'completed' => ['label' => __('Completed reminders'), 'icon' => 'archive'],
@@ -177,6 +185,8 @@
                             <x-lucide-check-circle-2 class="h-4 w-4 shrink-0 {{ $isSelected ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-400' }}" />
                         @elseif ($meta['icon'] === 'archive')
                             <x-lucide-archive class="h-4 w-4 shrink-0 {{ $isSelected ? 'text-indigo-600 dark:text-indigo-400' : 'text-gray-400' }}" />
+                        @elseif ($meta['icon'] === 'pencil')
+                            <x-lucide-pencil class="h-4 w-4 shrink-0 {{ $isSelected ? 'text-slate-600 dark:text-slate-300' : 'text-gray-400' }}" />
                         @endif
                         <span>{{ $meta['label'] }}</span>
                         <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums {{ $isSelected ? 'bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white' : 'bg-gray-200/60 dark:bg-gray-700/60 text-gray-600 dark:text-gray-400' }}">
@@ -188,34 +198,42 @@
 
             {{-- Main Content Panel --}}
             <div id="bills-tasks-panel" data-current-tab="{{ $tab }}" class="overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-xs dark:border-gray-700 dark:bg-gray-800 transition-opacity duration-150">
-                @if ($tab === 'unpaid')
+                @if (in_array($tab, ['unpaid', 'drafts'], true))
+                    @php
+                        $listedBills = $tab === 'drafts' ? $draftTransactions : $unpaidTransactions;
+                        $isDraftTab = $tab === 'drafts';
+                    @endphp
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-gray-200 dark:border-gray-700 px-6 py-4 bg-gray-50/50 dark:bg-gray-800/50">
                         <div class="flex items-center gap-3">
-                            <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
-                                <x-lucide-receipt class="h-4 w-4" />
+                            <div class="flex h-9 w-9 items-center justify-center rounded-xl {{ $isDraftTab ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' : 'bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400' }}">
+                                @if ($isDraftTab)
+                                    <x-lucide-pencil class="h-4 w-4" />
+                                @else
+                                    <x-lucide-receipt class="h-4 w-4" />
+                                @endif
                             </div>
                             <div>
-                                <h2 class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('Unpaid Bills') }}</h2>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('All transactions marked unpaid, including those without a scheduled due date.') }}</p>
+                                <h2 class="text-sm font-semibold text-gray-900 dark:text-white">{{ $isDraftTab ? __('Drafts') : __('Unpaid Bills') }}</h2>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ $isDraftTab ? __('Bills still being checked. Drafts stay out of aged payables and Bills to pay.') : __('Approved unpaid transactions, including those without a scheduled due date.') }}</p>
                             </div>
                         </div>
                         <span class="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-gray-900 px-3 py-1 text-xs font-medium border border-gray-200 dark:border-gray-700 shadow-2xs text-gray-600 dark:text-gray-300">
-                            {{ trans_choice(':count bill|:count bills', $unpaidTransactions->total(), ['count' => $unpaidTransactions->total()]) }}
+                            {{ trans_choice(':count bill|:count bills', $listedBills->total(), ['count' => $listedBills->total()]) }}
                         </span>
                     </div>
 
                     <div class="p-5 sm:p-6">
-                        @if ($unpaidTransactions->isEmpty())
+                        @if ($listedBills->isEmpty())
                             <div class="py-12 text-center">
                                 <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500 mx-auto mb-3">
                                     <x-lucide-check-circle-2 class="h-6 w-6" />
                                 </div>
-                                <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('No unpaid bills') }}</p>
-                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('All expenses and obligations are currently settled.') }}</p>
+                                <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ $isDraftTab ? __('No drafts') : __('No unpaid bills') }}</p>
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $isDraftTab ? __('Saved bills that are still being checked will appear here.') : __('All expenses and obligations are currently settled.') }}</p>
                             </div>
                         @else
                             <div class="space-y-3">
-                                @foreach ($unpaidTransactions as $t)
+                                @foreach ($listedBills as $t)
                                     @php
                                         $isIncome = $txnDirectionLabel($t) === 'Income';
                                     @endphp
@@ -269,7 +287,7 @@
                                                 class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:hover:bg-blue-900/60 dark:text-blue-300 ring-1 ring-inset ring-blue-700/10 transition-colors shadow-2xs"
                                             >
                                                 <x-lucide-credit-card class="h-3.5 w-3.5" />
-                                                {{ __('Edit / pay') }}
+                                                {{ $isDraftTab ? __('Review') : __('Edit / pay') }}
                                             </a>
                                         </div>
                                     </div>
@@ -277,7 +295,7 @@
                             </div>
 
                             <div class="mt-6 pt-4 border-t border-gray-100 dark:border-gray-700">
-                                {{ $unpaidTransactions->links() }}
+                                {{ $listedBills->links() }}
                             </div>
                         @endif
                     </div>

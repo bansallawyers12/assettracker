@@ -2,7 +2,7 @@
 title: Financial reports
 category: Reports
 summary: Run reports and understand why a figure looks the way it does.
-keywords: profit, loss, p&l, balance sheet, cash flow, aged receivables, consolidated, export, csv, pdf
+keywords: profit, loss, p&l, balance sheet, cash flow, aged receivables, aged payables, consolidated, export, csv, pdf
 routes: financial-reports.*, business-entities.financial-reports.*, business-entities.tracking-categories.*
 tabs: business-entities.show#tab_financial_reports
 link: financial-reports.index
@@ -21,7 +21,7 @@ Most reports offer **Export CSV** or **Print / PDF**. **Compare → Prior year**
 
 Reports add up posted ledger entries from paid transactions, posted invoices, manual journals and depreciation.
 
-- **Unpaid bills are left out** until they are marked paid.
+- **Draft and unpaid bills are left out** until they are marked paid.
 - **Invoices count when posted**, even before the customer pays. Draft invoices are left out.
 - Income and expenses on the Profit & Loss exclude GST.
 
@@ -35,6 +35,10 @@ Reports add up posted ledger entries from paid transactions, posted invoices, ma
 ## Aged receivables
 
 **Aged receivables** shows who still owes you. Each row is a tenant, or the customer name when the invoice has no lease. Amounts are remaining balances after any partial payment, split into Current, 1–30, 31–60, 61–90, and Older by due date. Open a customer to see the invoices behind the total.
+
+## Aged payables
+
+**Aged payables** shows who you still owe. Each row is a vendor. Amounts are unpaid approved bills, split into Current, 1–30, 31–60, 61–90, and Older by due date. Drafts are left out. Open a vendor to see the bills behind the total.
 
 ## See what makes up a figure
 

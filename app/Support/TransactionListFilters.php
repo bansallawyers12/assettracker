@@ -81,7 +81,7 @@ final class TransactionListFilters
             'vendor_id' => ['nullable', 'integer', Rule::exists('vendors', 'id')],
             'type' => ['nullable', 'string', Rule::in(array_keys(Transaction::allTypes()))],
             'direction' => ['nullable', Rule::in(['income', 'expense'])],
-            'payment_status' => ['nullable', Rule::in(['paid', 'unpaid'])],
+            'payment_status' => ['nullable', Rule::in(Transaction::paymentStatuses())],
             'match_status' => ['nullable', Rule::in(['matched', 'unmatched'])],
             'subject_to_bas' => ['nullable', Rule::in(['yes', 'no'])],
             'is_flagged' => ['nullable', Rule::in(['yes', 'no'])],

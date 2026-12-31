@@ -155,7 +155,7 @@
         Amounts come from <strong>posted journal entries</strong> on income and expense accounts (paid bank transactions,
         posted invoices, manual journals, depreciation). GST is excluded from income and expense lines.
         <span class="block mt-1.5 text-amber-800 dark:text-amber-200" data-pnl-paid-basis-notice>
-            <strong>Paid basis:</strong> unpaid supplier bills and unpaid expenses are excluded until marked paid.
+            <strong>Paid basis:</strong> draft and unpaid supplier bills are excluded until marked paid.
             Accrual-style unpaid costs will not appear here — mark them paid (or filter
             @php
                 $unpaidTransactionsQuery = ['payment_status' => 'unpaid'];

@@ -27,6 +27,24 @@ class Transaction extends Model
 
     public const PAYMENT_CHANNEL_CASH = 'cash';
 
+    public const PAYMENT_STATUS_DRAFT = 'draft';
+
+    public const PAYMENT_STATUS_UNPAID = 'unpaid';
+
+    public const PAYMENT_STATUS_PAID = 'paid';
+
+    /**
+     * @return list<string>
+     */
+    public static function paymentStatuses(): array
+    {
+        return [
+            self::PAYMENT_STATUS_DRAFT,
+            self::PAYMENT_STATUS_UNPAID,
+            self::PAYMENT_STATUS_PAID,
+        ];
+    }
+
     protected $fillable = [
         'business_entity_id', 'asset_id', 'related_entity_id', 'date', 'amount', 'description', 'vendor_id', 'vendor_name',
         'transaction_type', 'gst_amount', 'gst_status', 'gst_basis', 'receipt_path', 'document_id',
@@ -859,5 +877,47 @@ class Transaction extends Model
     public function scopeUnmatched(Builder $query): Builder
     {
         return $query->whereNotIn('id', BankStatementEntry::pluck('transaction_id'));
+    }
+
+    /**
+     * Approved bills waiting to be paid.
+     *
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeAwaitingPayment(Builder $query): Builder
+    {
+        return $query->where('payment_status', self::PAYMENT_STATUS_UNPAID);
+    }
+
+    /**
+     * Bills saved for checking, not yet treated as amounts owed.
+     *
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeDraft(Builder $query): Builder
+    {
+        return $query->where('payment_status', self::PAYMENT_STATUS_DRAFT);
+    }
+
+    public function paymentStatus(): string
+    {
+        return $this->payment_status ?? self::PAYMENT_STATUS_PAID;
+    }
+
+    public function isDraftBill(): bool
+    {
+        return $this->paymentStatus() === self::PAYMENT_STATUS_DRAFT;
+    }
+
+    public function isAwaitingPayment(): bool
+    {
+        return $this->paymentStatus() === self::PAYMENT_STATUS_UNPAID;
+    }
+
+    public function postsToLedger(): bool
+    {
+        return $this->paymentStatus() === self::PAYMENT_STATUS_PAID;
     }
 }

@@ -37,7 +37,7 @@ it('uses booking and payer journal reference suffixes for cross-entity cash', fu
 it('documents unpaid skip and two-journal posting flow', function () {
     $source = file_get_contents(app_path('Services/TransactionPostingService.php'));
 
-    expect($source)->toContain("payment_status === 'unpaid'")
+    expect($source)->toContain('postsToLedger()')
         ->and($source)->toContain('postBookingEntityJournal')
         ->and($source)->toContain('postPayerEntityBankJournal')
         ->and($source)->toContain('deletePayerJournalIfExists')
@@ -75,7 +75,7 @@ it('reposts when paid_by, payment_channel, or paid_at changes and unposts unpaid
     expect($source)->toContain("'paid_by'")
         ->and($source)->toContain("'payment_channel'")
         ->and($source)->toContain("'paid_at'")
-        ->and($source)->toContain("payment_status === 'unpaid'")
+        ->and($source)->toContain('postsToLedger()')
         ->and($source)->toContain('unpost($transaction)');
 });
 

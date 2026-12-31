@@ -130,14 +130,16 @@
 
                 <div>
                     <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Payment Status</p>
-                    @if (($transaction->payment_status ?? 'paid') === 'unpaid')
+                    @if (($transaction->payment_status ?? 'paid') === 'draft')
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200">Draft</span>
+                    @elseif (($transaction->payment_status ?? 'paid') === 'unpaid')
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200">Unpaid</span>
                     @else
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">Paid</span>
                     @endif
                 </div>
 
-                @if (($transaction->payment_status ?? 'paid') === 'unpaid')
+                @if (in_array($transaction->payment_status ?? 'paid', ['unpaid', 'draft'], true))
                     <div>
                         <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Due Date</p>
                         <p class="text-sm text-gray-900 dark:text-gray-100">{{ $transaction->due_date?->format('d/m/Y') ?? '—' }}</p>

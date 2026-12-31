@@ -49,6 +49,7 @@ final class WorkingEntityScope
         'financial-reports.ato-lodgements',
         'financial-reports.asset-summary',
         'financial-reports.aged-receivables',
+        'financial-reports.aged-payables',
         'portfolio.index',
     ];
 

@@ -205,7 +205,10 @@
                     <h2 class="text-base font-bold text-gray-900 dark:text-white">Bills to pay</h2>
                     <p class="mt-0.5 text-xs text-gray-500">{{ $money($bills['owed']) }} outstanding</p>
                 </div>
-                <button type="button" onclick="document.getElementById('add-transaction-btn')?.click()" class="text-xs font-semibold text-indigo-600 hover:underline">Add bill</button>
+                <div class="flex flex-col items-end gap-1">
+                    <button type="button" onclick="document.getElementById('add-transaction-btn')?.click()" class="text-xs font-semibold text-indigo-600 hover:underline">Add bill</button>
+                    <a href="{{ route('financial-reports.aged-payables') }}" class="text-xs font-semibold text-indigo-600 hover:underline">Aged payables</a>
+                </div>
             </div>
             <div class="mt-4 flex h-3 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700">
                 <div class="bg-amber-400" style="width: {{ ($bills['due'] / $billTotal) * 100 }}%"></div>

@@ -516,7 +516,7 @@ class BankStatementMatchSuggester
                 'confidence' => $confidence,
                 'reason' => $reason,
                 'days' => $days ?? 999,
-                'unpaid' => ($transaction->payment_status ?? 'paid') === 'unpaid' ? 0 : 1,
+                'unpaid' => $transaction->postsToLedger() ? 1 : 0,
             ];
         }
 

@@ -313,11 +313,18 @@
                                         Unpaid
                                     </div>
                                 </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="payment_status" value="draft" id="payment_status_draft" class="sr-only peer" {{ $oldStatus === 'draft' ? 'checked' : '' }}>
+                                    <div class="flex items-center justify-center gap-2 rounded-lg py-1.5 px-4 text-xs sm:text-sm font-semibold text-gray-600 dark:text-gray-400 transition-all peer-checked:bg-white dark:peer-checked:bg-gray-700 peer-checked:text-slate-600 dark:peer-checked:text-slate-300 peer-checked:shadow-xs peer-checked:ring-1 peer-checked:ring-black/5 dark:peer-checked:ring-white/10">
+                                        <x-lucide-pencil class="w-3.5 h-3.5" />
+                                        Draft
+                                    </div>
+                                </label>
                             </div>
                         </div>
 
                         {{-- Unpaid block --}}
-                        <div id="unpaid_block" class="{{ $oldStatus === 'unpaid' ? '' : 'hidden' }} grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-1">
+                        <div id="unpaid_block" class="{{ in_array($oldStatus, ['unpaid', 'draft'], true) ? '' : 'hidden' }} grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-1">
                             <div>
                                 <label class="{{ $txnLabel }}">Due Date</label>
                                 <x-date-input name="due_date" value="{{ old('due_date', session('transactionData.due_date')) }}"
@@ -919,6 +926,7 @@
             const paidBlock         = document.getElementById('paid_block');
             const paymentStatusPaid = document.getElementById('payment_status_paid');
             const paymentStatusUnpaid = document.getElementById('payment_status_unpaid');
+            const paymentStatusDraft = document.getElementById('payment_status_draft');
 
             function syncPaymentStatusBlocks() {
                 const isPaid = paymentStatusPaid && paymentStatusPaid.checked;
@@ -931,6 +939,7 @@
 
             if (paymentStatusPaid)   paymentStatusPaid.addEventListener('change', syncPaymentStatusBlocks);
             if (paymentStatusUnpaid) paymentStatusUnpaid.addEventListener('change', syncPaymentStatusBlocks);
+            if (paymentStatusDraft)  paymentStatusDraft.addEventListener('change', syncPaymentStatusBlocks);
             syncPaymentStatusBlocks();
 
             const paidBySelect = document.getElementById('paid_by_select');

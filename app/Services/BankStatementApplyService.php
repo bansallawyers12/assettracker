@@ -282,8 +282,8 @@ class BankStatementApplyService
             $updates['bank_account_id'] = $bankAccount->id;
             $updates['payment_channel'] = Transaction::PAYMENT_CHANNEL_BANK_ACCOUNT;
         }
-        if (($transaction->payment_status ?? 'paid') === 'unpaid') {
-            $updates['payment_status'] = 'paid';
+        if (! $transaction->postsToLedger()) {
+            $updates['payment_status'] = Transaction::PAYMENT_STATUS_PAID;
             $updates['paid_at'] = $bankEntry->date;
         }
 
