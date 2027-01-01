@@ -2843,9 +2843,13 @@ class FinancialReportService
             ->where('payment_status', 'paid')
             ->where(function ($q) use ($start, $end) {
                 $q->where(function ($q2) use ($start, $end) {
-                    $q2->whereNotNull('paid_at')->whereBetween('paid_at', [$start, $end]);
+                    $q2->whereNotNull('paid_at')
+                        ->whereDate('paid_at', '>=', $start)
+                        ->whereDate('paid_at', '<=', $end);
                 })->orWhere(function ($q2) use ($start, $end) {
-                    $q2->whereNull('paid_at')->whereBetween('date', [$start, $end]);
+                    $q2->whereNull('paid_at')
+                        ->whereDate('date', '>=', $start)
+                        ->whereDate('date', '<=', $end);
                 });
             })
             ->orderByRaw('COALESCE(paid_at, date)')
@@ -3332,9 +3336,13 @@ class FinancialReportService
 
         $period = function ($q) use ($start, $end) {
             $q->where(function ($q2) use ($start, $end) {
-                $q2->whereNotNull('paid_at')->whereBetween('paid_at', [$start, $end]);
+                $q2->whereNotNull('paid_at')
+                    ->whereDate('paid_at', '>=', $start)
+                    ->whereDate('paid_at', '<=', $end);
             })->orWhere(function ($q2) use ($start, $end) {
-                $q2->whereNull('paid_at')->whereBetween('date', [$start, $end]);
+                $q2->whereNull('paid_at')
+                    ->whereDate('date', '>=', $start)
+                    ->whereDate('date', '<=', $end);
             });
         };
 

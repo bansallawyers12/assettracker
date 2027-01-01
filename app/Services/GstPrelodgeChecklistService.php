@@ -28,19 +28,26 @@ class GstPrelodgeChecklistService
         $draftInvoices = Invoice::query()
             ->where('business_entity_id', $entity->id)
             ->where('status', 'draft')
-            ->whereBetween('issue_date', [$start, $end])
+            ->whereDate('issue_date', '>=', $start)
+            ->whereDate('issue_date', '<=', $end)
             ->count();
         $draftBills = Transaction::query()
             ->where('business_entity_id', $entity->id)
             ->draft()
-            ->whereBetween('date', [$start, $end])
+            ->whereDate('date', '>=', $start)
+            ->whereDate('date', '<=', $end)
             ->count();
         $unpaidBills = Transaction::query()
             ->where('business_entity_id', $entity->id)
             ->awaitingExpensePayment()
             ->where(function ($query) use ($start, $end): void {
-                $query->whereBetween('date', [$start, $end])
-                    ->orWhereBetween('due_date', [$start, $end]);
+                $query->where(function ($inner) use ($start, $end): void {
+                    $inner->whereDate('date', '>=', $start)
+                        ->whereDate('date', '<=', $end);
+                })->orWhere(function ($inner) use ($start, $end): void {
+                    $inner->whereDate('due_date', '>=', $start)
+                        ->whereDate('due_date', '<=', $end);
+                });
             })
             ->count();
 
@@ -87,7 +94,8 @@ class GstPrelodgeChecklistService
         $entries = BankStatementEntry::query()
             ->whereIn('bank_account_id', $accountIds)
             ->whereNull('transaction_id')
-            ->whereBetween('date', [$start, $end])
+            ->whereDate('date', '>=', $start)
+            ->whereDate('date', '<=', $end)
             ->orderBy('bank_account_id')
             ->get(['id', 'bank_account_id']);
 

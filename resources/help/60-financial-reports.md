@@ -15,7 +15,7 @@ link_label: Open Reports
 2. Under **Entity scope**, keep all entities or pick specific ones. A report with several entities keeps that selection. The header stays on **All entities** or the one entity you chose.
 3. Open a report, set the dates and select **Update**.
 
-Most reports offer **Export CSV** or **Print / PDF**. **Compare → Prior year** puts the same period last year alongside. On the Profit & Loss, **Columns → By month** shows each month in the date range plus a total. On the Balance sheet, **Compare** can be **Prior month** or **Prior year**.
+Most reports offer **Export CSV** or **Print / PDF**. **Compare → Prior year** puts the same period last year alongside. On the Profit & Loss, **Columns → By month** shows each month in the date range plus a total. Month columns are available for ranges of up to 12 months. On the Balance sheet, **Compare** can be **Prior month** or **Prior year**. Prior month uses the same day in the previous month.
 
 ## What feeds the reports
 
@@ -42,7 +42,7 @@ Reports add up posted ledger entries from paid transactions, posted invoices, ma
 
 ## See what makes up a figure
 
-Select an amount or account line to open the transactions behind it. **Account transactions** shows the same detail for any accounts you choose. **Journal report** lists every posted journal for a period, including invoices, payments, paid bills, depreciation, and manual journals.
+Select an amount or account line to open the transactions behind it. **Account transactions** shows the same detail for any accounts you choose. [Journal report](help:journal-report) lists every posted journal for a period, including invoices, payments, paid bills, depreciation, and manual journals.
 
 ## Reporting on several entities
 

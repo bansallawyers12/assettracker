@@ -67,6 +67,19 @@ function gstWorksheetReport(array $ids, bool $includeUnregistered = false, ?stri
     );
 }
 
+it('includes month-end paid transactions in the quarter', function () {
+    $entity = gstWorksheetEntity('Month End Gst Pty Ltd');
+
+    gstWorksheetPaid($entity, 'rental_income', 1100, 100, '2025-09-30', '2025-09-30');
+
+    $report = gstWorksheetReport([$entity->id]);
+    $q1 = $report['entities'][0]['periods']['q1'];
+
+    expect($q1['gst_collected'])->toBe(100.0)
+        ->and($q1['g1'])->toBe(1100.0)
+        ->and($q1['net_gst'])->toBe(100.0);
+});
+
 it('adds quarterly gst columns that sum to the financial year', function () {
     $entity = gstWorksheetEntity('Quarter Sum Pty Ltd');
 

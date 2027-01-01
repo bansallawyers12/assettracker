@@ -8,7 +8,7 @@ link: financial-reports.journal-report
 link_label: Open Journal report
 ---
 
-**Journal report** lists every posted journal in date order for the selected entities and dates. That includes invoices, payments, paid bills, depreciation, opening balances, and manual journals.
+**Journal report** lists every posted journal in date order for the selected entities and dates. That includes invoices, payments, paid bills, depreciation, opening balances, and manual journals. Open it from **Reports → Journal report**.
 
 1. Open [Journal report](route:financial-reports.journal-report).
 2. Set the date range and, if you want, a **Source** filter.

@@ -100,6 +100,33 @@ it('covers draft bills and aged payables in the guide', function () {
         ->assertSee('Drafts');
 
     $this->actingAs($viewer)
+        ->get(route('help.panel', ['route' => 'financial-reports.gst']))
+        ->assertOk()
+        ->assertSee('G1 Total sales')
+        ->assertSee('Pre-lodge checklist')
+        ->assertSee('GST account check')
+        ->assertSee('After timing items');
+
+    $this->actingAs($viewer)
+        ->get(route('help.panel', ['route' => 'financial-reports.profit-loss']))
+        ->assertOk()
+        ->assertSee('By month')
+        ->assertSee('up to 12 months')
+        ->assertSee('Prior month');
+
+    $this->actingAs($viewer)
+        ->get(route('help.panel', ['route' => 'financial-reports.journal-report']))
+        ->assertOk()
+        ->assertSee('data-help-current="journal-report"', false)
+        ->assertSee('Open source');
+
+    $this->actingAs($viewer)
+        ->get(route('help.panel', ['route' => 'transactions.index']))
+        ->assertOk()
+        ->assertSee('ledger lock')
+        ->assertSee('Comments can still be saved');
+
+    $this->actingAs($viewer)
         ->get(route('help.panel', ['route' => 'financial-reports.aged-payables']))
         ->assertOk()
         ->assertSee('data-help-current="aged-payables"', false)

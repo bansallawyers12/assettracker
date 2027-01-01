@@ -90,8 +90,8 @@ class GstClearingCheckService
             ->where('chart_of_account_id', $account->id)
             ->whereHas('journalEntry', function ($query) use ($entity, $start, $end): void {
                 $query->where('business_entity_id', $entity->id)
-                    ->where('entry_date', '>=', $start)
-                    ->where('entry_date', '<=', $end)
+                    ->whereDate('entry_date', '>=', $start)
+                    ->whereDate('entry_date', '<=', $end)
                     ->where('is_posted', true)
                     ->whereColumn('total_debit', 'total_credit');
             })
