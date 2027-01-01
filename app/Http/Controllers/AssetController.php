@@ -187,7 +187,7 @@ class AssetController extends Controller
 
         $documentCategories = $businessEntity->documentCategories()
             ->where('asset_id', $asset->id)
-            ->with(['documents' => fn ($q) => $q->orderBy('id')])
+            ->with(['documents' => fn ($q) => $q->with(['invoices', 'linkedTransactions', 'journalEntries', 'bankStatementEntries'])->orderBy('id')])
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();

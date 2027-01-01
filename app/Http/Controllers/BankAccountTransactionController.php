@@ -147,6 +147,7 @@ class BankAccountTransactionController extends Controller
         $unmatchedEntries = BankStatementEntry::query()
             ->where('bank_account_id', $bankAccount->id)
             ->whereNull('transaction_id')
+            ->with(['documents' => fn ($q) => $q->whereNotNull('path')])
             ->orderByDesc('date')
             ->orderByDesc('id')
             ->get();

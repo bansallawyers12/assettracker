@@ -3,10 +3,12 @@
 namespace App\Services;
 
 use App\Models\Asset;
+use App\Models\BankStatementEntry;
 use App\Models\BusinessEntity;
 use App\Models\Document;
 use App\Models\DocumentCategory;
 use App\Models\Invoice;
+use App\Models\JournalEntry;
 use App\Models\Transaction;
 use App\Support\DocumentStorage;
 use Illuminate\Http\UploadedFile;
@@ -19,7 +21,13 @@ class DocumentUploadService
 
     public const INVOICE_ATTACHMENTS_CATEGORY_TITLE = 'Invoice attachments';
 
+    public const JOURNAL_ATTACHMENTS_CATEGORY_TITLE = 'Journal attachments';
+
     public const IMPORTED_FROM_EMAIL_CATEGORY_TITLE = 'Imported from Email';
+
+    public const MAX_JOURNAL_ATTACHMENTS = 10;
+
+    public const MAX_STATEMENT_ENTRY_ATTACHMENTS = 10;
 
     public function sanitizeFilename(string $name): string
     {
@@ -181,6 +189,30 @@ class DocumentUploadService
         Transaction::query()->where('document_id', $document->id)->update(['receipt_path' => $path]);
     }
 
+    /**
+     * Store the upload, and delete a newly created empty checklist row if storage fails.
+     */
+    private function attachUploadedFileOrDiscardNewSlot(
+        Document $document,
+        UploadedFile $file,
+        BusinessEntity $entity,
+        ?Asset $asset,
+        ?string $displayFileName = null,
+    ): void {
+        $createdSlot = $document->wasRecentlyCreated;
+
+        try {
+            $this->attachFileToDocument($document, $file, $entity, $asset, $displayFileName);
+        } catch (\Throwable $e) {
+            $document->refresh();
+            if ($createdSlot && ! $document->hasFile()) {
+                $document->delete();
+            }
+
+            throw $e;
+        }
+    }
+
     public function ensureDirectory(string $path): void
     {
         DocumentStorage::ensureDirectory($path);
@@ -281,6 +313,47 @@ class DocumentUploadService
     }
 
     /**
+     * Create a checklist row and store an uploaded file linked to a manual journal.
+     */
+    public function createJournalAttachmentDocumentFromUpload(
+        BusinessEntity $entity,
+        UploadedFile $file,
+        JournalEntry $journalEntry,
+        ?string $displayFileName = null,
+    ): Document {
+        $category = $this->firstOrCreateCategoryNamed($entity, null, self::JOURNAL_ATTACHMENTS_CATEGORY_TITLE);
+        $fname = $this->sanitizeDisplayFileName($displayFileName ?? $file->getClientOriginalName());
+        $reference = trim((string) ($journalEntry->reference_number ?: ''));
+        $baseLabel = $reference !== '' ? 'Journal '.$reference : 'Journal #'.$journalEntry->id;
+        $label = $baseLabel.' — '.pathinfo($fname, PATHINFO_FILENAME);
+        $document = $this->resolveJournalAttachmentDocumentSlot($entity, $category, $label, 'Journal attachment');
+
+        $this->attachUploadedFileOrDiscardNewSlot($document, $file, $entity, null, $fname);
+
+        return $document->fresh();
+    }
+
+    /**
+     * Store a receipt on an unmatched statement line until the line is accepted.
+     */
+    public function createStatementEntryAttachmentFromUpload(
+        BusinessEntity $entity,
+        UploadedFile $file,
+        BankStatementEntry $entry,
+        ?string $displayFileName = null,
+    ): Document {
+        $category = $this->firstOrCreateCategoryNamed($entity, null, self::TRANSACTION_RECEIPTS_CATEGORY_TITLE);
+        $fname = $this->sanitizeDisplayFileName($displayFileName ?? $file->getClientOriginalName());
+        $label = pathinfo($fname, PATHINFO_FILENAME) ?: 'Receipt';
+        $document = $this->resolveTransactionReceiptDocumentSlot($entity, null, $category, $label, 'Reconcile attachment');
+
+        $this->attachUploadedFileOrDiscardNewSlot($document, $file, $entity, null, $fname);
+        $this->linkDocumentToStatementEntry($entry, $document);
+
+        return $document->fresh();
+    }
+
+    /**
      * Copy an existing S3 object into a new transaction-receipt checklist document (e.g. legacy Receipts/ path or session prefill).
      */
     public function createTransactionReceiptFromExistingS3Path(
@@ -373,7 +446,7 @@ class DocumentUploadService
         $label = trim($checklistLabel) !== '' ? trim($checklistLabel) : 'Invoice attachment';
         $existing = $this->findDocumentByCategoryAndLabel($category->id, $label);
 
-        if ($existing !== null && ! $this->documentLinkedToInvoice($existing)) {
+        if ($existing !== null && ! $this->documentIsLinked($existing)) {
             if ($description !== null) {
                 $existing->description = $description;
             }
@@ -410,7 +483,7 @@ class DocumentUploadService
         $label = trim($checklistLabel) !== '' ? trim($checklistLabel) : 'Receipt';
         $existing = $this->findDocumentByCategoryAndLabel($category->id, $label);
 
-        if ($existing !== null && ! $this->documentLinkedToTransaction($existing)) {
+        if ($existing !== null && ! $this->documentIsLinked($existing)) {
             if ($description !== null) {
                 $existing->description = $description;
             }
@@ -429,6 +502,42 @@ class DocumentUploadService
         return Document::query()->create([
             'business_entity_id' => $entity->id,
             'asset_id' => $asset?->id,
+            'document_category_id' => $category->id,
+            'checklist_label' => $resolvedLabel,
+            'type' => 'financial',
+            'description' => $description,
+            'user_id' => auth()->id(),
+        ]);
+    }
+
+    private function resolveJournalAttachmentDocumentSlot(
+        BusinessEntity $entity,
+        DocumentCategory $category,
+        string $checklistLabel,
+        ?string $description = null
+    ): Document {
+        $label = trim($checklistLabel) !== '' ? trim($checklistLabel) : 'Journal attachment';
+        $existing = $this->findDocumentByCategoryAndLabel($category->id, $label);
+
+        if ($existing !== null && ! $this->documentIsLinked($existing)) {
+            if ($description !== null) {
+                $existing->description = $description;
+            }
+            if (auth()->check()) {
+                $existing->user_id = auth()->id();
+            }
+            $existing->save();
+
+            return $existing;
+        }
+
+        $resolvedLabel = $existing !== null
+            ? $this->uniqueChecklistLabelInCategory($category->id, $label)
+            : $label;
+
+        return Document::query()->create([
+            'business_entity_id' => $entity->id,
+            'asset_id' => null,
             'document_category_id' => $category->id,
             'checklist_label' => $resolvedLabel,
             'type' => 'financial',
@@ -472,6 +581,28 @@ class DocumentUploadService
         return DB::table('invoice_document')
             ->where('document_id', $document->id)
             ->exists();
+    }
+
+    private function documentLinkedToJournal(Document $document): bool
+    {
+        return DB::table('journal_document')
+            ->where('document_id', $document->id)
+            ->exists();
+    }
+
+    private function documentLinkedToStatementEntry(Document $document): bool
+    {
+        return DB::table('bank_statement_entry_document')
+            ->where('document_id', $document->id)
+            ->exists();
+    }
+
+    private function documentIsLinked(Document $document): bool
+    {
+        return $this->documentLinkedToInvoice($document)
+            || $this->documentLinkedToTransaction($document)
+            || $this->documentLinkedToJournal($document)
+            || $this->documentLinkedToStatementEntry($document);
     }
 
     private function uniqueChecklistLabelInCategory(int $categoryId, string $baseLabel): string
@@ -533,8 +664,72 @@ class DocumentUploadService
         $this->syncInvoiceLegacyDocumentColumn($invoice);
 
         $document = Document::query()->find($documentId);
-        if ($document !== null && ! $this->documentLinkedToInvoice($document) && ! $this->documentLinkedToTransaction($document)) {
+        if ($document !== null && ! $this->documentIsLinked($document)) {
             $this->deleteFileFromDocument($document);
+        }
+    }
+
+    public function linkDocumentToJournal(JournalEntry $journalEntry, Document $document): void
+    {
+        $journalEntry->attachmentDocuments()->syncWithoutDetaching([$document->id]);
+    }
+
+    public function detachJournalDocumentById(JournalEntry $journalEntry, int $documentId): void
+    {
+        if (! $journalEntry->attachmentDocuments()->where('documents.id', $documentId)->exists()) {
+            return;
+        }
+
+        $journalEntry->attachmentDocuments()->detach($documentId);
+
+        $document = Document::query()->find($documentId);
+        if ($document !== null && ! $this->documentIsLinked($document)) {
+            $this->deleteFileFromDocument($document);
+        }
+    }
+
+    public function linkDocumentToStatementEntry(BankStatementEntry $entry, Document $document): void
+    {
+        $entry->documents()->syncWithoutDetaching([$document->id]);
+    }
+
+    public function detachStatementEntryDocumentById(BankStatementEntry $entry, int $documentId): void
+    {
+        if (! $entry->documents()->where('documents.id', $documentId)->exists()) {
+            return;
+        }
+
+        $entry->documents()->detach($documentId);
+
+        $document = Document::query()->find($documentId);
+        if ($document !== null && ! $this->documentIsLinked($document)) {
+            $this->deleteFileFromDocument($document);
+        }
+    }
+
+    public function transferStatementEntryDocumentsToTransaction(BankStatementEntry $entry, Transaction $transaction): void
+    {
+        $entry->loadMissing('documents');
+        $role = (float) $entry->amount >= 0 ? 'payment' : 'receipt';
+
+        foreach ($entry->documents as $document) {
+            $this->linkDocumentToTransaction($transaction, $document, $role);
+        }
+
+        $entry->documents()->detach();
+    }
+
+    public function clearStatementEntryDocuments(BankStatementEntry $entry): void
+    {
+        $entry->loadMissing('documents');
+        $documentIds = $entry->documents->pluck('id')->all();
+        $entry->documents()->detach();
+
+        foreach ($documentIds as $documentId) {
+            $document = Document::query()->find($documentId);
+            if ($document !== null && ! $this->documentIsLinked($document)) {
+                $this->deleteFileFromDocument($document);
+            }
         }
     }
 
@@ -573,7 +768,7 @@ class DocumentUploadService
         $this->syncTransactionLegacyDocumentColumns($transaction);
 
         $document = Document::query()->find($documentId);
-        if ($document !== null && ! $this->documentLinkedToInvoice($document) && ! $this->documentLinkedToTransaction($document)) {
+        if ($document !== null && ! $this->documentIsLinked($document)) {
             $this->deleteFileFromDocument($document);
         }
     }
@@ -608,6 +803,14 @@ class DocumentUploadService
                 $this->syncTransactionLegacyDocumentColumns($transaction);
             }
         }
+
+        DB::table('journal_document')
+            ->where('document_id', $document->id)
+            ->delete();
+
+        DB::table('bank_statement_entry_document')
+            ->where('document_id', $document->id)
+            ->delete();
     }
 
     private function buildStoredObjectName(Document $document, string $extension): string

@@ -20,6 +20,7 @@ class BankStatementApplyService
         private TransactionPostingService $postingService,
         private InvoicePaymentService $invoicePaymentService,
         private BankStatementCodingMemory $codingMemory,
+        private DocumentUploadService $documentUploadService,
     ) {}
 
     /**
@@ -136,6 +137,7 @@ class BankStatementApplyService
                         $transactionId
                     );
                     $this->copyStatementNotesToLinkedTransaction($bankEntry);
+                    $this->attachPendingStatementDocuments($bankEntry);
                     $claimedTransactionIds[$transactionId] = true;
                     $matchedExisting++;
 
@@ -151,6 +153,7 @@ class BankStatementApplyService
                         $allocations
                     );
                     $this->copyStatementNotesToLinkedTransaction($bankEntry);
+                    $this->attachPendingStatementDocuments($bankEntry);
                     $invoicesMatched++;
 
                     continue;
@@ -235,6 +238,7 @@ class BankStatementApplyService
 
                 $bankEntry->update(['transaction_id' => $transaction->id]);
                 $this->copyStatementNotesToLinkedTransaction($bankEntry);
+                $this->attachPendingStatementDocuments($bankEntry);
                 $this->postAfterStatementLinked($transaction);
                 $this->codingMemory->remember($bankAccount, $businessEntity, $bankEntry, $transaction);
                 if (! empty($match['save_as_rule'])) {
@@ -447,6 +451,21 @@ class BankStatementApplyService
         if ($bankEntry->isDirty(['notes', 'discuss_with_accountant'])) {
             $bankEntry->save();
         }
+    }
+
+    private function attachPendingStatementDocuments(BankStatementEntry $bankEntry): void
+    {
+        $bankEntry->refresh();
+        if ($bankEntry->transaction_id === null) {
+            return;
+        }
+
+        $transaction = Transaction::query()->find($bankEntry->transaction_id);
+        if ($transaction === null) {
+            return;
+        }
+
+        $this->documentUploadService->transferStatementEntryDocumentsToTransaction($bankEntry, $transaction);
     }
 
     private function copyStatementNotesToLinkedTransaction(BankStatementEntry $bankEntry): void

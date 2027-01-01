@@ -188,6 +188,39 @@
             </table>
         </div>
 
+        @php
+            $attachParams = $entityScoped
+                ? ['businessEntity' => $routes['entity'], 'journalEntry' => $entry]
+                : array_merge(['journalEntry' => $entry], $listQuery);
+            $canMutateFiles = ! $entry->businessEntity?->isClosed() && auth()->user()?->can('update', $entry->businessEntity);
+        @endphp
+        <form method="POST" action="{{ route($routes['attachments'], $attachParams) }}" enctype="multipart/form-data" class="space-y-3 border-t border-gray-100 pt-4">
+            @csrf
+            @unless($entityScoped)
+                @foreach($listQuery as $key => $value)
+                    @if(is_array($value))
+                        @foreach($value as $item)
+                            <input type="hidden" name="{{ $key }}[]" value="{{ $item }}">
+                        @endforeach
+                    @else
+                        <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                    @endif
+                @endforeach
+            @endunless
+            @include('financial-reports.partials.journal-attachments', [
+                'entry' => $entry,
+                'businessEntity' => $entry->businessEntity,
+                'canMutate' => $canMutateFiles,
+                'showDropzone' => $canMutateFiles,
+                'showRemove' => $canMutateFiles,
+            ])
+            @if($canMutateFiles)
+                <button type="submit" class="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-500">
+                    Save files
+                </button>
+            @endif
+        </form>
+
         @if($entry->canReverse() || $entry->canVoid())
             <div class="flex flex-wrap items-end gap-6 pt-2 border-t border-gray-100">
                 @if($entry->canReverse())

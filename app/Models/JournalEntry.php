@@ -40,6 +40,11 @@ class JournalEntry extends Model
         return $this->hasMany(JournalLine::class);
     }
 
+    public function attachmentDocuments()
+    {
+        return $this->belongsToMany(Document::class, 'journal_document')->withTimestamps();
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class, 'created_by');

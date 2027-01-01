@@ -51,7 +51,7 @@ class ManualJournalRegister
 
         $entriesQuery = (clone $baseQuery)
             ->with(['businessEntity'])
-            ->withCount(['journalLines', 'reversedBy'])
+            ->withCount(['journalLines', 'reversedBy', 'attachmentDocuments'])
             ->orderByDesc('entry_date')
             ->orderByDesc('id');
 
@@ -89,6 +89,7 @@ class ManualJournalRegister
                 'user',
                 'reverses',
                 'reversedBy',
+                'attachmentDocuments',
             ])
             ->find($journalEntryId);
     }

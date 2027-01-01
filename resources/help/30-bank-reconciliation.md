@@ -2,7 +2,7 @@
 title: Importing and reconciling bank statements
 category: Banking
 summary: Upload a statement and match or create a transaction for each line.
-keywords: csv, xlsx, excel, import, upload, reconcile, match, unmatch, statement, cash coding, pairing, transfer, notes, recode, gst, filters
+keywords: csv, xlsx, excel, import, upload, reconcile, match, unmatch, statement, cash coding, pairing, transfer, notes, recode, gst, filters, paperclip, attach, receipt
 routes: bank-accounts.transactions.*, bank-accounts.unmatched-lines.*, bank-accounts.import.*
 tabs: business-entities.show#tab_bank_accounts
 link: bank-accounts.overview
@@ -27,7 +27,7 @@ Each imported line waits under **Unmatched lines**. Nothing reaches your books u
 2. If the suggestion is wrong, select **Change ▾**. Use **Find & match** to search by invoice number, tenant, description, or amount, then pick **Match existing** or **Match invoice(s)**. Other close suggestions appear as chips under the line.
 3. Simple lines that only need an account appear under **Cash coding**. See the Cash coding section below.
 4. To accept several lines at once, tick them. **Select suggestions** ticks every line that has one. Then select **Accept selected**.
-5. Use the unmatched filters, or add a note, before you accept a line.
+5. Use the unmatched filters, add a note, or attach a file with the paperclip, before you accept a line.
 
 Reconcile remembers the last coding for a description, and can suggest a saved [bank rule](help:bank-rules). A transfer rule can suggest **Internal Transfer** on a cash or offset account, or **Loan Repayment** on a loan account. A paired line on the other account still wins. Those suggestions still wait for **OK** or **Accept selected**.
 
@@ -40,6 +40,10 @@ Above the unmatched list you can search by description, date, amount, payee, or 
 ## Notes on a statement line
 
 Each unmatched line has a **Note** field and a **Discuss with accountant** tick. The note stays on the statement line. When you accept the line, the note is copied onto the transaction, and **Discuss with accountant** flags that transaction.
+
+## Files on a statement line
+
+Each unmatched or cash coding line has a paperclip. Choose the **Booking entity**, then attach up to 10 files. The files stay on the statement line until you accept it. After **OK** or **Accept selected**, they move onto the transaction as a receipt or payment file. You can remove a file from the line before accept. Clearing unmatched lines also removes files that are not used anywhere else. After the line is accepted, attach further files on the transaction.
 
 ## Cash coding
 

@@ -10,6 +10,8 @@
     $importRemoveAndRedoUrl = route('bank-accounts.import.remove-and-redo', $bankAccount);
     $importClearEntriesUrl = route('bank-accounts.import.clear-entries', $bankAccount);
     $importNoteUrlTemplate = route('bank-accounts.import.entry-note', ['bankAccount' => $bankAccount, 'entry' => 'ENTRY_ID']);
+    $importAttachUrlTemplate = route('bank-accounts.import.entry-attachments.store', ['bankAccount' => $bankAccount, 'entry' => 'ENTRY_ID']);
+    $importAttachRemoveUrlTemplate = route('bank-accounts.import.entry-attachments.remove', ['bankAccount' => $bankAccount, 'entry' => 'ENTRY_ID']);
     $chartAccountsUrl = route('chart-of-accounts.api');
     $defaultImportEntityId = $defaultEntityId
         ?? ($importEntities->count() === 1 ? $importEntities->first()->id : null);
@@ -27,6 +29,8 @@
     data-bank-import-remove-and-redo-url="{{ $importRemoveAndRedoUrl }}"
     data-bank-import-clear-entries-url="{{ $importClearEntriesUrl }}"
     data-bank-import-note-url-template="{{ $importNoteUrlTemplate }}"
+    data-bank-import-attach-url-template="{{ $importAttachUrlTemplate }}"
+    data-bank-import-attach-remove-url-template="{{ $importAttachRemoveUrlTemplate }}"
     data-chart-accounts-url="{{ $chartAccountsUrl }}"
 >
     @include('bank-accounts.partials.reconciliation-panel', [

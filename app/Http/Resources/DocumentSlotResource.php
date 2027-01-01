@@ -27,6 +27,7 @@ class DocumentSlotResource extends JsonResource
             'asset_id' => $assetId,
             'content_url' => $baseContentUrl ? $baseContentUrl.$assetParam : null,
             'download_url' => $baseContentUrl ? $baseContentUrl.$assetParam.($assetId ? '&download=1' : '?download=1') : null,
+            'used_on' => $this->path ? $this->resource->usageLinks() : [],
         ];
     }
 }

@@ -8,6 +8,7 @@ use App\Models\BankAccount;
 use App\Models\BankStatementEntry;
 use App\Models\BusinessEntity;
 use App\Models\ChartOfAccount;
+use App\Models\Document;
 use App\Models\Invoice;
 use App\Models\Transaction;
 use App\Services\BankStatementApplyService;
@@ -16,8 +17,10 @@ use App\Services\BankStatementMatchSuggester;
 use App\Services\BankStatementParseService;
 use App\Services\BankStatementRecodeService;
 use App\Services\DocumentUploadService;
+use App\Support\DocumentUploadValidation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -230,6 +233,7 @@ class BankAccountImportController extends Controller
         $entries = BankStatementEntry::query()
             ->where('bank_account_id', $bankAccount->id)
             ->whereNull('transaction_id')
+            ->with(['documents' => fn ($q) => $q->whereNotNull('path')])
             ->orderByDesc('date')
             ->orderByDesc('id')
             ->get();
@@ -377,6 +381,103 @@ class BankAccountImportController extends Controller
             'success' => true,
             'notes' => $entry->notes,
             'discuss_with_accountant' => (bool) $entry->discuss_with_accountant,
+        ]);
+    }
+
+    public function storeEntryAttachments(Request $request, BankAccount $bankAccount, BankStatementEntry $entry): JsonResponse
+    {
+        $this->ensureAccessible($bankAccount);
+
+        if ((int) $entry->bank_account_id !== (int) $bankAccount->id) {
+            abort(404);
+        }
+
+        if ($entry->transaction_id !== null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Attach files on the transaction after this line is accepted.',
+            ], 422);
+        }
+
+        $validated = $request->validate([
+            'business_entity_id' => ['required', BusinessEntity::ruleExistsOperational()],
+            ...DocumentUploadValidation::nullableFileArrayRules('attachments'),
+        ]);
+
+        $businessEntity = BusinessEntity::query()->findOrFail((int) $validated['business_entity_id']);
+        $this->authorizeImportEntity($bankAccount, $businessEntity);
+
+        $files = $this->normalizedEntryAttachmentUploads($request);
+        if ($files === []) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Choose a file to attach.',
+            ], 422);
+        }
+
+        $entry->loadMissing('documents');
+        $remaining = DocumentUploadService::MAX_STATEMENT_ENTRY_ATTACHMENTS - $entry->documents->count();
+        if (count($files) > $remaining) {
+            return response()->json([
+                'success' => false,
+                'message' => 'A statement line can have up to '.DocumentUploadService::MAX_STATEMENT_ENTRY_ATTACHMENTS.' files.',
+            ], 422);
+        }
+
+        try {
+            foreach ($files as $file) {
+                $this->documentUploadService->createStatementEntryAttachmentFromUpload(
+                    $businessEntity,
+                    $file,
+                    $entry,
+                    $this->documentUploadService->sanitizeDisplayFileName($file->getClientOriginalName()),
+                );
+            }
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage() !== '' ? $e->getMessage() : 'Could not attach the file.',
+            ], 500);
+        }
+
+        return response()->json([
+            'success' => true,
+            'attachments' => $this->statementEntryAttachmentPayload($entry->fresh(['documents']), $businessEntity),
+        ]);
+    }
+
+    public function removeEntryAttachment(Request $request, BankAccount $bankAccount, BankStatementEntry $entry): JsonResponse
+    {
+        $this->ensureAccessible($bankAccount);
+
+        if ((int) $entry->bank_account_id !== (int) $bankAccount->id) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'business_entity_id' => ['required', BusinessEntity::ruleExistsOperational()],
+            'document_id' => ['required', 'integer'],
+        ]);
+
+        $businessEntity = BusinessEntity::query()->findOrFail((int) $validated['business_entity_id']);
+        $this->authorizeImportEntity($bankAccount, $businessEntity);
+
+        try {
+            $this->documentUploadService->detachStatementEntryDocumentById($entry, (int) $validated['document_id']);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage() !== '' ? $e->getMessage() : 'Could not remove the file.',
+            ], 500);
+        }
+
+        return response()->json([
+            'success' => true,
+            'attachments' => $this->statementEntryAttachmentPayload($entry->fresh(['documents']), $businessEntity),
         ]);
     }
 
@@ -555,6 +656,11 @@ class BankAccountImportController extends Controller
             $query->whereIn('id', $ids);
         }
 
+        $entriesToClear = (clone $query)->with('documents')->get();
+        foreach ($entriesToClear as $entryToClear) {
+            $this->documentUploadService->clearStatementEntryDocuments($entryToClear);
+        }
+
         $deleted = $query->delete();
 
         if ($deleted === 0) {
@@ -725,5 +831,36 @@ class BankAccountImportController extends Controller
             'lease_id' => $invoice->lease_id ? (int) $invoice->lease_id : null,
             'customer_name' => $invoice->customer_name,
         ];
+    }
+
+    /**
+     * @return list<UploadedFile>
+     */
+    private function normalizedEntryAttachmentUploads(Request $request): array
+    {
+        $fromArray = $request->file('attachments');
+        if (is_array($fromArray)) {
+            return array_values(array_filter($fromArray));
+        }
+
+        return $fromArray ? [$fromArray] : [];
+    }
+
+    /**
+     * @return list<array{id: int, name: string, url: string|null}>
+     */
+    private function statementEntryAttachmentPayload(BankStatementEntry $entry, BusinessEntity $businessEntity): array
+    {
+        $entry->loadMissing('documents');
+
+        return $entry->documents
+            ->filter(fn (Document $document) => $document->hasFile())
+            ->map(fn (Document $document) => [
+                'id' => (int) $document->id,
+                'name' => (string) ($document->file_name ?: 'Attachment'),
+                'url' => $document->contentRouteUrl($businessEntity),
+            ])
+            ->values()
+            ->all();
     }
 }

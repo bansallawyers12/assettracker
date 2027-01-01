@@ -135,6 +135,34 @@
                 >
                     Change ▾
                 </button>
+
+                @php
+                    $entryDocuments = $entry->relationLoaded('documents')
+                        ? $entry->documents->filter(fn ($document) => $document->hasFile())
+                        : collect();
+                    $attachmentEntity = $entryDocuments->first()?->businessEntity
+                        ?? ($defaultImportEntityId ?? null ? \App\Models\BusinessEntity::query()->find($defaultImportEntityId) : null);
+                @endphp
+                <label class="inline-flex cursor-pointer items-center gap-1 rounded-md border border-gray-300 bg-white px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200" title="Attach files">
+                    <input type="file" class="sr-only" multiple accept="{{ config('documents.transaction_file_accept') }}" data-bank-import-attach-input>
+                    <span aria-hidden="true">📎</span>
+                    <span data-bank-import-attach-count>{{ $entryDocuments->count() }}</span>
+                    <span class="sr-only">Attach files</span>
+                </label>
+            </div>
+
+            <div class="mt-2 space-y-1" data-bank-import-attach-list>
+                @foreach($entryDocuments as $entryDocument)
+                    @php $entryDocumentUrl = $attachmentEntity ? $entryDocument->contentRouteUrl($attachmentEntity) : null; @endphp
+                    <div class="flex items-center justify-between gap-2 text-xs" data-bank-import-attach-item data-document-id="{{ $entryDocument->id }}">
+                        @if($entryDocumentUrl)
+                            <a href="{{ $entryDocumentUrl }}" target="_blank" rel="noopener" class="truncate text-indigo-600 hover:underline">{{ $entryDocument->file_name }}</a>
+                        @else
+                            <span class="truncate text-gray-700 dark:text-gray-200">{{ $entryDocument->file_name }}</span>
+                        @endif
+                        <button type="button" class="shrink-0 text-rose-600 hover:underline" data-bank-import-attach-remove>Remove</button>
+                    </div>
+                @endforeach
             </div>
 
             <div class="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]" data-bank-import-note-fields>

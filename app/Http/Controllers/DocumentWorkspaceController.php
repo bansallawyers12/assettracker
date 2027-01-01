@@ -56,7 +56,7 @@ class DocumentWorkspaceController extends Controller
 
         $categories = DocumentCategory::query()
             ->forWorkspace($businessEntity->id, $assetId)
-            ->with(['documents' => fn ($q) => $q->orderBy('id')])
+            ->with(['documents' => fn ($q) => $q->with(['invoices', 'linkedTransactions', 'journalEntries', 'bankStatementEntries'])->orderBy('id')])
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();

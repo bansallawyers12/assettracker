@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Support\DocumentUsageLinks;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\Storage;
 
 class Document extends Model
@@ -50,6 +52,36 @@ class Document extends Model
     public function asset(): BelongsTo
     {
         return $this->belongsTo(Asset::class);
+    }
+
+    public function invoices(): BelongsToMany
+    {
+        return $this->belongsToMany(Invoice::class, 'invoice_document')->withTimestamps();
+    }
+
+    public function linkedTransactions(): BelongsToMany
+    {
+        return $this->belongsToMany(Transaction::class, 'transaction_document')
+            ->withPivot('role')
+            ->withTimestamps();
+    }
+
+    public function journalEntries(): BelongsToMany
+    {
+        return $this->belongsToMany(JournalEntry::class, 'journal_document')->withTimestamps();
+    }
+
+    public function bankStatementEntries(): BelongsToMany
+    {
+        return $this->belongsToMany(BankStatementEntry::class, 'bank_statement_entry_document')->withTimestamps();
+    }
+
+    /**
+     * @return list<array{label: string, url: string}>
+     */
+    public function usageLinks(?BusinessEntity $entity = null): array
+    {
+        return app(DocumentUsageLinks::class)->for($this, $entity);
     }
 
     public function hasFile(): bool

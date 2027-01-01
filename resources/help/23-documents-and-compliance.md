@@ -2,7 +2,7 @@
 title: Documents, compliance and ATO lodgements
 category: Entities
 summary: Store files and track tax and ASIC obligations.
-keywords: files, upload, checklist, itr, bas, asic, tax return, lodgement
+keywords: files, upload, checklist, itr, bas, asic, tax return, lodgement, used on, attachments
 routes: financial-reports.ato-lodgements
 tabs: business-entities.show#tab_documents, business-entities.show#tab_compliance, business-entities.assets.show#tab_documents, business-entities.assets.show#tab_compliance
 link: financial-reports.ato-lodgements
@@ -16,6 +16,7 @@ Use the **Documents** tab on an entity or asset for general records.
 1. Select **+ Category** to group files, then **+ Checklist** to add an item.
 2. **Right-click** a checklist row to upload, clear, rename, move, delete or email the file.
 3. Select a file name to preview it.
+4. If the file is linked to an invoice, bill, receipt, journal, or unmatched bank line, **Used on** shows those links under the file name.
 
 **Bulk upload** matches several files to checklist rows by name.
 

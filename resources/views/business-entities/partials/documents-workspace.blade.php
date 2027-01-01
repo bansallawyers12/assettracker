@@ -106,6 +106,15 @@
                                                     title="{{ $doc->file_name }}">
                                                 {{ $doc->file_name }}
                                             </button>
+                                            @php $usedOn = $doc->usageLinks($businessEntity); @endphp
+                                            @if($usedOn !== [])
+                                                <div class="doc-used-on">
+                                                    <span class="doc-used-on-label">Used on</span>
+                                                    @foreach($usedOn as $usage)
+                                                        <a href="{{ $usage['url'] }}" class="doc-used-on-link">{{ $usage['label'] }}</a>
+                                                    @endforeach
+                                                </div>
+                                            @endif
                                         @else
                                             <span class="doc-file-empty">No file</span>
                                         @endif

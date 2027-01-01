@@ -37,6 +37,23 @@ import { setRowUploading } from './workspace-upload-ui.js';
         return str ? str.charAt(0).toUpperCase() + str.slice(1) : '';
     }
 
+    function usedOnLinksHtml(usedOn) {
+        if (!Array.isArray(usedOn) || usedOn.length === 0) {
+            return '';
+        }
+
+        const links = usedOn
+            .filter((item) => item && item.url && item.label)
+            .map((item) => `<a href="${escAttr(item.url)}" class="doc-used-on-link">${escHtml(item.label)}</a>`)
+            .join('');
+
+        if (!links) {
+            return '';
+        }
+
+        return `<div class="doc-used-on"><span class="doc-used-on-label">Used on</span>${links}</div>`;
+    }
+
     function parseJson(text) {
         try { return JSON.parse(text); } catch (_) { return null; }
     }
@@ -87,13 +104,14 @@ import { setRowUploading } from './workspace-upload-ui.js';
         const fileName   = doc.file_name ?? '';
         const rawLabel   = doc.checklist_label || '';
 
+        const usedOnHtml = usedOnLinksHtml(doc.used_on);
         const fileCell = hasFile
             ? `<button type="button"
                     class="doc-preview doc-file-name"
                     data-doc-id="${docId}"
                     data-asset-scope="${escAttr(String(assetScope))}"
                     data-name="${escAttr(fileName)}"
-                    title="${escAttr(fileName)}">${escHtml(fileName)}</button>`
+                    title="${escAttr(fileName)}">${escHtml(fileName)}</button>${usedOnHtml}`
             : `<span class="doc-file-empty">No file</span>`;
 
         return `<tr class="border-t border-gray-200 dark:border-gray-700"
@@ -571,14 +589,14 @@ import { setRowUploading } from './workspace-upload-ui.js';
                     data-doc-id="${docId}"
                     data-asset-scope="${escAttr(String(assetScope))}"
                     data-name="${escAttr(fileName)}"
-                    title="${escAttr(fileName)}">${escHtml(fileName)}</button>`;
+                    title="${escAttr(fileName)}">${escHtml(fileName)}</button>${usedOnLinksHtml(doc.used_on)}`;
             }
 
             // Update workspace JSON state so bulk map stays accurate
             if (workspaceCategories) {
                 workspaceCategories.forEach(cat => {
                     const slot = cat.documents?.find(d => String(d.id) === String(docId));
-                    if (slot) { slot.has_file = true; slot.file_name = fileName; }
+                    if (slot) { slot.has_file = true; slot.file_name = fileName; slot.used_on = doc.used_on || []; }
                 });
             }
 
@@ -633,7 +651,7 @@ import { setRowUploading } from './workspace-upload-ui.js';
             if (workspaceCategories) {
                 workspaceCategories.forEach(cat => {
                     const slot = cat.documents?.find(d => String(d.id) === String(docId));
-                    if (slot) { slot.has_file = false; slot.file_name = null; }
+                    if (slot) { slot.has_file = false; slot.file_name = null; slot.used_on = []; }
                 });
             }
 

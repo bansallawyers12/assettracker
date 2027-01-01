@@ -12,6 +12,10 @@ Recent changes are listed here, newest first. Open the linked guide for the full
 
 ## 1 January 2027
 
+### Files on journals, reconcile, and Documents
+
+You can attach up to 10 files to a manual journal. They stay on that journal after **Reverse** or **Void**. On **Reconcile**, use the paperclip on an unmatched or cash coding line to attach a receipt before you accept it. After accept, the file moves onto the transaction. On **Documents**, a stored file shows **Used on** links to the invoice, bill, receipt, journal, or unmatched bank line that uses it.
+
 ### Sell a car or other depreciable asset
 
 Marking a car, or another asset with **Depreciable asset** ticked, as **Sold** now posts a disposal journal. Enter **Sale Date** and **Sale Proceeds**. The journal clears the purchase price and accumulated depreciation, then posts **Gain on Disposal of Assets** or **Loss on Disposal of Assets**. Cash stays on the bank **Asset Sales** transaction or invoice.

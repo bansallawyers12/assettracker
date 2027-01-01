@@ -128,6 +128,7 @@
                         <th class="pb-2 pr-3">Type</th>
                         <th class="pb-2 pr-3 text-right">Total</th>
                         <th class="pb-2 pr-3 text-right">Lines</th>
+                        <th class="pb-2 pr-3 text-right">Files</th>
                         <th class="pb-2"></th>
                     </tr>
                 </thead>
@@ -168,6 +169,9 @@
                             </td>
                             <td class="py-2 pr-3 text-right tabular-nums text-gray-600">
                                 {{ $entry->journal_lines_count }}
+                            </td>
+                            <td class="py-2 pr-3 text-right tabular-nums text-gray-600">
+                                {{ (int) ($entry->attachment_documents_count ?? 0) }}
                             </td>
                             <td class="py-2 text-right">
                                 <a href="{{ $showEntry($entry) }}" class="text-indigo-600 hover:underline font-medium">View</a>

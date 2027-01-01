@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class BankStatementEntry extends Model
 {
@@ -34,6 +35,11 @@ class BankStatementEntry extends Model
     public function transaction(): BelongsTo
     {
         return $this->belongsTo(Transaction::class);
+    }
+
+    public function documents(): BelongsToMany
+    {
+        return $this->belongsToMany(Document::class, 'bank_statement_entry_document')->withTimestamps();
     }
 
     public function metaValue(string $key, mixed $default = null): mixed

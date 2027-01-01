@@ -193,6 +193,7 @@
         </script>
 
         <form method="POST" action="{{ $formAction }}"
+              enctype="multipart/form-data"
               class="bg-white dark:bg-gray-900 shadow rounded-lg ring-1 ring-gray-200 dark:ring-gray-700 p-6 space-y-6">
             @csrf
             @if($editing)
@@ -342,6 +343,14 @@
                     Use Add line for extra rows. Blank rows are ignored. Amounts are gross — one side per line. Tracking is optional per line.
                 </p>
             </div>
+
+            @include('financial-reports.partials.journal-attachments', [
+                'entry' => $editing,
+                'businessEntity' => $businessEntity,
+                'canMutate' => ! $businessEntity->isClosed(),
+                'showDropzone' => ! $businessEntity->isClosed(),
+                'showRemove' => (bool) $editing && ! $businessEntity->isClosed(),
+            ])
 
             <div class="flex justify-end gap-3">
                 <a href="{{ $cancelUrl }}"

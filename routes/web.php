@@ -438,6 +438,7 @@ Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
     Route::put('business-entities/{businessEntity}/financial-reports/journal-entries/{journalEntry}', [ManualJournalEntryController::class, 'updateForEntity'])->scopeBindings()->name('business-entities.financial-reports.journal-entries.update');
     Route::post('business-entities/{businessEntity}/financial-reports/journal-entries/{journalEntry}/reverse', [ManualJournalEntryController::class, 'reverseForEntity'])->scopeBindings()->name('business-entities.financial-reports.journal-entries.reverse');
     Route::post('business-entities/{businessEntity}/financial-reports/journal-entries/{journalEntry}/void', [ManualJournalEntryController::class, 'voidForEntity'])->scopeBindings()->name('business-entities.financial-reports.journal-entries.void');
+    Route::post('business-entities/{businessEntity}/financial-reports/journal-entries/{journalEntry}/attachments', [ManualJournalEntryController::class, 'attachForEntity'])->scopeBindings()->name('business-entities.financial-reports.journal-entries.attachments');
     Route::get('business-entities/{businessEntity}/financial-reports/journal-entries/{journalEntry}', [ManualJournalEntryController::class, 'show'])->scopeBindings()->name('business-entities.financial-reports.journal-entries.show');
 
     // Invoice Routes
@@ -506,6 +507,8 @@ Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
     Route::get('/bank-accounts/{bankAccount}/import/unmatched', [BankAccountImportController::class, 'unmatched'])->name('bank-accounts.import.unmatched');
     Route::post('/bank-accounts/{bankAccount}/import/apply', [BankAccountImportController::class, 'apply'])->name('bank-accounts.import.apply');
     Route::post('/bank-accounts/{bankAccount}/import/entries/{entry}/note', [BankAccountImportController::class, 'saveEntryNote'])->name('bank-accounts.import.entry-note');
+    Route::post('/bank-accounts/{bankAccount}/import/entries/{entry}/attachments', [BankAccountImportController::class, 'storeEntryAttachments'])->name('bank-accounts.import.entry-attachments.store');
+    Route::post('/bank-accounts/{bankAccount}/import/entries/{entry}/attachments/remove', [BankAccountImportController::class, 'removeEntryAttachment'])->name('bank-accounts.import.entry-attachments.remove');
     Route::post('/bank-accounts/{bankAccount}/import/recode', [BankAccountImportController::class, 'recode'])->name('bank-accounts.import.recode');
     Route::post('/bank-accounts/{bankAccount}/import/unmatch', [BankAccountImportController::class, 'unmatch'])->name('bank-accounts.import.unmatch');
     Route::post('/bank-accounts/{bankAccount}/import/remove-and-redo', [BankAccountImportController::class, 'removeAndRedo'])->name('bank-accounts.import.remove-and-redo');
@@ -531,6 +534,7 @@ Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
     Route::put('/financial-reports/journal-entries/{journalEntry}', [ManualJournalEntryController::class, 'updateHub'])->name('financial-reports.journal-entries.update');
     Route::post('/financial-reports/journal-entries/{journalEntry}/reverse', [ManualJournalEntryController::class, 'reverseHub'])->name('financial-reports.journal-entries.reverse');
     Route::post('/financial-reports/journal-entries/{journalEntry}/void', [ManualJournalEntryController::class, 'voidHub'])->name('financial-reports.journal-entries.void');
+    Route::post('/financial-reports/journal-entries/{journalEntry}/attachments', [ManualJournalEntryController::class, 'attachHub'])->name('financial-reports.journal-entries.attachments');
     Route::get('/financial-reports/journal-entries/{journalEntry}', [ManualJournalEntryController::class, 'showHub'])->name('financial-reports.journal-entries.show');
     Route::post('/financial-reports/opening-balances', [ManualJournalEntryController::class, 'storeOpeningBalances'])->name('financial-reports.opening-balances.store');
     Route::redirect('/financial-reports/fleet-register', '/financial-reports/car-register');

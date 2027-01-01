@@ -2,29 +2,36 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\EnsuresOperationalBusinessEntity;
 use App\Http\Controllers\Concerns\ResolvesReportEntityScope;
 use App\Models\BusinessEntity;
 use App\Models\ChartOfAccount;
 use App\Models\JournalEntry;
 use App\Models\TrackingCategory;
 use App\Models\TrackingSubCategory;
+use App\Services\DocumentUploadService;
 use App\Services\ManualJournalEntryService;
+use App\Support\DocumentUploadValidation;
 use App\Support\FinancialYear;
 use App\Support\ManualJournalRegister;
 use App\Support\WorkingEntityScope;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ManualJournalEntryController extends Controller
 {
+    use EnsuresOperationalBusinessEntity;
     use ResolvesReportEntityScope;
 
     public function __construct(
         private ManualJournalEntryService $manualJournalService,
         private ManualJournalRegister $register,
+        private DocumentUploadService $documentUploadService,
     ) {}
 
     public function indexHub(Request $request): View|RedirectResponse
@@ -366,6 +373,21 @@ class ManualJournalEntryController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
+        try {
+            $this->syncJournalAttachments($request, $entry, $businessEntity);
+        } catch (ValidationException $e) {
+            return redirect()
+                ->to($this->showUrlForEntry($routes, $entry))
+                ->withErrors($e->errors())
+                ->with('error', 'Journal posted, but the files could not be attached.');
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()
+                ->to($this->showUrlForEntry($routes, $entry))
+                ->with('error', 'Journal posted, but the files could not be attached.');
+        }
+
         return redirect()
             ->to($this->showUrlForEntry($routes, $entry))
             ->with('success', 'Journal entry '.$entry->reference_number.' posted.');
@@ -498,6 +520,7 @@ class ManualJournalEntryController extends Controller
         }
 
         $entryDate = old('entry_date', $editing?->entry_date?->toDateString() ?? now()->toDateString());
+        $editing?->loadMissing('attachmentDocuments');
 
         return view('financial-reports.journal-entry-create', [
             'businessEntity' => $businessEntity,
@@ -527,6 +550,7 @@ class ManualJournalEntryController extends Controller
             'update' => 'financial-reports.journal-entries.update',
             'reverse' => 'financial-reports.journal-entries.reverse',
             'void' => 'financial-reports.journal-entries.void',
+            'attachments' => 'financial-reports.journal-entries.attachments',
         ];
     }
 
@@ -545,6 +569,7 @@ class ManualJournalEntryController extends Controller
             'update' => 'business-entities.financial-reports.journal-entries.update',
             'reverse' => 'business-entities.financial-reports.journal-entries.reverse',
             'void' => 'business-entities.financial-reports.journal-entries.void',
+            'attachments' => 'business-entities.financial-reports.journal-entries.attachments',
             'entity' => $businessEntity,
         ];
     }
@@ -594,6 +619,18 @@ class ManualJournalEntryController extends Controller
             );
         } catch (\Throwable $e) {
             return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        try {
+            $this->syncJournalAttachments($request, $updated, $businessEntity);
+        } catch (ValidationException $e) {
+            return back()->withErrors($e->errors())->withInput();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()
+                ->withInput()
+                ->with('error', 'Journal updated, but the files could not be attached.');
         }
 
         return redirect()
@@ -736,7 +773,118 @@ class ManualJournalEntryController extends Controller
             'lines.*.description' => 'nullable|string|max:255',
             'lines.*.tracking_category_id' => 'nullable|integer|exists:tracking_categories,id',
             'lines.*.tracking_sub_category_id' => 'nullable|integer|exists:tracking_sub_categories,id',
+            ...DocumentUploadValidation::nullableFileArrayRules('attachments'),
+            'remove_attachments' => ['nullable', 'array'],
+            'remove_attachments.*' => ['integer'],
         ];
+    }
+
+    public function attachForEntity(BusinessEntity $businessEntity, JournalEntry $journalEntry, Request $request): RedirectResponse
+    {
+        $this->authorize('update', $businessEntity);
+
+        if ($redirect = $this->redirectIfExcludedFromFinancialReports($businessEntity)) {
+            return $redirect;
+        }
+
+        return $this->attachJournalFiles($request, $journalEntry, [(int) $businessEntity->id], $this->entityRoutes($businessEntity));
+    }
+
+    public function attachHub(JournalEntry $journalEntry, Request $request): RedirectResponse
+    {
+        $this->scopeToJournalEntityWhenScopeMissing($request, $journalEntry);
+
+        $entityIds = $this->requireReportEntityIds($request);
+        if ($entityIds instanceof RedirectResponse) {
+            return $entityIds;
+        }
+
+        return $this->attachJournalFiles($request, $journalEntry, $entityIds, $this->hubRoutes());
+    }
+
+    /**
+     * @param  array<int>  $entityIds
+     * @param  array<string, mixed>  $routes
+     */
+    private function attachJournalFiles(Request $request, JournalEntry $journalEntry, array $entityIds, array $routes): RedirectResponse
+    {
+        $entry = $this->register->findVisibleEntry((int) $journalEntry->id, $entityIds);
+        if (! $entry) {
+            abort(404);
+        }
+
+        $businessEntity = $entry->businessEntity;
+        $this->authorize('update', $businessEntity);
+        $this->ensureNotClosed($businessEntity);
+        $this->ensureOperationalForAccounting($businessEntity);
+
+        $request->validate([
+            ...DocumentUploadValidation::nullableFileArrayRules('attachments'),
+            'remove_attachments' => ['nullable', 'array'],
+            'remove_attachments.*' => ['integer'],
+        ]);
+
+        try {
+            $this->syncJournalAttachments($request, $entry, $businessEntity);
+        } catch (ValidationException $e) {
+            return back()->withErrors($e->errors())->withInput();
+        } catch (\Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()
+            ->to($this->showUrlForEntry($routes, $entry))
+            ->with('success', 'Journal files updated.');
+    }
+
+    private function syncJournalAttachments(Request $request, JournalEntry $journalEntry, BusinessEntity $businessEntity): void
+    {
+        $removeIds = array_filter(array_map('intval', (array) $request->input('remove_attachments', [])));
+        $files = $this->normalizedJournalAttachmentUploads($request);
+        if ($removeIds === [] && $files === []) {
+            return;
+        }
+
+        $this->ensureNotClosed($businessEntity);
+
+        foreach ($removeIds as $documentId) {
+            $this->documentUploadService->detachJournalDocumentById($journalEntry, $documentId);
+        }
+
+        if ($files === []) {
+            return;
+        }
+
+        $journalEntry->loadMissing('attachmentDocuments');
+        $remaining = DocumentUploadService::MAX_JOURNAL_ATTACHMENTS - $journalEntry->attachmentDocuments->count();
+        if (count($files) > $remaining) {
+            throw ValidationException::withMessages([
+                'attachments' => 'A manual journal can have up to '.DocumentUploadService::MAX_JOURNAL_ATTACHMENTS.' files.',
+            ]);
+        }
+
+        foreach ($files as $file) {
+            $document = $this->documentUploadService->createJournalAttachmentDocumentFromUpload(
+                $businessEntity,
+                $file,
+                $journalEntry,
+                $this->documentUploadService->sanitizeDisplayFileName($file->getClientOriginalName()),
+            );
+            $this->documentUploadService->linkDocumentToJournal($journalEntry, $document);
+        }
+    }
+
+    /**
+     * @return list<UploadedFile>
+     */
+    private function normalizedJournalAttachmentUploads(Request $request): array
+    {
+        $fromArray = $request->file('attachments');
+        if (is_array($fromArray)) {
+            return array_values(array_filter($fromArray));
+        }
+
+        return $fromArray ? [$fromArray] : [];
     }
 
     /**

@@ -247,6 +247,112 @@ function bindStatementLineNotes(panel, importPanel, signal) {
     importPanel.addEventListener('focusout', saveNoteFromEvent, { signal });
 }
 
+function renderStatementLineAttachments(entryEl, attachments) {
+    const list = entryEl.querySelector('[data-bank-import-attach-list]');
+    const count = entryEl.querySelector('[data-bank-import-attach-count]');
+    const files = Array.isArray(attachments) ? attachments : [];
+    if (count) {
+        count.textContent = String(files.length);
+    }
+    if (!list) {
+        return;
+    }
+
+    list.innerHTML = files.map((file) => {
+        const name = String(file.name || 'Attachment');
+        const url = file.url ? String(file.url) : '';
+        const link = url
+            ? `<a href="${url.replace(/"/g, '&quot;')}" target="_blank" rel="noopener" class="truncate text-indigo-600 hover:underline">${name.replace(/</g, '&lt;')}</a>`
+            : `<span class="truncate text-gray-700 dark:text-gray-200">${name.replace(/</g, '&lt;')}</span>`;
+
+        return `<div class="flex items-center justify-between gap-2 text-xs" data-bank-import-attach-item data-document-id="${Number(file.id)}">${link}<button type="button" class="shrink-0 text-rose-600 hover:underline" data-bank-import-attach-remove>Remove</button></div>`;
+    }).join('');
+}
+
+function bindStatementLineAttachments(panel, importPanel, signal) {
+    const attachTemplate = panel.dataset.bankImportAttachUrlTemplate;
+    const removeTemplate = panel.dataset.bankImportAttachRemoveUrlTemplate;
+    if (!attachTemplate || !removeTemplate) {
+        return;
+    }
+
+    const entityInput = importPanel.querySelector('[data-bank-import-entity]');
+
+    importPanel.addEventListener('change', async (event) => {
+        const input = event.target.closest('[data-bank-import-attach-input]');
+        if (!input || !importPanel.contains(input)) {
+            return;
+        }
+
+        const entryEl = input.closest('[data-bank-import-entry]');
+        const entryId = entryEl?.dataset.entryId;
+        const businessEntityId = entityInput?.value || '';
+        const files = Array.from(input.files || []);
+        input.value = '';
+        if (!entryEl || !entryId || files.length === 0) {
+            return;
+        }
+        if (!businessEntityId) {
+            notifyFormFailure(null, { message: 'Choose the booking entity before attaching a file.' }, { title: 'Attach failed' });
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('business_entity_id', businessEntityId);
+        files.forEach((file) => formData.append('attachments[]', withSanitizedFileName(file)));
+
+        try {
+            const response = await apiFetch(attachTemplate.replace('ENTRY_ID', entryId), {
+                method: 'POST',
+                body: formData,
+            });
+            const payload = parseJson(await response.text());
+            if (!response.ok || !payload?.success) {
+                notifyFormFailure(null, payload ?? { message: 'Could not attach the file.' }, { title: 'Attach failed' });
+                return;
+            }
+            renderStatementLineAttachments(entryEl, payload.attachments || []);
+        } catch (error) {
+            notifyFormFailure(null, { message: 'Could not attach the file.' }, { title: 'Attach failed' });
+        }
+    }, { signal });
+
+    importPanel.addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-bank-import-attach-remove]');
+        if (!button || !importPanel.contains(button)) {
+            return;
+        }
+
+        const entryEl = button.closest('[data-bank-import-entry]');
+        const item = button.closest('[data-bank-import-attach-item]');
+        const entryId = entryEl?.dataset.entryId;
+        const documentId = item?.dataset.documentId;
+        const businessEntityId = entityInput?.value || '';
+        if (!entryEl || !entryId || !documentId || !businessEntityId) {
+            return;
+        }
+
+        try {
+            const response = await apiFetch(removeTemplate.replace('ENTRY_ID', entryId), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({
+                    business_entity_id: Number(businessEntityId),
+                    document_id: Number(documentId),
+                }),
+            });
+            const payload = parseJson(await response.text());
+            if (!response.ok || !payload?.success) {
+                notifyFormFailure(null, payload ?? { message: 'Could not remove the file.' }, { title: 'Remove failed' });
+                return;
+            }
+            renderStatementLineAttachments(entryEl, payload.attachments || []);
+        } catch (error) {
+            notifyFormFailure(null, { message: 'Could not remove the file.' }, { title: 'Remove failed' });
+        }
+    }, { signal });
+}
+
 function unmatchedEntryIsVisible(entryEl) {
     return !entryEl.classList.contains('hidden');
 }
@@ -261,6 +367,7 @@ export function bindReconciliationPanel(panel, signal, refreshTransactionsPanel)
     bindUnmatchedLinesSearch(importPanel, signal);
     bindCashCodingSpreadsheet(importPanel, signal);
     bindStatementLineNotes(panel, importPanel, signal);
+    bindStatementLineAttachments(panel, importPanel, signal);
 
     const uploadForm = importPanel.querySelector('[data-bank-import-upload-form]');
     const acceptBtn = importPanel.querySelector('[data-bank-import-accept-selected]');
