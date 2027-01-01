@@ -2,7 +2,7 @@
 title: Financial reports
 category: Reports
 summary: Run reports and understand why a figure looks the way it does.
-keywords: profit, loss, p&l, balance sheet, trial balance, cash flow, aged receivables, aged payables, consolidated, export, csv, pdf
+keywords: profit, loss, p&l, balance sheet, trial balance, cash flow, journal report, aged receivables, aged payables, consolidated, export, csv, pdf, by month
 routes: financial-reports.*, business-entities.financial-reports.*, business-entities.tracking-categories.*
 tabs: business-entities.show#tab_financial_reports
 link: financial-reports.index
@@ -15,7 +15,7 @@ link_label: Open Reports
 2. Under **Entity scope**, keep all entities or pick specific ones. A report with several entities keeps that selection. The header stays on **All entities** or the one entity you chose.
 3. Open a report, set the dates and select **Update**.
 
-Most reports offer **Export CSV** or **Print / PDF**. **Compare → Prior year** puts the same period last year alongside.
+Most reports offer **Export CSV** or **Print / PDF**. **Compare → Prior year** puts the same period last year alongside. On the Profit & Loss, **Columns → By month** shows each month in the date range plus a total. On the Balance sheet, **Compare** can be **Prior month** or **Prior year**.
 
 ## What feeds the reports
 
@@ -42,7 +42,7 @@ Reports add up posted ledger entries from paid transactions, posted invoices, ma
 
 ## See what makes up a figure
 
-Select an amount or account line to open the transactions behind it. **Account transactions** shows the same detail for any accounts you choose.
+Select an amount or account line to open the transactions behind it. **Account transactions** shows the same detail for any accounts you choose. **Journal report** lists every posted journal for a period, including invoices, payments, paid bills, depreciation, and manual journals.
 
 ## Reporting on several entities
 

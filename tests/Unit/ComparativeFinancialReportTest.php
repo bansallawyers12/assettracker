@@ -16,6 +16,11 @@ it('shifts balance sheet as-of date back one year', function () {
     expect(ComparativeFinancialReport::priorYearAsOf('2026-08-12'))->toBe('2025-08-12');
 });
 
+it('shifts balance sheet as-of date back one month', function () {
+    expect(ComparativeFinancialReport::priorMonthAsOf('2026-03-31'))->toBe('2026-02-28')
+        ->and(ComparativeFinancialReport::isEnabled('prior_month'))->toBeTrue();
+});
+
 it('merges profit and loss sections with prior balances and variance', function () {
     $account = (object) ['id' => 1, 'account_code' => '4100', 'account_name' => 'Rent'];
 

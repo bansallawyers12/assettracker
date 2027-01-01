@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\LedgerLockedException;
 use App\Http\Controllers\Concerns\EnsuresOperationalBusinessEntity;
 use App\Models\BankAccount;
 use App\Models\BankStatementEntry;
@@ -327,6 +328,8 @@ class BankAccountImportController extends Controller
             ]);
         } catch (ValidationException $e) {
             throw $e;
+        } catch (LedgerLockedException $e) {
+            return $this->ledgerLockedJson($e);
         } catch (\Throwable $e) {
             Log::error('Bank account apply matches error: '.$e->getMessage());
 
@@ -408,6 +411,8 @@ class BankAccountImportController extends Controller
             ]);
         } catch (ValidationException $e) {
             throw $e;
+        } catch (LedgerLockedException $e) {
+            return $this->ledgerLockedJson($e);
         } catch (\Throwable $e) {
             Log::error('Bank account recode error: '.$e->getMessage());
 
@@ -443,6 +448,8 @@ class BankAccountImportController extends Controller
             ]);
         } catch (ValidationException $e) {
             throw $e;
+        } catch (LedgerLockedException $e) {
+            return $this->ledgerLockedJson($e);
         } catch (\Throwable $e) {
             Log::error('Bank account unmatch error: '.$e->getMessage());
 
@@ -480,6 +487,8 @@ class BankAccountImportController extends Controller
             ]);
         } catch (ValidationException $e) {
             throw $e;
+        } catch (LedgerLockedException $e) {
+            return $this->ledgerLockedJson($e);
         } catch (\Throwable $e) {
             Log::error('Bank account remove-and-redo error: '.$e->getMessage());
 
@@ -690,6 +699,15 @@ class BankAccountImportController extends Controller
             'transaction_type' => $transaction->transaction_type,
             'payment_status' => $transaction->payment_status,
         ];
+    }
+
+    private function ledgerLockedJson(LedgerLockedException $exception): JsonResponse
+    {
+        return response()->json([
+            'success' => false,
+            'status' => false,
+            'message' => $exception->getMessage(),
+        ], 422);
     }
 
     /**

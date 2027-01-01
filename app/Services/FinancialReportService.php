@@ -96,9 +96,97 @@ class FinancialReportService
                 'end_date' => $endDate,
             ],
             'hide_zero_balances' => $hideZeroBalances,
+            'columns' => 'total',
             'income' => $income,
             'expenses' => $expenses,
             'net_profit' => -$income['total'] - $expenses['total'],
+        ], $ids);
+    }
+
+    /**
+     * Profit and loss with one column per calendar month in the period, plus a total.
+     *
+     * @param  int|array<int>  $businessEntityIdOrIds
+     * @param  list<array{key: string, label: string, start_date: string, end_date: string}>  $monthColumns
+     */
+    public function generateProfitLossByMonth(
+        int|array $businessEntityIdOrIds,
+        string $startDate,
+        string $endDate,
+        array $monthColumns,
+        bool $hideZeroBalances = true
+    ): array {
+        $ids = $this->normalizeEntityIds($businessEntityIdOrIds);
+
+        $categoryLabels = [
+            'operating_income' => 'Operating Income',
+            'other_income' => 'Other Income',
+            'operating_expense' => 'Operating Expenses',
+            'other_expense' => 'Other Expenses',
+        ];
+
+        $incomeAccounts = ChartOfAccount::query()
+            ->availableForEntities($ids)
+            ->where('account_type', 'income')
+            ->where('is_active', true)
+            ->orderBy('account_code')
+            ->get();
+
+        $expenseAccounts = ChartOfAccount::query()
+            ->availableForEntities($ids)
+            ->where('account_type', 'expense')
+            ->where('is_active', true)
+            ->orderBy('account_code')
+            ->get();
+
+        $accountIds = $incomeAccounts->pluck('id')
+            ->merge($expenseAccounts->pluck('id'))
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $monthBalances = [];
+        foreach ($monthColumns as $column) {
+            $monthBalances[$column['key']] = $this->accountBalancesGroupedByAccount(
+                $accountIds,
+                $column['start_date'],
+                $column['end_date'],
+                $ids
+            );
+        }
+
+        $income = $this->calculateMonthlyAccountBalancesGrouped(
+            $incomeAccounts,
+            $monthColumns,
+            $monthBalances,
+            $categoryLabels,
+            $hideZeroBalances
+        );
+        $expenses = $this->calculateMonthlyAccountBalancesGrouped(
+            $expenseAccounts,
+            $monthColumns,
+            $monthBalances,
+            $categoryLabels,
+            $hideZeroBalances
+        );
+
+        $monthNetProfits = [];
+        foreach ($monthColumns as $column) {
+            $monthNetProfits[$column['key']] = -($income['month_totals'][$column['key']] ?? 0)
+                - ($expenses['month_totals'][$column['key']] ?? 0);
+        }
+
+        return $this->appendEntityScopeToReport([
+            'period' => [
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+            ],
+            'hide_zero_balances' => $hideZeroBalances,
+            'columns' => 'month',
+            'month_columns' => $monthColumns,
+            'income' => $income,
+            'expenses' => $expenses,
+            'net_profit' => -$income['total'] - $expenses['total'],
+            'month_net_profits' => $monthNetProfits,
         ], $ids);
     }
 
@@ -1549,6 +1637,117 @@ class FinancialReportService
         }
 
         return ['by_category' => $byCategory, 'total' => $total];
+    }
+
+    /**
+     * @param  EloquentCollection<int, ChartOfAccount>  $accounts
+     * @param  list<array{key: string, label: string, start_date: string, end_date: string}>  $monthColumns
+     * @param  array<string, array<int, float>>  $monthBalances
+     * @param  array<string, string>  $categoryLabels
+     * @return array<string, mixed>
+     */
+    private function calculateMonthlyAccountBalancesGrouped(
+        EloquentCollection $accounts,
+        array $monthColumns,
+        array $monthBalances,
+        array $categoryLabels,
+        bool $hideZeroBalances
+    ): array {
+        $byCategory = [];
+        $total = 0.0;
+        $monthTotals = [];
+        foreach ($monthColumns as $column) {
+            $monthTotals[$column['key']] = 0.0;
+        }
+
+        foreach ($accounts as $account) {
+            $accountMonthBalances = [];
+            $balance = 0.0;
+            $hasAmount = false;
+
+            foreach ($monthColumns as $column) {
+                $monthBalance = (float) ($monthBalances[$column['key']][(int) $account->id] ?? 0);
+                $accountMonthBalances[$column['key']] = $monthBalance;
+                $balance += $monthBalance;
+                if (abs($monthBalance) >= 0.00001) {
+                    $hasAmount = true;
+                }
+            }
+
+            if ($hideZeroBalances && ! $hasAmount && abs($balance) < 0.00001) {
+                continue;
+            }
+
+            $catKey = $account->account_category ?? 'general';
+            $catLabel = $categoryLabels[$catKey] ?? ucwords(str_replace('_', ' ', $catKey));
+
+            if (! isset($byCategory[$catKey])) {
+                $monthSubtotals = [];
+                foreach ($monthColumns as $column) {
+                    $monthSubtotals[$column['key']] = 0.0;
+                }
+                $byCategory[$catKey] = [
+                    'label' => $catLabel,
+                    'accounts' => [],
+                    'subtotal' => 0,
+                    'month_subtotals' => $monthSubtotals,
+                ];
+            }
+
+            $byCategory[$catKey]['accounts'][] = [
+                'account' => $account,
+                'balance' => $balance,
+                'month_balances' => $accountMonthBalances,
+            ];
+            $byCategory[$catKey]['subtotal'] += $balance;
+            foreach ($monthColumns as $column) {
+                $byCategory[$catKey]['month_subtotals'][$column['key']] += $accountMonthBalances[$column['key']];
+                $monthTotals[$column['key']] += $accountMonthBalances[$column['key']];
+            }
+            $total += $balance;
+        }
+
+        return [
+            'by_category' => $byCategory,
+            'total' => $total,
+            'month_totals' => $monthTotals,
+        ];
+    }
+
+    /**
+     * @param  list<int>  $accountIds
+     * @param  array<int>  $entityIds
+     * @return array<int, float>
+     */
+    private function accountBalancesGroupedByAccount(
+        array $accountIds,
+        string $startDate,
+        string $endDate,
+        array $entityIds
+    ): array {
+        if ($accountIds === []) {
+            return [];
+        }
+
+        $rows = JournalLine::query()
+            ->select('chart_of_account_id')
+            ->selectRaw('SUM(debit_amount) - SUM(credit_amount) as balance')
+            ->whereIn('chart_of_account_id', $accountIds)
+            ->whereHas('journalEntry', function ($query) use ($startDate, $endDate, $entityIds) {
+                $query->whereIn('business_entity_id', $entityIds)
+                    ->where('entry_date', '>=', $startDate)
+                    ->where('entry_date', '<=', $endDate);
+                $this->applyBalancedPostedJournalConstraints($query);
+            })
+            ->groupBy('chart_of_account_id')
+            ->pluck('balance', 'chart_of_account_id');
+
+        $balances = [];
+        foreach ($accountIds as $accountId) {
+            $balances[$accountId] = (float) ($rows[$accountId] ?? 0);
+        }
+
+        return $balances;
     }
 
     private function getAccountBalancesByTypeGrouped(

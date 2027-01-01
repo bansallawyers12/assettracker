@@ -11,6 +11,8 @@ use App\Services\GstWorksheetService;
 use App\Support\ComparativeFinancialReport;
 use App\Support\FinancialReportCsvExporter;
 use App\Support\FinancialYear;
+use App\Support\PostedJournalReport;
+use App\Support\ProfitLossMonthColumns;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,7 +27,8 @@ class FinancialReportController extends Controller
 
     public function __construct(
         FinancialReportService $financialReportService,
-        protected FinancialReportCsvExporter $csvExporter
+        protected FinancialReportCsvExporter $csvExporter,
+        protected PostedJournalReport $postedJournalReport
     ) {
         $this->financialReportService = $financialReportService;
     }
@@ -49,13 +52,19 @@ class FinancialReportController extends Controller
             ->with('error', 'Choose at least one entity, or select “All reporting entities”.');
     }
 
-    protected function resolveReportCompareMode(Request $request): string
+    protected function resolveReportCompareMode(Request $request, bool $allowPriorMonth = false): string
     {
         $compare = (string) $request->input('compare', ComparativeFinancialReport::COMPARE_NONE);
 
-        return ComparativeFinancialReport::isEnabled($compare)
-            ? ComparativeFinancialReport::COMPARE_PRIOR_YEAR
-            : ComparativeFinancialReport::COMPARE_NONE;
+        if ($compare === ComparativeFinancialReport::COMPARE_PRIOR_YEAR) {
+            return ComparativeFinancialReport::COMPARE_PRIOR_YEAR;
+        }
+
+        if ($allowPriorMonth && $compare === ComparativeFinancialReport::COMPARE_PRIOR_MONTH) {
+            return ComparativeFinancialReport::COMPARE_PRIOR_MONTH;
+        }
+
+        return ComparativeFinancialReport::COMPARE_NONE;
     }
 
     public function index(Request $request)
@@ -87,13 +96,26 @@ class FinancialReportController extends Controller
         $startDate = Carbon::parse($request->get('start_date', FinancialYear::currentStart()->toDateString()))->toDateString();
         $endDate = Carbon::parse($request->get('end_date', FinancialYear::currentEnd()->toDateString()))->toDateString();
         $hideZeroBalances = ! $request->boolean('show_zeros');
-        $compare = $this->resolveReportCompareMode($request);
+        $columns = ProfitLossMonthColumns::resolve($request->get('columns'));
+        $monthColumns = ProfitLossMonthColumns::forPeriod($startDate, $endDate);
+        $monthColumnsCapped = false;
+        if ($columns === ProfitLossMonthColumns::COLUMNS_MONTH && ProfitLossMonthColumns::exceedsLimit($monthColumns)) {
+            $columns = ProfitLossMonthColumns::COLUMNS_TOTAL;
+            $monthColumnsCapped = true;
+        }
+        $compare = $columns === ProfitLossMonthColumns::COLUMNS_MONTH
+            ? ComparativeFinancialReport::COMPARE_NONE
+            : $this->resolveReportCompareMode($request);
         $comparing = ComparativeFinancialReport::isEnabled($compare);
         // When comparing, load all accounts from both periods and filter during merge.
         $loadZeros = $comparing ? false : $hideZeroBalances;
-        $report = $this->financialReportService->generateProfitLoss($ids, $startDate, $endDate, $loadZeros);
+        $report = $columns === ProfitLossMonthColumns::COLUMNS_MONTH
+            ? $this->financialReportService->generateProfitLossByMonth($ids, $startDate, $endDate, $monthColumns, $hideZeroBalances)
+            : $this->financialReportService->generateProfitLoss($ids, $startDate, $endDate, $loadZeros);
         $report = $this->mergeReportFormScope($report, $request, $ids);
         $report['compare'] = ComparativeFinancialReport::COMPARE_NONE;
+        $report['columns'] = $columns;
+        $report['month_columns_capped'] = $monthColumnsCapped;
 
         if ($comparing) {
             [$priorStart, $priorEnd] = ComparativeFinancialReport::priorYearPeriod($startDate, $endDate);
@@ -148,14 +170,15 @@ class FinancialReportController extends Controller
         }
 
         $asOfDate = Carbon::parse($request->get('as_of_date', now()))->toDateString();
-        $compare = $this->resolveReportCompareMode($request);
+        $compare = $this->resolveReportCompareMode($request, true);
         $report = $this->financialReportService->generateBalanceSheet($ids, $asOfDate);
         $report = $this->mergeReportFormScope($report, $request, $ids);
         $report['compare'] = ComparativeFinancialReport::COMPARE_NONE;
 
         if (ComparativeFinancialReport::isEnabled($compare)) {
-            $priorAsOf = ComparativeFinancialReport::priorYearAsOf($asOfDate);
+            $priorAsOf = ComparativeFinancialReport::priorAsOf($asOfDate, $compare);
             $priorReport = $this->financialReportService->generateBalanceSheet($ids, $priorAsOf);
+            $report['compare'] = $compare;
             $report = ComparativeFinancialReport::attachBalanceSheetComparison($report, $priorReport);
         }
         if (count($ids) > 1) {
@@ -308,6 +331,57 @@ class FinancialReportController extends Controller
         ]);
 
         return $this->accountTransactionsHub($request);
+    }
+
+    public function journalReportHub(Request $request): View|RedirectResponse|StreamedResponse
+    {
+        $this->authorize('viewAny', BusinessEntity::class);
+        $ids = $this->resolveReportEntityIds($request);
+        if ($ids === null) {
+            return $this->redirectInvalidReportScope();
+        }
+        if ($ids === []) {
+            return redirect()->route('financial-reports.index')->with('error', 'No reporting entities are available.');
+        }
+
+        $startDate = Carbon::parse($request->get('start_date', FinancialYear::currentStart()->toDateString()))->toDateString();
+        $endDate = Carbon::parse($request->get('end_date', FinancialYear::currentEnd()->toDateString()))->toDateString();
+        $sourceFilter = (string) $request->get('source', PostedJournalReport::SOURCE_ALL);
+        $formsScope = $request->input('scope') === 'selected' ? 'selected' : 'all';
+
+        if ($request->query('format') === 'csv') {
+            $report = $this->postedJournalReport->buildReport($ids, $startDate, $endDate, $sourceFilter, $formsScope);
+            $report = $this->mergeReportFormScope($report, $request, $ids);
+            $report['export_entries'] = $this->postedJournalReport->entriesForExport(
+                $ids,
+                $startDate,
+                $endDate,
+                $sourceFilter
+            );
+
+            return $this->csvExporter->journalReport($report);
+        }
+
+        $report = $this->postedJournalReport->buildReport($ids, $startDate, $endDate, $sourceFilter, $formsScope);
+        $report = $this->mergeReportFormScope($report, $request, $ids);
+
+        return view('financial-reports.journal-report', compact('report'));
+    }
+
+    public function journalReport(BusinessEntity $businessEntity, Request $request)
+    {
+        $this->authorize('view', $businessEntity);
+
+        if ($r = $this->redirectIfExcludedFromFinancialReports($businessEntity)) {
+            return $r;
+        }
+
+        $request->merge([
+            'scope' => 'selected',
+            'entity_ids' => [(int) $businessEntity->id],
+        ]);
+
+        return $this->journalReportHub($request);
     }
 
     public function trackingCategoriesHub(Request $request)

@@ -19,8 +19,11 @@
             if ($showZeros ?? false) {
                 $query['show_zeros'] = 1;
             }
+            if (\App\Support\ProfitLossMonthColumns::isMonthly($report['columns'] ?? null)) {
+                $query['columns'] = \App\Support\ProfitLossMonthColumns::COLUMNS_MONTH;
+            }
             if (\App\Support\ComparativeFinancialReport::isEnabled($report['compare'] ?? null)) {
-                $query['compare'] = \App\Support\ComparativeFinancialReport::COMPARE_PRIOR_YEAR;
+                $query['compare'] = $report['compare'];
             }
 
             return route('financial-reports.profit-loss', $query);

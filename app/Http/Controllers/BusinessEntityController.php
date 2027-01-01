@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 // Import necessary models and classes
+use App\Exceptions\LedgerLockedException;
 use App\Http\Controllers\Concerns\EnsuresOperationalBusinessEntity;
 use App\Mail\ContactEmail;
 use App\Models\Asset;
@@ -31,6 +32,7 @@ use App\Services\ComplianceYearService;
 use App\Services\DashboardOverviewService;
 use App\Services\DocumentUploadService;
 use App\Services\FinancialReportService;
+use App\Services\LedgerLockService;
 use App\Services\LoanOffsetTransactionGuard;
 use App\Services\TransactionPostingService;
 use App\Support\ChartAccountTransactionTypeMapper;
@@ -1193,6 +1195,11 @@ class BusinessEntityController extends Controller
             return redirect()->route('dashboard')->with('success', $success);
         } catch (ValidationException $e) {
             throw $e;
+        } catch (LedgerLockedException $e) {
+            return redirect()
+                ->route('dashboard')
+                ->withInput()
+                ->with('error', $e->getMessage());
         } catch (\Throwable $e) {
             $context = $this->storeTransactionRequestLogContext($request, $businessEntity);
             if ($e instanceof QueryException) {
@@ -1826,48 +1833,76 @@ class BusinessEntityController extends Controller
             $bankAccountId = $transaction->bank_account_id;
         }
 
-        $transaction->update(array_merge(
-            Arr::only($data, [
-                'date', 'amount', 'description', 'vendor_id', 'vendor_name', 'invoice_number', 'transaction_type',
-                'related_entity_id', 'asset_id', 'counterpart_bank_account_id', 'transfer_group_id',
-                'payment_status', 'due_date', 'paid_at', 'payment_method',
-                'payment_channel',
-                'document_id', 'receipt_path', 'payment_document_id',
-                'chart_of_account_id',
-                'subject_to_bas', 'is_flagged', 'comments',
-            ]),
-            [
-                'gst_amount' => $gstResolved['gst_amount'],
-                'gst_status' => $gstResolved['gst_status'],
-                'gst_basis' => $gstResolved['gst_basis'],
-                'paid_by' => $paidBy,
-                'bank_account_id' => $bankAccountId,
-                'subject_to_bas' => $request->boolean('subject_to_bas'),
-                'is_flagged' => $request->boolean('is_flagged'),
-                'comments' => $request->input('comments'),
-            ]
-        ));
-
-        $this->syncTransactionReceiptUploads(
+        DB::transaction(function () use (
             $request,
             $transaction,
             $businessEntity,
             $asset,
-            $transaction->description
-        );
-        $this->syncTransactionPaymentUploads(
-            $request,
-            $transaction,
-            $businessEntity,
-            $asset,
-            $transaction->description
-        );
+            $data,
+            $gstResolved,
+            $paidBy,
+            $bankAccountId,
+            $isSplit,
+            $resolvedDashboardLines
+        ) {
+            $transaction->update(array_merge(
+                Arr::only($data, [
+                    'date', 'amount', 'description', 'vendor_id', 'vendor_name', 'invoice_number', 'transaction_type',
+                    'related_entity_id', 'asset_id', 'counterpart_bank_account_id', 'transfer_group_id',
+                    'payment_status', 'due_date', 'paid_at', 'payment_method',
+                    'payment_channel',
+                    'document_id', 'receipt_path', 'payment_document_id',
+                    'chart_of_account_id',
+                    'subject_to_bas', 'is_flagged', 'comments',
+                ]),
+                [
+                    'gst_amount' => $gstResolved['gst_amount'],
+                    'gst_status' => $gstResolved['gst_status'],
+                    'gst_basis' => $gstResolved['gst_basis'],
+                    'paid_by' => $paidBy,
+                    'bank_account_id' => $bankAccountId,
+                    'subject_to_bas' => $request->boolean('subject_to_bas'),
+                    'is_flagged' => $request->boolean('is_flagged'),
+                    'comments' => $request->input('comments'),
+                ]
+            ));
 
-        if ($isSplit && $resolvedDashboardLines !== null && count($resolvedDashboardLines) > 0) {
-            $this->replaceTransactionLinesFromResolved($transaction, $resolvedDashboardLines);
-            $transaction->load('lines');
-            app(TransactionPostingService::class)->post($transaction);
-        }
+            $ledgerChanged = $transaction->wasChanged(LedgerLockService::TRANSACTION_LEDGER_FIELDS);
+
+            $this->syncTransactionReceiptUploads(
+                $request,
+                $transaction,
+                $businessEntity,
+                $asset,
+                $transaction->description
+            );
+            $this->syncTransactionPaymentUploads(
+                $request,
+                $transaction,
+                $businessEntity,
+                $asset,
+                $transaction->description
+            );
+
+            if ($isSplit && $resolvedDashboardLines !== null && count($resolvedDashboardLines) > 0) {
+                $linesChanged = $this->splitAllocationLinesDiffer($transaction, $resolvedDashboardLines);
+
+                if ($linesChanged || $ledgerChanged) {
+                    if ($transaction->postsToLedger()) {
+                        $locks = app(LedgerLockService::class);
+                        $locks->assertTransactionUnpostAllowed($transaction);
+                        $locks->assertTransactionPostingAllowed($transaction);
+                    }
+
+                    if ($linesChanged) {
+                        $this->replaceTransactionLinesFromResolved($transaction, $resolvedDashboardLines);
+                        $transaction->load('lines');
+                    }
+
+                    app(TransactionPostingService::class)->post($transaction);
+                }
+            }
+        });
 
         $returnTo = $request->input('return_to');
 
@@ -4321,6 +4356,36 @@ class BusinessEntityController extends Controller
         $this->assertDashboardTransactionLinesValid($lines, $businessEntity);
 
         return $this->resolveDashboardAllocationLines($lines);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $resolvedLines
+     */
+    private function splitAllocationLinesDiffer(Transaction $transaction, array $resolvedLines): bool
+    {
+        $existing = $transaction->lines()->orderBy('sort_order')->get();
+        if ($existing->count() !== count($resolvedLines)) {
+            return true;
+        }
+
+        foreach ($resolvedLines as $index => $line) {
+            $current = $existing[$index];
+            if ((string) $current->transaction_type !== (string) $line['transaction_type']
+                || (int) ($current->chart_of_account_id ?? 0) !== (int) ($line['chart_of_account_id'] ?? 0)
+                || round((float) $current->amount, 2) !== round((float) $line['amount'], 2)
+                || (string) ($current->gst_basis ?? '') !== (string) ($line['gst_basis'] ?? '')
+                || round((float) ($current->gst_amount ?? 0), 2) !== round((float) ($line['gst_amount'] ?? 0), 2)
+                || (string) ($current->gst_status ?? '') !== (string) ($line['gst_status'] ?? '')
+                || (string) ($current->description ?? '') !== (string) ($line['description'] ?? '')
+                || (int) ($current->vendor_id ?? 0) !== (int) ($line['vendor_id'] ?? 0)
+                || (string) ($current->invoice_number ?? '') !== (string) ($line['invoice_number'] ?? '')
+                || (int) ($current->related_entity_id ?? 0) !== (int) ($line['related_entity_id'] ?? 0)
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

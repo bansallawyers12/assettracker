@@ -75,7 +75,7 @@
         <a href="{{ $priorUrl }}"
            class="hover:underline"
            data-report-account-amount-link
-           title="View account transactions (prior year)">{{ $formatPrior() }}</a>
+           title="View account transactions (prior period)">{{ $formatPrior() }}</a>
     @else
         {{ $formatPrior() }}
     @endif

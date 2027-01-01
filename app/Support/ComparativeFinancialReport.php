@@ -10,6 +10,8 @@ class ComparativeFinancialReport
 
     public const COMPARE_PRIOR_YEAR = 'prior_year';
 
+    public const COMPARE_PRIOR_MONTH = 'prior_month';
+
     /**
      * @return array{0: string, 1: string}
      */
@@ -24,6 +26,18 @@ class ComparativeFinancialReport
     public static function priorYearAsOf(string $asOfDate): string
     {
         return Carbon::parse($asOfDate)->subYear()->toDateString();
+    }
+
+    public static function priorMonthAsOf(string $asOfDate): string
+    {
+        return Carbon::parse($asOfDate)->subMonthNoOverflow()->toDateString();
+    }
+
+    public static function priorAsOf(string $asOfDate, string $compare): string
+    {
+        return $compare === self::COMPARE_PRIOR_MONTH
+            ? self::priorMonthAsOf($asOfDate)
+            : self::priorYearAsOf($asOfDate);
     }
 
     public static function periodColumnLabel(string $startDate, string $endDate): string
@@ -41,7 +55,7 @@ class ComparativeFinancialReport
 
     public static function isEnabled(?string $compare): bool
     {
-        return $compare === self::COMPARE_PRIOR_YEAR;
+        return in_array($compare, [self::COMPARE_PRIOR_YEAR, self::COMPARE_PRIOR_MONTH], true);
     }
 
     /**
@@ -92,7 +106,12 @@ class ComparativeFinancialReport
      */
     public static function attachBalanceSheetComparison(array $current, array $prior): array
     {
-        $current['compare'] = self::COMPARE_PRIOR_YEAR;
+        $compare = (string) ($current['compare'] ?? self::COMPARE_PRIOR_YEAR);
+        if (! self::isEnabled($compare)) {
+            $compare = self::COMPARE_PRIOR_YEAR;
+        }
+
+        $current['compare'] = $compare;
         $current['comparison'] = [
             'prior_as_of_date' => $prior['as_of_date'],
             'current_label' => self::asOfColumnLabel($current['as_of_date']),

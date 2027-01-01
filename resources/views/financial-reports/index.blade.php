@@ -68,6 +68,15 @@
                     'hoverBorder' => 'hover:border-purple-300 dark:hover:border-purple-600',
                 ],
                 [
+                    'route' => 'financial-reports.journal-report',
+                    'title' => 'Journal report',
+                    'description' => 'Every posted journal in date order',
+                    'icon' => 'lucide-book-open',
+                    'iconBg' => 'bg-slate-100 dark:bg-slate-900/50',
+                    'iconColor' => 'text-slate-600 dark:text-slate-400',
+                    'hoverBorder' => 'hover:border-slate-300 dark:hover:border-slate-600',
+                ],
+                [
                     'route' => 'financial-reports.journal-entries.index',
                     'title' => 'Journal entries',
                     'description' => 'Manual journals and entity opening balances',
@@ -288,6 +297,7 @@
                                             @case('lucide-file-text') <x-lucide-file-text class="h-5 w-5 {{ $report['iconColor'] }}" /> @break
                                             @case('lucide-shield-check') <x-lucide-shield-check class="h-5 w-5 {{ $report['iconColor'] }}" /> @break
                                             @case('lucide-file-check-2') <x-lucide-file-check-2 class="h-5 w-5 {{ $report['iconColor'] }}" /> @break
+                                            @case('lucide-book-open') <x-lucide-book-open class="h-5 w-5 {{ $report['iconColor'] }}" /> @break
                                         @endswitch
                                     </div>
                                     <div class="min-w-0 flex-1 pr-6">

@@ -172,14 +172,19 @@ class FinancialReportCsvExporter
         $end = Carbon::parse($report['period']['end_date'])->toDateString();
         $filename = 'profit-loss-'.$start.'-to-'.$end.'.csv';
         $comparing = ComparativeFinancialReport::isEnabled($report['compare'] ?? null);
+        $monthly = ($report['columns'] ?? 'total') === 'month';
+        $monthColumns = $monthly ? ($report['month_columns'] ?? []) : [];
 
-        return $this->streamDownload($filename, function ($out) use ($report, $start, $end, $comparing) {
+        return $this->streamDownload($filename, function ($out) use ($report, $start, $end, $comparing, $monthly, $monthColumns) {
             $this->writeMeta($out, 'Profit & Loss', $report, [
                 'Period' => ComparativeFinancialReport::periodColumnLabel($start, $end),
             ]);
 
             if ($comparing) {
                 $this->writeRow($out, ['Compare', $report['comparison']['prior_label'] ?? 'Prior year']);
+            }
+            if ($monthly) {
+                $this->writeRow($out, ['Columns', 'By month']);
             }
 
             $this->writeBlank($out);
@@ -195,15 +200,22 @@ class FinancialReportCsvExporter
                     $report['comparison']['prior_label'] ?? 'Prior',
                     '$ Change',
                 ]);
+            } elseif ($monthly) {
+                $headers = ['Section', 'Category', 'Account code', 'Account name'];
+                foreach ($monthColumns as $column) {
+                    $headers[] = $column['label'];
+                }
+                $headers[] = 'Total';
+                $this->writeRow($out, $headers);
             } else {
                 $this->writeRow($out, ['Section', 'Category', 'Account code', 'Account name', 'Amount']);
             }
 
-            $this->writeProfitLossSection($out, 'Income', $report['income'] ?? [], true, $comparing);
-            $this->writeProfitLossTotals($out, 'Total Income', $report['income'] ?? [], true, $comparing);
+            $this->writeProfitLossSection($out, 'Income', $report['income'] ?? [], true, $comparing, $monthly, $monthColumns);
+            $this->writeProfitLossTotals($out, 'Total Income', $report['income'] ?? [], true, $comparing, $monthly, $monthColumns);
 
-            $this->writeProfitLossSection($out, 'Expenses', $report['expenses'] ?? [], false, $comparing);
-            $this->writeProfitLossTotals($out, 'Total Expenses', $report['expenses'] ?? [], false, $comparing);
+            $this->writeProfitLossSection($out, 'Expenses', $report['expenses'] ?? [], false, $comparing, $monthly, $monthColumns);
+            $this->writeProfitLossTotals($out, 'Total Expenses', $report['expenses'] ?? [], false, $comparing, $monthly, $monthColumns);
 
             $net = (float) ($report['net_profit'] ?? 0);
             $priorNet = (float) ($report['prior_net_profit'] ?? 0);
@@ -220,6 +232,14 @@ class FinancialReportCsvExporter
                     $this->formatMoney($priorNet, parenthesesForNegative: true),
                     ComparativeFinancialReport::formatVariance($variance, true),
                 ]);
+            } elseif ($monthly) {
+                $cells = [$label, '', '', ''];
+                foreach ($monthColumns as $column) {
+                    $monthNet = (float) ($report['month_net_profits'][$column['key']] ?? 0);
+                    $cells[] = $this->formatMoney($monthNet, parenthesesForNegative: true);
+                }
+                $cells[] = $this->formatMoney($net, parenthesesForNegative: true);
+                $this->writeRow($out, $cells);
             } else {
                 $this->writeRow($out, [$label, '', '', '', $this->formatMoney($net, parenthesesForNegative: true)]);
             }
@@ -303,7 +323,10 @@ class FinancialReportCsvExporter
             ]);
 
             if ($comparing) {
-                $this->writeRow($out, ['Compare', $report['comparison']['prior_label'] ?? 'Prior year']);
+                $compareLabel = ($report['compare'] ?? '') === ComparativeFinancialReport::COMPARE_PRIOR_MONTH
+                    ? 'Prior month'
+                    : 'Prior year';
+                $this->writeRow($out, ['Compare', $report['comparison']['prior_label'] ?? $compareLabel]);
             }
 
             $this->writeBlank($out);
@@ -380,6 +403,84 @@ class FinancialReportCsvExporter
                     $accountIds,
                     'Supporting entries (all posted lines through prior as-at date)'
                 );
+            }
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $report
+     */
+    public function journalReport(array $report): StreamedResponse
+    {
+        $start = Carbon::parse($report['period']['start_date'])->toDateString();
+        $end = Carbon::parse($report['period']['end_date'])->toDateString();
+        $filename = 'journal-report-'.$start.'-to-'.$end.'.csv';
+        $postedJournalReport = app(PostedJournalReport::class);
+        $consolidated = (bool) ($report['is_consolidated'] ?? false);
+
+        return $this->streamDownload($filename, function ($out) use ($report, $start, $end, $postedJournalReport, $consolidated) {
+            $this->writeMeta($out, 'Journal Report', $report, [
+                'Period' => $start.' to '.$end,
+            ], 'Every posted, balanced journal in date order, including invoices, transactions, depreciation, and manual journals.');
+
+            $this->writeBlank($out);
+            $headers = ['Date', 'Reference', 'Description', 'Source'];
+            if ($consolidated) {
+                $headers[] = 'Entity';
+            }
+            $this->writeRow($out, array_merge($headers, [
+                'Account code',
+                'Account name',
+                'Line description',
+                'Debit',
+                'Credit',
+            ]));
+
+            $entries = $report['export_entries'] ?? [];
+            if ($entries === [] || (is_countable($entries) && count($entries) === 0)) {
+                $this->writeRow($out, ['(No posted journals found for this period)']);
+
+                return;
+            }
+
+            foreach ($entries as $entry) {
+                $lines = $entry->journalLines;
+                if ($lines->isEmpty()) {
+                    $cells = [
+                        $this->formatLineDate($entry->entry_date),
+                        $this->blankDash($entry->reference_number ?? ''),
+                        $this->blankDash($entry->description ?? ''),
+                        $postedJournalReport->sourceLabel($entry),
+                    ];
+                    if ($consolidated) {
+                        $cells[] = $this->blankDash($entry->businessEntity?->legal_name ?? '');
+                    }
+                    $this->writeRow($out, array_merge($cells, ['', '', '', '', '']));
+
+                    continue;
+                }
+
+                foreach ($lines as $line) {
+                    $account = $line->chartOfAccount;
+                    $cells = [
+                        $this->formatLineDate($entry->entry_date),
+                        $this->blankDash($entry->reference_number ?? ''),
+                        $this->blankDash($entry->description ?? ''),
+                        $postedJournalReport->sourceLabel($entry),
+                    ];
+                    if ($consolidated) {
+                        $cells[] = $this->blankDash($entry->businessEntity?->legal_name ?? '');
+                    }
+                    $debit = (float) $line->debit_amount;
+                    $credit = (float) $line->credit_amount;
+                    $this->writeRow($out, array_merge($cells, [
+                        $this->blankDash($account?->account_code ?? ''),
+                        $this->blankDash($account?->account_name ?? ''),
+                        $this->blankDash($line->description ?? ''),
+                        $debit > 0 ? number_format($debit, 2, '.', '') : '',
+                        $credit > 0 ? number_format($credit, 2, '.', '') : '',
+                    ]));
+                }
             }
         });
     }
@@ -790,8 +891,15 @@ class FinancialReportCsvExporter
      * @param  resource  $out
      * @param  array<string, mixed>  $section
      */
-    private function writeProfitLossSection($out, string $sectionLabel, array $section, bool $isIncome, bool $comparing): void
-    {
+    private function writeProfitLossSection(
+        $out,
+        string $sectionLabel,
+        array $section,
+        bool $isIncome,
+        bool $comparing,
+        bool $monthly = false,
+        array $monthColumns = []
+    ): void {
         foreach ($section['by_category'] ?? [] as $catGroup) {
             foreach ($catGroup['accounts'] ?? [] as $row) {
                 $account = $row['account'];
@@ -809,6 +917,22 @@ class FinancialReportCsvExporter
                         number_format($prior, 2, '.', ''),
                         ComparativeFinancialReport::formatVariance($variance),
                     ]);
+                } elseif ($monthly) {
+                    $cells = [
+                        $sectionLabel,
+                        $catGroup['label'] ?? '',
+                        $account->account_code,
+                        $account->account_name,
+                    ];
+                    foreach ($monthColumns as $column) {
+                        $monthAmount = ComparativeFinancialReport::profitLossDisplayAmount(
+                            (float) ($row['month_balances'][$column['key']] ?? 0),
+                            $isIncome
+                        );
+                        $cells[] = number_format($monthAmount, 2, '.', '');
+                    }
+                    $cells[] = number_format($current, 2, '.', '');
+                    $this->writeRow($out, $cells);
                 } else {
                     $this->writeRow($out, [
                         $sectionLabel,
@@ -834,6 +958,22 @@ class FinancialReportCsvExporter
                     number_format($subPrior, 2, '.', ''),
                     ComparativeFinancialReport::formatVariance($subVariance),
                 ]);
+            } elseif ($monthly) {
+                $cells = [
+                    $sectionLabel,
+                    'Total '.($catGroup['label'] ?? ''),
+                    '',
+                    '',
+                ];
+                foreach ($monthColumns as $column) {
+                    $monthAmount = ComparativeFinancialReport::profitLossDisplayAmount(
+                        (float) ($catGroup['month_subtotals'][$column['key']] ?? 0),
+                        $isIncome
+                    );
+                    $cells[] = number_format($monthAmount, 2, '.', '');
+                }
+                $cells[] = number_format($subCurrent, 2, '.', '');
+                $this->writeRow($out, $cells);
             } else {
                 $this->writeRow($out, [
                     $sectionLabel,
@@ -850,8 +990,15 @@ class FinancialReportCsvExporter
      * @param  resource  $out
      * @param  array<string, mixed>  $section
      */
-    private function writeProfitLossTotals($out, string $label, array $section, bool $isIncome, bool $comparing): void
-    {
+    private function writeProfitLossTotals(
+        $out,
+        string $label,
+        array $section,
+        bool $isIncome,
+        bool $comparing,
+        bool $monthly = false,
+        array $monthColumns = []
+    ): void {
         $current = ComparativeFinancialReport::profitLossDisplayAmount((float) ($section['total'] ?? 0), $isIncome);
         $prior = ComparativeFinancialReport::profitLossDisplayAmount((float) ($section['prior_total'] ?? 0), $isIncome);
         $variance = (float) ($section['total_variance'] ?? ($current - $prior));
@@ -866,6 +1013,17 @@ class FinancialReportCsvExporter
                 number_format($prior, 2, '.', ''),
                 ComparativeFinancialReport::formatVariance($variance),
             ]);
+        } elseif ($monthly) {
+            $cells = [$label, '', '', ''];
+            foreach ($monthColumns as $column) {
+                $monthAmount = ComparativeFinancialReport::profitLossDisplayAmount(
+                    (float) ($section['month_totals'][$column['key']] ?? 0),
+                    $isIncome
+                );
+                $cells[] = number_format($monthAmount, 2, '.', '');
+            }
+            $cells[] = number_format($current, 2, '.', '');
+            $this->writeRow($out, $cells);
         } else {
             $this->writeRow($out, [$label, '', '', '', number_format($current, 2, '.', '')]);
         }

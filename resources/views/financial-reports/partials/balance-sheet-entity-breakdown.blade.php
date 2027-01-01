@@ -13,7 +13,7 @@
         $entityBsUrl = function (int $entityId) use ($asOfDate, $report) {
             $query = ['as_of_date' => $asOfDate->toDateString()];
             if (\App\Support\ComparativeFinancialReport::isEnabled($report['compare'] ?? null)) {
-                $query['compare'] = \App\Support\ComparativeFinancialReport::COMPARE_PRIOR_YEAR;
+                $query['compare'] = $report['compare'];
             }
 
             return route('financial-reports.balance-sheet', ReportScopeQuery::build('selected', [$entityId], $query));

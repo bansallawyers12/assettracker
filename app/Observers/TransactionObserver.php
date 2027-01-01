@@ -56,7 +56,7 @@ class TransactionObserver
             'counterpart_bank_account_id',
         ];
 
-        if ($transaction->wasChanged($postingFields) || $transaction->isSplit()) {
+        if ($transaction->wasChanged($postingFields)) {
             $this->postingService->post($transaction);
         }
     }

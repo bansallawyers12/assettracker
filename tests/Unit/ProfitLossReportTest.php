@@ -58,7 +58,9 @@ it('defaults profit and loss to hide zero balances unless show_zeros is set', fu
         ->and($view)->toContain('data-pnl-paid-basis-notice')
         ->and($view)->toContain('Paid basis')
         ->and($view)->toContain('data-pnl-unpaid-transactions')
-        ->and($view)->toContain("\$unpaidTransactionsQuery['scope'] = 'all'");
+        ->and($view)->toContain("\$unpaidTransactionsQuery['scope'] = 'all'")
+        ->and($view)->toContain('name="columns"')
+        ->and($view)->toContain('By month');
 });
 
 it('links profit and loss account amounts to account transactions for current and prior periods', function () {

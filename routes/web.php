@@ -422,6 +422,7 @@ Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
             ->with('success', 'The chart of accounts is firm-wide — not per entity. Editing the shared account.');
     })->name('business-entities.chart-of-accounts.edit');
     Route::get('business-entities/{businessEntity}/financial-reports/account-transactions', [FinancialReportController::class, 'accountTransactions'])->name('business-entities.financial-reports.account-transactions');
+    Route::get('business-entities/{businessEntity}/financial-reports/journal-report', [FinancialReportController::class, 'journalReport'])->name('business-entities.financial-reports.journal-report');
     Route::get('business-entities/{businessEntity}/financial-reports/profit-loss', [FinancialReportController::class, 'profitLoss'])->name('business-entities.financial-reports.profit-loss');
     Route::get('business-entities/{businessEntity}/financial-reports/balance-sheet', [FinancialReportController::class, 'balanceSheet'])->name('business-entities.financial-reports.balance-sheet');
     Route::get('business-entities/{businessEntity}/financial-reports/trial-balance', [FinancialReportController::class, 'trialBalance'])->name('business-entities.financial-reports.trial-balance');
@@ -521,6 +522,7 @@ Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
     Route::get('/financial-reports/trial-balance', [FinancialReportController::class, 'trialBalanceHub'])->name('financial-reports.trial-balance');
     Route::get('/financial-reports/cash-flow', [FinancialReportController::class, 'cashFlowHub'])->name('financial-reports.cash-flow');
     Route::get('/financial-reports/account-transactions', [FinancialReportController::class, 'accountTransactionsHub'])->name('financial-reports.account-transactions');
+    Route::get('/financial-reports/journal-report', [FinancialReportController::class, 'journalReportHub'])->name('financial-reports.journal-report');
     Route::get('/financial-reports/tracking-categories', [FinancialReportController::class, 'trackingCategoriesHub'])->name('financial-reports.tracking-categories');
     Route::get('/financial-reports/journal-entries', [ManualJournalEntryController::class, 'indexHub'])->name('financial-reports.journal-entries.index');
     Route::get('/financial-reports/journal-entries/create', [ManualJournalEntryController::class, 'create'])->name('financial-reports.journal-entries.create');

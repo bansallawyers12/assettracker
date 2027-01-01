@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\LedgerLockedException;
 use App\Http\Controllers\Concerns\EnsuresOperationalBusinessEntity;
 use App\Mail\InvoiceMail;
 use App\Mail\InvoiceReminderMail;
@@ -250,6 +251,8 @@ class InvoiceController extends Controller
 
                 return $invoice;
             });
+        } catch (LedgerLockedException $e) {
+            throw $e;
         } catch (\Throwable $e) {
             report($e);
 
@@ -460,6 +463,8 @@ class InvoiceController extends Controller
                     $postingService->post($invoice);
                 }
             });
+        } catch (LedgerLockedException $e) {
+            throw $e;
         } catch (\Throwable $e) {
             report($e);
 

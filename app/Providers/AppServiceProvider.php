@@ -77,6 +77,7 @@ class AppServiceProvider extends ServiceProvider
             'financial-reports.tracking-categories',
             'financial-reports.journal-entries-index',
             'financial-reports.journal-entry-show',
+            'financial-reports.journal-report',
         ];
 
         View::composer($glReportViews, function ($view) {

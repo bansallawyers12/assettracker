@@ -106,12 +106,14 @@
                         'financial-reports.trial-balance',
                         'financial-reports.cash-flow',
                         'financial-reports.account-transactions',
+                        'financial-reports.journal-report',
                         'financial-reports.tracking-categories',
                         'financial-reports.car-register',
                         'financial-reports.asset-summary',
                         'financial-reports.aged-receivables',
                         'financial-reports.aged-payables',
                         'business-entities.financial-reports.account-transactions',
+                        'business-entities.financial-reports.journal-report',
                         'business-entities.financial-reports.profit-loss',
                         'business-entities.financial-reports.balance-sheet',
                         'business-entities.financial-reports.trial-balance',
@@ -162,6 +164,12 @@
                             <div class="flex items-center gap-2">
                                 <x-lucide-clipboard class="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
                                 <span>{{ __('Account transactions') }}</span>
+                            </div>
+                        </x-dropdown-link>
+                        <x-dropdown-link :href="route('financial-reports.journal-report')" :active="request()->routeIs('financial-reports.journal-report', 'business-entities.financial-reports.journal-report')">
+                            <div class="flex items-center gap-2">
+                                <x-lucide-book-open class="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
+                                <span>{{ __('Journal report') }}</span>
                             </div>
                         </x-dropdown-link>
                         <x-dropdown-link :href="route('financial-reports.aged-receivables')" :active="request()->routeIs('financial-reports.aged-receivables')">
@@ -481,6 +489,9 @@
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('financial-reports.account-transactions')" :active="request()->routeIs('financial-reports.account-transactions', 'business-entities.financial-reports.account-transactions')">
                 {{ __('Account transactions') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('financial-reports.journal-report')" :active="request()->routeIs('financial-reports.journal-report', 'business-entities.financial-reports.journal-report')">
+                {{ __('Journal report') }}
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('financial-reports.aged-receivables')" :active="request()->routeIs('financial-reports.aged-receivables')">
                 {{ __('Aged receivables') }}

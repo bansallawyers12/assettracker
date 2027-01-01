@@ -51,7 +51,7 @@
         ]));
     };
     $priorAsOf = $comparing
-        ? ($comparison['prior_as_of_date'] ?? ComparativeFinancialReport::priorYearAsOf($asOfDate->toDateString()))
+        ? ($comparison['prior_as_of_date'] ?? ComparativeFinancialReport::priorAsOf($asOfDate->toDateString(), $compareMode))
         : null;
     $priorFyStart = $priorAsOf
         ? \App\Support\FinancialYear::forDate(\Carbon\Carbon::parse($priorAsOf))['start']
@@ -100,6 +100,7 @@
                 <select name="compare" id="compare"
                         class="border border-gray-300 rounded-sm text-sm px-2 py-1.5 bg-white focus:ring-blue-500 focus:border-blue-500 min-w-[9rem]">
                     <option value="{{ ComparativeFinancialReport::COMPARE_NONE }}" @selected($compareMode === ComparativeFinancialReport::COMPARE_NONE)>None</option>
+                    <option value="{{ ComparativeFinancialReport::COMPARE_PRIOR_MONTH }}" @selected($compareMode === ComparativeFinancialReport::COMPARE_PRIOR_MONTH)>Prior month</option>
                     <option value="{{ ComparativeFinancialReport::COMPARE_PRIOR_YEAR }}" @selected($compareMode === ComparativeFinancialReport::COMPARE_PRIOR_YEAR)>Prior year</option>
                 </select>
             </div>
@@ -160,7 +161,9 @@
             (journals have no bank_account_id). Manual journals and cash that cannot be tied to a bank appear under
             <em>Unallocated / reconciliation difference</em> — that is expected, not a missing GL entry.
         </span>
-        @if($comparing)
+        @if($comparing && $compareMode === ComparativeFinancialReport::COMPARE_PRIOR_MONTH)
+            <strong>Prior month</strong> compares the same calendar day one month earlier.
+        @elseif($comparing)
             <strong>Prior year</strong> compares the same calendar date one year earlier.
         @endif
         @php

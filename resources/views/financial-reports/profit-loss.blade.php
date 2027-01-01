@@ -1,5 +1,6 @@
 @php
     use App\Support\ComparativeFinancialReport;
+    use App\Support\ProfitLossMonthColumns;
     use App\Support\ReportEntityScopeLabel;
     use App\Support\ReportScopeQuery;
 
@@ -13,13 +14,19 @@
     $showZeros = request()->boolean('show_zeros');
     $comparing = ComparativeFinancialReport::isEnabled($report['compare'] ?? null);
     $comparison = $report['comparison'] ?? null;
-    $colCount = $comparing ? 4 : 2;
+    $monthly = ProfitLossMonthColumns::isMonthly($report['columns'] ?? null);
+    $monthColumns = $report['month_columns'] ?? [];
+    $colCount = $monthly ? count($monthColumns) + 2 : ($comparing ? 4 : 2);
     $compareMode = $report['compare'] ?? ComparativeFinancialReport::COMPARE_NONE;
-    $reportQuery = function (array $merge = []) use ($report, $showZeros, $compareMode) {
+    $columnsMode = $monthly ? ProfitLossMonthColumns::COLUMNS_MONTH : ProfitLossMonthColumns::COLUMNS_TOTAL;
+    $reportQuery = function (array $merge = []) use ($report, $showZeros, $compareMode, $columnsMode) {
         if ($showZeros) {
             $merge['show_zeros'] = 1;
         }
-        if ($compareMode !== ComparativeFinancialReport::COMPARE_NONE) {
+        if ($columnsMode === ProfitLossMonthColumns::COLUMNS_MONTH && ! array_key_exists('columns', $merge)) {
+            $merge['columns'] = $columnsMode;
+        }
+        if ($compareMode !== ComparativeFinancialReport::COMPARE_NONE && $columnsMode !== ProfitLossMonthColumns::COLUMNS_MONTH) {
             $merge['compare'] = $compareMode;
         }
 
@@ -84,9 +91,19 @@
             </div>
 
             <div class="flex flex-col gap-1">
+                <label for="columns" class="text-xs font-medium text-gray-600">Columns</label>
+                <select name="columns" id="columns"
+                        class="border border-gray-300 rounded-sm text-sm px-2 py-1.5 bg-white focus:ring-blue-500 focus:border-blue-500 min-w-[9rem]">
+                    <option value="{{ ProfitLossMonthColumns::COLUMNS_TOTAL }}" @selected(! $monthly)>Period total</option>
+                    <option value="{{ ProfitLossMonthColumns::COLUMNS_MONTH }}" @selected($monthly)>By month</option>
+                </select>
+            </div>
+
+            <div class="flex flex-col gap-1">
                 <label for="compare" class="text-xs font-medium text-gray-600">Compare</label>
                 <select name="compare" id="compare"
-                        class="border border-gray-300 rounded-sm text-sm px-2 py-1.5 bg-white focus:ring-blue-500 focus:border-blue-500 min-w-[9rem]">
+                        class="border border-gray-300 rounded-sm text-sm px-2 py-1.5 bg-white focus:ring-blue-500 focus:border-blue-500 min-w-[9rem]"
+                        @disabled($monthly)>
                     <option value="{{ ComparativeFinancialReport::COMPARE_NONE }}" @selected($compareMode === ComparativeFinancialReport::COMPARE_NONE)>None</option>
                     <option value="{{ ComparativeFinancialReport::COMPARE_PRIOR_YEAR }}" @selected($compareMode === ComparativeFinancialReport::COMPARE_PRIOR_YEAR)>Prior year</option>
                 </select>
@@ -176,6 +193,12 @@
         @if($comparing)
             <strong>Prior year</strong> compares the same date range shifted back one year.
         @endif
+        @if($monthly)
+            <strong>By month</strong> shows each calendar month in the date range, plus a total.
+        @endif
+        @if($report['month_columns_capped'] ?? false)
+            <span class="block mt-1.5 text-amber-800">Month columns are available for ranges of up to 12 months. This range is longer, so the period total is shown.</span>
+        @endif
         @php
             $journalEntriesUrl = ($entity && ! $isConsolidated)
                 ? route('business-entities.financial-reports.journal-entries.index', $entity)
@@ -184,6 +207,12 @@
         <a href="{{ $journalEntriesUrl }}" class="text-blue-600 hover:underline">Journal entries</a>
     </div>
     <div class="pb-6 overflow-x-auto">
+        @if($monthly)
+            @include('financial-reports.partials.profit-loss-monthly-table', [
+                'report' => $report,
+                'accountTransactionsUrl' => $accountTransactionsUrl,
+            ])
+        @else
         <table class="w-full text-sm" @style(['min-width' => $comparing ? '42rem' : '24rem'])>
             @if($comparing && $comparison)
                 <thead>
@@ -403,6 +432,7 @@
 
             </tbody>
         </table>
+        @endif
     </div>
 
     @include('financial-reports.partials.profit-loss-entity-breakdown', [

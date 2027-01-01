@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\LedgerLockedException;
 use App\Models\Asset;
 use App\Models\BusinessEntity;
 use App\Models\Invoice;
@@ -198,9 +199,14 @@ class RentInvoiceWorkflowRunner
             // Posted invoices are never rewritten.
         } elseif ($workflow->auto_post && $invoice->status === 'draft') {
             $invoice->load('lines');
-            $this->posting->post($invoice);
-            $invoice->refresh();
-            $posted++;
+            try {
+                $this->posting->post($invoice);
+                $invoice->refresh();
+                $posted++;
+            } catch (LedgerLockedException $e) {
+                $skipped++;
+                $error = $e->getMessage();
+            }
         }
 
         if ($invoice->email_on === null) {
@@ -217,7 +223,7 @@ class RentInvoiceWorkflowRunner
             $emailOn = RentInvoiceWorkflowDates::day($invoice->email_on);
             if ($today->gte($emailOn)) {
                 $skipped++;
-                $error = 'Invoice is still a draft.';
+                $error ??= 'Invoice is still a draft.';
             }
         }
 
