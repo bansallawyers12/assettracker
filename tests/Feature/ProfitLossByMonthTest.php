@@ -155,6 +155,41 @@ it('shows profit and loss amounts by month plus a total', function () {
         ->toContain('Total');
 });
 
+it('includes month-end journals in the matching month column', function () {
+    $this->seed(ChartOfAccountSeeder::class);
+    $entity = profitLossByMonthEntity();
+    $bank = profitLossByMonthBank($entity);
+
+    Transaction::create([
+        'business_entity_id' => $entity->id,
+        'bank_account_id' => $bank->id,
+        'date' => '2026-08-31',
+        'paid_at' => '2026-08-31',
+        'amount' => 75,
+        'description' => 'Month-end water',
+        'transaction_type' => 'water_service_expenses',
+        'payment_status' => 'paid',
+        'payment_channel' => Transaction::PAYMENT_CHANNEL_BANK_ACCOUNT,
+        'gst_status' => 'gst_free',
+    ]);
+
+    $monthColumns = ProfitLossMonthColumns::forPeriod('2026-07-01', '2026-08-31');
+    $report = app(FinancialReportService::class)->generateProfitLossByMonth(
+        $entity->id,
+        '2026-07-01',
+        '2026-08-31',
+        $monthColumns
+    );
+
+    $water = collect($report['expenses']['by_category'])->flatMap(fn ($group) => $group['accounts'])
+        ->first(fn ($row) => $row['account']->account_code === '5100');
+
+    expect($water)->not->toBeNull()
+        ->and($water['month_balances']['2026-08'])->toEqual(75.0)
+        ->and($water['balance'])->toEqual(75.0)
+        ->and($report['month_net_profits']['2026-08'])->toEqual(-75.0);
+});
+
 it('keeps the period total when the range is longer than 12 months', function () {
     $this->seed(ChartOfAccountSeeder::class);
     $user = User::factory()->create();

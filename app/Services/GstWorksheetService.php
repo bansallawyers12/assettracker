@@ -124,6 +124,7 @@ class GstWorksheetService
 
             return [
                 'sales_ex_gst' => $activity['sales_ex_gst'],
+                'g1' => round($activity['sales_ex_gst'] + $activity['collected'], 2),
                 'purchases_ex_gst' => $activity['purchases_ex_gst'],
                 'gst_collected' => $activity['collected'],
                 'gst_credits' => $activity['credits'],
@@ -138,6 +139,7 @@ class GstWorksheetService
 
         return [
             'sales_ex_gst' => $activity['sales_ex_gst'],
+            'g1' => $activity['sales_ex_gst'],
             'purchases_ex_gst' => $activity['purchases_ex_gst'],
             'gst_collected' => null,
             'gst_credits' => null,
@@ -161,6 +163,7 @@ class GstWorksheetService
             $key = $period['key'];
             $bucket = [
                 'sales_ex_gst' => 0.0,
+                'g1' => 0.0,
                 'purchases_ex_gst' => 0.0,
                 'gst_collected' => 0.0,
                 'gst_credits' => 0.0,
@@ -175,6 +178,7 @@ class GstWorksheetService
             foreach ($entityRows as $row) {
                 $figures = $row['periods'][$key];
                 $bucket['sales_ex_gst'] += (float) $figures['sales_ex_gst'];
+                $bucket['g1'] += (float) $figures['g1'];
                 $bucket['purchases_ex_gst'] += (float) $figures['purchases_ex_gst'];
 
                 if ($row['gst_registered']) {
@@ -192,7 +196,7 @@ class GstWorksheetService
                 }
             }
 
-            foreach (['sales_ex_gst', 'purchases_ex_gst'] as $metric) {
+            foreach (['sales_ex_gst', 'g1', 'purchases_ex_gst'] as $metric) {
                 $bucket[$metric] = round($bucket[$metric], 2);
             }
 
@@ -225,7 +229,7 @@ class GstWorksheetService
     private function rowDefinitions(Collection $displayed): array
     {
         $rows = [
-            ['key' => 'sales_ex_gst', 'label' => 'Sales (ex GST)'],
+            ['key' => 'g1', 'label' => 'G1 Total sales'],
             ['key' => 'purchases_ex_gst', 'label' => 'Expenses (ex GST)'],
             ['key' => 'gst_collected', 'label' => 'GST collected (1A)'],
             ['key' => 'gst_credits', 'label' => 'GST credits (1B)'],

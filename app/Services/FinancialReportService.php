@@ -1735,8 +1735,8 @@ class FinancialReportService
             ->whereIn('chart_of_account_id', $accountIds)
             ->whereHas('journalEntry', function ($query) use ($startDate, $endDate, $entityIds) {
                 $query->whereIn('business_entity_id', $entityIds)
-                    ->where('entry_date', '>=', $startDate)
-                    ->where('entry_date', '<=', $endDate);
+                    ->whereDate('entry_date', '>=', $startDate)
+                    ->whereDate('entry_date', '<=', $endDate);
                 $this->applyBalancedPostedJournalConstraints($query);
             })
             ->groupBy('chart_of_account_id')

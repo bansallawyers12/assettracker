@@ -7,6 +7,8 @@ use App\Models\BusinessEntity;
 use App\Models\ChartOfAccount;
 use App\Services\ComplianceYearService;
 use App\Services\FinancialReportService;
+use App\Services\GstClearingCheckService;
+use App\Services\GstPrelodgeChecklistService;
 use App\Services\GstWorksheetService;
 use App\Support\ComparativeFinancialReport;
 use App\Support\FinancialReportCsvExporter;
@@ -580,7 +582,13 @@ class FinancialReportController extends Controller
         ));
     }
 
-    public function gstHub(Request $request, GstWorksheetService $gstWorksheet, ComplianceYearService $yearService): View|RedirectResponse|StreamedResponse
+    public function gstHub(
+        Request $request,
+        GstWorksheetService $gstWorksheet,
+        GstPrelodgeChecklistService $gstChecklist,
+        GstClearingCheckService $gstClearingCheck,
+        ComplianceYearService $yearService,
+    ): View|RedirectResponse|StreamedResponse
     {
         $this->authorize('viewAny', BusinessEntity::class);
         $ids = $this->resolveReportEntityIds($request);
@@ -610,11 +618,61 @@ class FinancialReportController extends Controller
         );
         $report = $this->mergeReportFormScope($report, $request, $ids);
         $report['available_years'] = $yearService->listAvailableYears();
+        $report = $this->attachGstLodgeChecks($report, $gstChecklist, $gstClearingCheck);
 
         if ($request->query('format') === 'csv') {
             return $this->csvExporter->gst($report);
         }
 
         return view('financial-reports.gst', compact('report'));
+    }
+
+    /**
+     * @param  array<string, mixed>  $report
+     * @return array<string, mixed>
+     */
+    private function attachGstLodgeChecks(
+        array $report,
+        GstPrelodgeChecklistService $gstChecklist,
+        GstClearingCheckService $gstClearingCheck,
+    ): array {
+        $layout = (string) ($report['layout'] ?? GstWorksheetService::LAYOUT_QUARTERLY);
+        $lodgePeriods = array_values(array_filter(
+            $report['periods'] ?? [],
+            function (array $period) use ($layout): bool {
+                if ($layout === GstWorksheetService::LAYOUT_ANNUAL) {
+                    return ($period['key'] ?? '') === 'fy';
+                }
+
+                return ($period['key'] ?? '') !== 'fy';
+            }
+        ));
+
+        foreach ($report['entities'] as $index => $entityRow) {
+            $entity = $entityRow['entity'];
+            $checklist = [];
+            $clearing = [];
+
+            foreach ($lodgePeriods as $period) {
+                $checklist[$period['key']] = $gstChecklist->forEntityPeriod(
+                    $entity,
+                    $period['start'],
+                    $period['end'],
+                );
+                $clearing[$period['key']] = $gstClearingCheck->forEntityPeriod(
+                    $entity,
+                    $period['start'],
+                    $period['end'],
+                    $entityRow['periods'][$period['key']] ?? [],
+                );
+            }
+
+            $report['entities'][$index]['checklist'] = $checklist;
+            $report['entities'][$index]['clearing_check'] = $clearing;
+        }
+
+        $report['lodge_periods'] = $lodgePeriods;
+
+        return $report;
     }
 }

@@ -23,9 +23,7 @@
                 @php
                     $isTotal = $row['key'] === 'total_bas' || $row['key'] === 'net_gst';
                     $isWarning = (bool) ($row['warning'] ?? false);
-                    // Labels and gross amounts are for this table only. Stored figures stay ex GST.
                     $label = match ($row['key']) {
-                        'sales_ex_gst' => 'Sales',
                         'purchases_ex_gst' => 'Expenses',
                         default => $row['label'],
                     };
@@ -43,9 +41,6 @@
                         @php
                             $periodFigures = $figuresByPeriod[$period['key']] ?? [];
                             $value = $periodFigures[$row['key']] ?? null;
-                            if ($row['key'] === 'sales_ex_gst' && is_numeric($value) && is_numeric($periodFigures['gst_collected'] ?? null)) {
-                                $value = round((float) $value + (float) $periodFigures['gst_collected'], 2);
-                            }
                             if ($row['key'] === 'purchases_ex_gst' && is_numeric($value) && is_numeric($periodFigures['purchase_gst_credits'] ?? null)) {
                                 $value = round((float) $value + (float) $periodFigures['purchase_gst_credits'], 2);
                             }

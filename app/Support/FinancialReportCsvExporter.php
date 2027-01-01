@@ -516,7 +516,7 @@ class FinancialReportCsvExporter
             ]);
             $this->writeRow($out, [
                 'Note',
-                'GST collected, GST credits, net GST, and Total BAS exclude entities that are not GST registered. GST recorded on transactions is a data warning, not a BAS figure. An em dash means the figure is not a BAS amount.',
+                'G1 Total sales is GST-inclusive sales for the BAS. GST collected, GST credits, net GST, and Total BAS exclude entities that are not GST registered. GST recorded on transactions is a data warning, not a BAS figure. An em dash means the figure is not a BAS amount.',
             ]);
 
             $this->writeBlank($out);
@@ -544,8 +544,95 @@ class FinancialReportCsvExporter
                 );
             }
 
+            $this->writeGstLodgeChecks($out, $report, $layout, $fyLabel);
             $this->writeGstSupportingTransactions($out, $report, $layout, $fyLabel);
         });
+    }
+
+    /**
+     * @param  resource  $out
+     * @param  array<string, mixed>  $report
+     */
+    private function writeGstLodgeChecks($out, array $report, string $layout, string $fyLabel): void
+    {
+        $lodgePeriods = $report['lodge_periods'] ?? [];
+        if ($lodgePeriods === []) {
+            return;
+        }
+
+        $this->writeBlank($out);
+        $this->writeSection($out, 'Pre-lodge checklist');
+        $this->writeRow($out, ['Note', 'Counts of unmatched statement lines, draft invoices, draft bills, and unpaid bills that can still change the BAS.']);
+        $this->writeRow($out, ['Entity', 'Period', 'Unmatched statement lines', 'Draft invoices', 'Draft bills', 'Unpaid bills', 'Ready']);
+
+        foreach ($report['entities'] ?? [] as $entityRow) {
+            $name = $entityRow['entity']->trading_name ?: $entityRow['entity']->legal_name;
+            foreach ($lodgePeriods as $period) {
+                $checklist = $entityRow['checklist'][$period['key']] ?? null;
+                if (! is_array($checklist)) {
+                    continue;
+                }
+
+                $this->writeRow($out, [
+                    $name,
+                    $this->gstPeriodHeading($period, $layout, $fyLabel),
+                    (string) ($checklist['unmatched_statement_lines']['count'] ?? 0),
+                    (string) ($checklist['draft_invoices']['count'] ?? 0),
+                    (string) ($checklist['draft_bills']['count'] ?? 0),
+                    (string) ($checklist['unpaid_bills']['count'] ?? 0),
+                    ! empty($checklist['ready']) ? 'Yes' : 'No',
+                ]);
+            }
+        }
+
+        $this->writeBlank($out);
+        $this->writeSection($out, 'GST account check');
+        $this->writeRow($out, ['Note', 'Worksheet 1A minus 1B compared with GST clearing account 2100. A leftover difference after BAS payments, invoice timing, and 1140 usually means a journal or payment hit 2100 by mistake.']);
+        $this->writeRow($out, [
+            'Entity',
+            'Period',
+            'Worksheet 1A-1B',
+            'GST clearing 2100',
+            'Difference',
+            'Invoice GST',
+            'Cash GST',
+            'BAS payments',
+            'Manual journals',
+            'Other',
+            'GST receivable 1140',
+            'After timing items',
+            'Agrees',
+        ]);
+
+        foreach ($report['entities'] ?? [] as $entityRow) {
+            if (! ($entityRow['gst_registered'] ?? false)) {
+                continue;
+            }
+
+            $name = $entityRow['entity']->trading_name ?: $entityRow['entity']->legal_name;
+            foreach ($lodgePeriods as $period) {
+                $check = $entityRow['clearing_check'][$period['key']] ?? null;
+                if (! is_array($check)) {
+                    continue;
+                }
+
+                $this->writeRow($out, [
+                    $name,
+                    $this->gstPeriodHeading($period, $layout, $fyLabel),
+                    $this->formatMoney((float) $check['worksheet_net']),
+                    $this->formatMoney((float) $check['clearing_movement']),
+                    $this->formatMoney((float) $check['difference']),
+                    $this->formatMoney((float) $check['invoice_gst']),
+                    $this->formatMoney((float) $check['cash_gst']),
+                    $this->formatMoney((float) $check['bas_payments']),
+                    $this->formatMoney((float) $check['manual_journals']),
+                    $this->formatMoney((float) $check['other']),
+                    $this->formatMoney((float) $check['receivable_movement']),
+                    $this->formatMoney((float) $check['unexplained_difference']),
+                    ! empty($check['matches']) ? 'Yes' : 'No',
+                ]);
+            }
+        }
     }
 
     /**
@@ -789,7 +876,6 @@ class FinancialReportCsvExporter
     ): void {
         foreach ($rows as $row) {
             $label = match ($row['key']) {
-                'sales_ex_gst' => 'Sales',
                 'purchases_ex_gst' => 'Expenses',
                 default => $row['label'],
             };
@@ -797,9 +883,6 @@ class FinancialReportCsvExporter
             foreach ($visible as $period) {
                 $periodFigures = $figuresByPeriod[$period['key']] ?? [];
                 $value = $periodFigures[$row['key']] ?? null;
-                if ($row['key'] === 'sales_ex_gst' && is_numeric($value) && is_numeric($periodFigures['gst_collected'] ?? null)) {
-                    $value = round((float) $value + (float) $periodFigures['gst_collected'], 2);
-                }
                 if ($row['key'] === 'purchases_ex_gst' && is_numeric($value) && is_numeric($periodFigures['purchase_gst_credits'] ?? null)) {
                     $value = round((float) $value + (float) $periodFigures['purchase_gst_credits'], 2);
                 }

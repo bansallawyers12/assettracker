@@ -86,12 +86,13 @@ it('adds quarterly gst columns that sum to the financial year', function () {
     expect($periods['q1']['gst_collected'])->toBe(130.0)
         ->and($periods['q1']['gst_credits'])->toBe(20.0)
         ->and($periods['q1']['sales_ex_gst'])->toBe(1300.0)
+        ->and($periods['q1']['g1'])->toBe(1430.0)
         ->and($periods['q1']['purchases_ex_gst'])->toBe(200.0)
         ->and($periods['q2']['gst_collected'])->toBe(90.0)
         ->and($periods['q4']['gst_collected'])->toBe(10.0)
         ->and($periods['q3']['gst_collected'])->toBe(0.0);
 
-    foreach (['sales_ex_gst', 'purchases_ex_gst', 'gst_collected', 'gst_credits', 'net_gst', 'total_bas'] as $row) {
+    foreach (['sales_ex_gst', 'g1', 'purchases_ex_gst', 'gst_collected', 'gst_credits', 'net_gst', 'total_bas'] as $row) {
         $quarterSum = round(
             $periods['q1'][$row] + $periods['q2'][$row] + $periods['q3'][$row] + $periods['q4'][$row],
             2
@@ -151,6 +152,7 @@ it('omits an unregistered entity until included, then keeps its gst out of the b
 
     expect($unregisteredRow['gst_registered'])->toBeFalse()
         ->and($unregisteredRow['periods']['q1']['sales_ex_gst'])->toBe(100.0)
+        ->and($unregisteredRow['periods']['q1']['g1'])->toBe(100.0)
         ->and($unregisteredRow['periods']['q1']['gst_collected'])->toBeNull()
         ->and($unregisteredRow['periods']['q1']['gst_credits'])->toBeNull()
         ->and($unregisteredRow['periods']['q1']['net_gst'])->toBeNull()
@@ -158,7 +160,8 @@ it('omits an unregistered entity until included, then keeps its gst out of the b
         ->and($unregisteredRow['periods']['q1']['gst_recorded_warning'])->toBe(10.0)
         ->and($shown['portfolio']['periods']['q1']['gst_collected'])->toBe(100.0)
         ->and($shown['portfolio']['periods']['q1']['gst_recorded_warning'])->toBe(10.0)
-        ->and($shown['portfolio']['periods']['q1']['sales_ex_gst'])->toBe(1100.0);
+        ->and($shown['portfolio']['periods']['q1']['sales_ex_gst'])->toBe(1100.0)
+        ->and($shown['portfolio']['periods']['q1']['g1'])->toBe(1200.0);
 });
 
 it('opens mixed lodgement cycles on quarterly columns and honours layout=annual', function () {
@@ -266,8 +269,11 @@ it('shows the gst worksheet with quarter links, em dashes, and the reports index
     $default->assertDontSee('Sales (ex GST)');
     $default->assertDontSee('Purchases (ex GST)');
     $default->assertDontSee('Expenses (ex GST)');
-    $default->assertSee('>Sales</td>', false);
+    $default->assertSee('>G1 Total sales</td>', false);
     $default->assertSee('>Expenses</td>', false);
+    $default->assertSee('data-gst-cell="g1" data-period="q1" data-entity="'.$quarterly->id.'"', false);
+    $default->assertSee('Pre-lodge checklist');
+    $default->assertSee('GST account check');
     $default->assertSee('gst_component=expenses', false);
     $default->assertSee('1,100.00');
     $default->assertSee('220.00');
@@ -315,8 +321,10 @@ it('shows the gst worksheet with quarter links, em dashes, and the reports index
     expect($csvBody)->toContain('GST worksheet')
         ->and($csvBody)->toContain('SECTION,Worksheet')
         ->and($csvBody)->toContain('Q1 Jul–Sep')
-        ->and($csvBody)->toContain('Sales')
+        ->and($csvBody)->toContain('G1 Total sales')
         ->and($csvBody)->toContain('Expenses')
+        ->and($csvBody)->toContain('Pre-lodge checklist')
+        ->and($csvBody)->toContain('GST account check')
         ->and($csvBody)->not->toContain('Sales (ex GST)')
         ->and($csvBody)->not->toContain('Purchases (ex GST)')
         ->and($csvBody)->not->toContain('Expenses (ex GST)')

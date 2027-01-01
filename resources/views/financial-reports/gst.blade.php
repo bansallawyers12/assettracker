@@ -52,7 +52,7 @@
             $params['gst_component'] = 'expenses';
         }
         $direction = match ($rowKey) {
-            'sales_ex_gst', 'gst_collected' => 'income',
+            'g1', 'gst_collected' => 'income',
             default => null,
         };
         if ($direction !== null) {
@@ -193,13 +193,27 @@
                         'periodHeading' => $periodHeading,
                         'transactionUrl' => $transactionUrl,
                     ])
+                    @include('financial-reports.partials.gst-prelodge-checklist', [
+                        'entityId' => (int) $sheetEntity->id,
+                        'lodgePeriods' => $report['lodge_periods'] ?? [],
+                        'checklistByPeriod' => $entityRow['checklist'] ?? [],
+                        'periodHeading' => $periodHeading,
+                    ])
+                    @if($entityRow['gst_registered'])
+                        @include('financial-reports.partials.gst-clearing-check', [
+                            'entityId' => (int) $sheetEntity->id,
+                            'lodgePeriods' => $report['lodge_periods'] ?? [],
+                            'clearingByPeriod' => $entityRow['clearing_check'] ?? [],
+                            'periodHeading' => $periodHeading,
+                        ])
+                    @endif
                 </section>
             @endforeach
 
             @if($report['portfolio'])
                 <section class="px-6" data-gst-portfolio>
                     <h2 class="text-sm font-semibold text-gray-900">Portfolio total</h2>
-                    <p class="text-xs text-gray-500">GST collected, credits, net GST, and Total BAS include GST-registered entities only. Sales and purchases include every entity on this sheet.</p>
+                    <p class="text-xs text-gray-500">GST collected, credits, net GST, and Total BAS include GST-registered entities only. G1 Total sales and expenses include every entity on this sheet.</p>
                     @include('financial-reports.partials.gst-worksheet-table', [
                         'visiblePeriods' => $visiblePeriods,
                         'rows' => $report['rows'],
