@@ -25,6 +25,7 @@ it('puts invoices on the top bar and groups tax reports and accounting', functio
         ->and($desktopNav)->toContain("route('financial-reports.journal-entries.index')")
         ->and($desktopNav)->toContain("route('financial-reports.profit-loss')")
         ->and($desktopNav)->toContain("route('financial-reports.balance-sheet')")
+        ->and($desktopNav)->toContain("route('financial-reports.trial-balance')")
         ->and($desktopNav)->toContain("route('financial-reports.index')")
         ->and($desktopNav)->toContain("{{ __('Bills & tasks') }}")
         ->and($desktopNav)->toContain("{{ __('Bank overview') }}")

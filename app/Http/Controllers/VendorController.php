@@ -51,7 +51,7 @@ class VendorController extends Controller
         $entityIds = $this->amountOwed->entityIds();
         $unpaidBills = $this->amountOwed->unpaidBillsForVendor($vendor, $entityIds);
         $paidBills = $this->amountOwed->paidBillsForVendor($vendor, $entityIds);
-        $amountOwed = round((float) $unpaidBills->sum('amount'), 2);
+        $amountOwed = round((float) $unpaidBills->sum('vendor_bill_amount'), 2);
         $workingEntityName = $this->workingEntity->selectedEntity()?->legal_name;
 
         return view('vendors.show', compact(

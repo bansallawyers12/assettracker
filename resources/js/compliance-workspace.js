@@ -1045,6 +1045,26 @@ import { setRowUploading } from './workspace-upload-ui.js';
             const j = await r.json();
             if (j.status && j.file) {
                 patchRow(j.file);
+                if (j.suggested_lock_date && root.dataset.ledgerLockUrl) {
+                    const applyLock = await showWorkspaceConfirm({
+                        title: 'Lock the ledger?',
+                        message: `This lodgement covers dates up to ${formatAuDate(j.suggested_lock_date)}. Lock the ledger up to and including that date? Drafts can still be saved.`,
+                        confirmText: 'Set lock date',
+                    });
+                    if (applyLock) {
+                        const lockResponse = await api(root.dataset.ledgerLockUrl, {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                ledger_lock_date: j.suggested_lock_date,
+                                reason: 'Lodgement recorded',
+                            }),
+                        });
+                        const lockJson = await lockResponse.json();
+                        if (!lockResponse.ok || !lockJson?.status) {
+                            showError(lockJson?.message || 'Could not set the lock date.');
+                        }
+                    }
+                }
             } else {
                 alertValidationErrors(j) || showError(j.message || 'Failed to update status.');
             }

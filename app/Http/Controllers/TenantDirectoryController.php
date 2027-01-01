@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BusinessEntity;
+use App\Models\Lease;
 use App\Models\Tenant;
 use App\Services\ContactAmountOwedService;
 use App\Support\TableSort;
@@ -35,14 +36,22 @@ class TenantDirectoryController extends Controller
             })
             ->when($searchQuery !== '', function (Builder $query) use ($searchQuery): void {
                 $like = '%'.$searchQuery.'%';
-                $query->where(function (Builder $inner) use ($like): void {
+                $amount = str_replace(['$', ',', ' '], '', $searchQuery);
+                $query->where(function (Builder $inner) use ($like, $amount): void {
                     $inner->where('name', 'like', $like)
                         ->orWhere('email', 'like', $like)
                         ->orWhere('phone', 'like', $like)
                         ->orWhereHas('asset', fn (Builder $asset) => $asset->where('name', 'like', $like))
-                        ->orWhereHas('leases', function (Builder $lease) use ($like): void {
-                            $lease->where('payment_frequency', 'like', $like)
-                                ->orWhere('rental_amount', 'like', $like);
+                        ->orWhereHas('leases', function (Builder $lease) use ($like, $amount): void {
+                            $lease->where(function (Builder $match) use ($like, $amount): void {
+                                $match->where('payment_frequency', 'like', $like)
+                                    ->orWhere('terms', 'like', $like);
+
+                                if (is_numeric($amount)) {
+                                    $match->orWhere('rental_amount', (float) $amount)
+                                        ->orWhere('rental_amount', 'like', $amount.'%');
+                                }
+                            });
                         });
                 });
             })
@@ -57,7 +66,7 @@ class TenantDirectoryController extends Controller
             $tenant->setAttribute('amount_owed', $owedByTenant[$tenant->id] ?? 0.0);
             $tenant->setAttribute(
                 'directory_lease',
-                $tenant->leases->sortByDesc(fn ($lease) => optional($lease->start_date)?->timestamp ?? 0)->first(),
+                $this->directoryLease($tenant),
             );
         });
 
@@ -92,5 +101,16 @@ class TenantDirectoryController extends Controller
             'searchQuery',
             'workingEntityName',
         ));
+    }
+
+    /**
+     * The latest lease that has started, or the next upcoming one when none has.
+     */
+    private function directoryLease(Tenant $tenant): ?Lease
+    {
+        $leases = $tenant->leases->sortBy('start_date');
+
+        return $leases->last(fn (Lease $lease): bool => $lease->start_date === null || $lease->start_date->lte(now()))
+            ?? $leases->first();
     }
 }

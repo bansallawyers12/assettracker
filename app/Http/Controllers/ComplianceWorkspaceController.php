@@ -13,6 +13,7 @@ use App\Models\ComplianceDocumentFile;
 use App\Models\ComplianceYearRecord;
 use App\Rules\UniqueComplianceLabelInCategory;
 use App\Services\ComplianceYearService;
+use App\Services\LedgerLockService;
 use App\Support\DocumentStorage;
 use App\Support\FinancialYear;
 use Carbon\Carbon;
@@ -347,10 +348,21 @@ class ComplianceWorkspaceController extends Controller
         }
 
         $complianceFile->update($data);
+        $complianceFile->refresh()->load(['type', 'yearRecord']);
+
+        $suggestedLockDate = null;
+        if (in_array($complianceFile->status, ['lodged', 'paid'], true)) {
+            $suggestedLockDate = app(LedgerLockService::class)->suggestedLockDateForComplianceFile($complianceFile);
+            $currentLock = app(LedgerLockService::class)->lockDate($businessEntity);
+            if ($suggestedLockDate !== null && $currentLock !== null && $currentLock >= $suggestedLockDate) {
+                $suggestedLockDate = null;
+            }
+        }
 
         return response()->json([
             'status' => true,
-            'file' => new ComplianceDocumentFileResource($complianceFile->fresh(['type', 'yearRecord'])),
+            'file' => new ComplianceDocumentFileResource($complianceFile),
+            'suggested_lock_date' => $suggestedLockDate,
         ]);
     }
 

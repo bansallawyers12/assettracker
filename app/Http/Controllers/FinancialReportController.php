@@ -188,6 +188,45 @@ class FinancialReportController extends Controller
         return $this->balanceSheetHub($request);
     }
 
+    public function trialBalanceHub(Request $request): View|RedirectResponse|StreamedResponse
+    {
+        $this->authorize('viewAny', BusinessEntity::class);
+        $ids = $this->resolveReportEntityIds($request);
+        if ($ids === null) {
+            return $this->redirectInvalidReportScope();
+        }
+        if ($ids === []) {
+            return redirect()->route('financial-reports.index')->with('error', 'No reporting entities are available.');
+        }
+
+        $asOfDate = Carbon::parse($request->get('as_of_date', now()))->toDateString();
+        $hideZeroBalances = ! $request->boolean('show_zeros');
+        $report = $this->financialReportService->generateTrialBalance($ids, $asOfDate, $hideZeroBalances);
+        $report = $this->mergeReportFormScope($report, $request, $ids);
+
+        if ($request->query('format') === 'csv') {
+            return $this->csvExporter->trialBalance($report);
+        }
+
+        return view('financial-reports.trial-balance', compact('report'));
+    }
+
+    public function trialBalance(BusinessEntity $businessEntity, Request $request)
+    {
+        $this->authorize('view', $businessEntity);
+
+        if ($r = $this->redirectIfExcludedFromFinancialReports($businessEntity)) {
+            return $r;
+        }
+
+        $request->merge([
+            'scope' => 'selected',
+            'entity_ids' => [(int) $businessEntity->id],
+        ]);
+
+        return $this->trialBalanceHub($request);
+    }
+
     public function cashFlowHub(Request $request)
     {
         $this->authorize('viewAny', BusinessEntity::class);

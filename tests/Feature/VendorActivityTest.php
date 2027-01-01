@@ -2,8 +2,10 @@
 
 use App\Models\BusinessEntity;
 use App\Models\Transaction;
+use App\Models\TransactionLine;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Services\AgedPayablesReportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -111,5 +113,91 @@ it('filters aged payables to one vendor', function () {
         ->assertSee('City West Water')
         ->assertSee('KEEP-1')
         ->assertDontSee('Other Supplier')
-        ->assertDontSee('SKIP-1');
+        ->assertDontSee('SKIP-1')
+        ->assertSee('Show all vendors');
+
+    $csv = $this->actingAs($user)
+        ->get(route('financial-reports.aged-payables', ['vendor_id' => $vendor->id, 'format' => 'csv']))
+        ->assertOk()
+        ->streamedContent();
+
+    expect($csv)->toContain('"Vendor filter","City West Water"')
+        ->not->toContain('Other Supplier');
+
+    $this->actingAs($user)
+        ->get(route('financial-reports.aged-payables'))
+        ->assertOk()
+        ->assertSee('Other Supplier')
+        ->assertDontSee('Show all vendors');
+});
+
+it('counts a split bill under each line vendor', function () {
+    [$user, $entity, $vendor] = vendorActivityFixture();
+    $other = Vendor::factory()->create(['name' => 'Council Rates']);
+
+    $split = Transaction::create([
+        'business_entity_id' => $entity->id,
+        'date' => '2026-12-01',
+        'amount' => 150,
+        'description' => 'Split remittance',
+        'transaction_type' => Transaction::TYPE_SPLIT,
+        'payment_status' => 'unpaid',
+        'due_date' => '2026-12-15',
+        'invoice_number' => 'SPLIT-1',
+    ]);
+    TransactionLine::create([
+        'transaction_id' => $split->id,
+        'sort_order' => 1,
+        'transaction_type' => 'other_expenses',
+        'amount' => 90,
+        'vendor_id' => $vendor->id,
+        'vendor_name' => $vendor->name,
+        'description' => 'Water',
+    ]);
+    TransactionLine::create([
+        'transaction_id' => $split->id,
+        'sort_order' => 2,
+        'transaction_type' => 'other_expenses',
+        'amount' => 60,
+        'vendor_id' => $other->id,
+        'vendor_name' => $other->name,
+        'description' => 'Rates',
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('vendors.show', $vendor))
+        ->assertOk()
+        ->assertSee('$90.00')
+        ->assertSee('SPLIT-1')
+        ->assertDontSee('$150.00')
+        ->assertDontSee('$60.00');
+
+    $this->actingAs($user)
+        ->get(route('vendors.index'))
+        ->assertOk()
+        ->assertSee('$90.00')
+        ->assertSee('$60.00');
+
+    $this->actingAs($user)
+        ->get(route('financial-reports.aged-payables'))
+        ->assertOk()
+        ->assertSee('City West Water')
+        ->assertSee('Council Rates')
+        ->assertSee('$90.00')
+        ->assertSee('$60.00')
+        ->assertDontSee('No vendor');
+
+    $this->actingAs($user)
+        ->get(route('financial-reports.aged-payables', ['vendor_id' => $vendor->id]))
+        ->assertOk()
+        ->assertSee('SPLIT-1')
+        ->assertSee('$90.00')
+        ->assertDontSee('Council Rates')
+        ->assertDontSee('$60.00');
+
+    $report = app(AgedPayablesReportService::class)->report([$entity->id]);
+
+    expect($report['totals']['total'])->toBe(150.0)
+        ->and($report['totals']['bill_count'])->toBe(1)
+        ->and(collect($report['rows'])->pluck('bill_count')->all())->toBe([1, 1]);
 });

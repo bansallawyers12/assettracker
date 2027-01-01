@@ -39,6 +39,7 @@ use App\Http\Controllers\EntityShowWorkspaceController;
 use App\Http\Controllers\FinancialReportController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\LedgerLockController;
 use App\Http\Controllers\ManualJournalEntryController;
 use App\Http\Controllers\PersonShowWorkspaceController;
 use App\Http\Controllers\PersonsIndexWorkspaceController;
@@ -423,6 +424,8 @@ Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
     Route::get('business-entities/{businessEntity}/financial-reports/account-transactions', [FinancialReportController::class, 'accountTransactions'])->name('business-entities.financial-reports.account-transactions');
     Route::get('business-entities/{businessEntity}/financial-reports/profit-loss', [FinancialReportController::class, 'profitLoss'])->name('business-entities.financial-reports.profit-loss');
     Route::get('business-entities/{businessEntity}/financial-reports/balance-sheet', [FinancialReportController::class, 'balanceSheet'])->name('business-entities.financial-reports.balance-sheet');
+    Route::get('business-entities/{businessEntity}/financial-reports/trial-balance', [FinancialReportController::class, 'trialBalance'])->name('business-entities.financial-reports.trial-balance');
+    Route::post('business-entities/{businessEntity}/ledger-lock', [LedgerLockController::class, 'update'])->name('business-entities.ledger-lock.update');
     Route::get('business-entities/{businessEntity}/financial-reports/cash-flow', [FinancialReportController::class, 'cashFlow'])->name('business-entities.financial-reports.cash-flow');
     Route::get('business-entities/{businessEntity}/financial-reports/tracking-categories', [FinancialReportController::class, 'trackingCategories'])->name('business-entities.financial-reports.tracking-categories');
     Route::get('business-entities/{businessEntity}/financial-reports/chart-of-accounts', [FinancialReportController::class, 'chartOfAccounts'])->name('business-entities.financial-reports.chart-of-accounts');
@@ -515,6 +518,7 @@ Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
     Route::get('/financial-reports/profit-loss', [FinancialReportController::class, 'profitLossHub'])->name('financial-reports.profit-loss');
     Route::get('/financial-reports/gst', [FinancialReportController::class, 'gstHub'])->name('financial-reports.gst');
     Route::get('/financial-reports/balance-sheet', [FinancialReportController::class, 'balanceSheetHub'])->name('financial-reports.balance-sheet');
+    Route::get('/financial-reports/trial-balance', [FinancialReportController::class, 'trialBalanceHub'])->name('financial-reports.trial-balance');
     Route::get('/financial-reports/cash-flow', [FinancialReportController::class, 'cashFlowHub'])->name('financial-reports.cash-flow');
     Route::get('/financial-reports/account-transactions', [FinancialReportController::class, 'accountTransactionsHub'])->name('financial-reports.account-transactions');
     Route::get('/financial-reports/tracking-categories', [FinancialReportController::class, 'trackingCategoriesHub'])->name('financial-reports.tracking-categories');

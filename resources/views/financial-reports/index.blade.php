@@ -32,6 +32,15 @@
                     'hoverBorder' => 'hover:border-indigo-300 dark:hover:border-indigo-600',
                 ],
                 [
+                    'route' => 'financial-reports.trial-balance',
+                    'title' => 'Trial balance',
+                    'description' => 'Every account’s debit and credit at a date',
+                    'icon' => 'lucide-scale',
+                    'iconBg' => 'bg-slate-100 dark:bg-slate-900/50',
+                    'iconColor' => 'text-slate-600 dark:text-slate-400',
+                    'hoverBorder' => 'hover:border-slate-300 dark:hover:border-slate-600',
+                ],
+                [
                     'route' => 'financial-reports.profit-loss',
                     'title' => 'Profit & loss',
                     'description' => 'Income and expenses for a period',
@@ -268,6 +277,7 @@
                                             @case('lucide-align-justify') <x-lucide-align-justify class="h-5 w-5 {{ $report['iconColor'] }}" /> @break
                                             @case('lucide-clipboard') <x-lucide-clipboard class="h-5 w-5 {{ $report['iconColor'] }}" /> @break
                                             @case('lucide-calculator') <x-lucide-calculator class="h-5 w-5 {{ $report['iconColor'] }}" /> @break
+                                            @case('lucide-scale') <x-lucide-scale class="h-5 w-5 {{ $report['iconColor'] }}" /> @break
                                             @case('lucide-bar-chart-3') <x-lucide-bar-chart-3 class="h-5 w-5 {{ $report['iconColor'] }}" /> @break
                                             @case('lucide-receipt') <x-lucide-receipt class="h-5 w-5 {{ $report['iconColor'] }}" /> @break
                                             @case('lucide-trending-up') <x-lucide-trending-up class="h-5 w-5 {{ $report['iconColor'] }}" /> @break

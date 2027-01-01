@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\DB;
  */
 class PurchaseGstJournalMover
 {
+    public function __construct(private LedgerLockService $ledgerLock) {}
+
     /**
      * @return array{moved_lines: int, transactions_marked: int}
      */
@@ -32,12 +34,12 @@ class PurchaseGstJournalMover
             return ['moved_lines' => 0, 'transactions_marked' => 0];
         }
 
-        $lineIds = $this->transactionGstLineIds($receivableIds);
+        $lineIds = $this->unlockedLineIds($this->transactionGstLineIds($receivableIds));
         if ($lineIds->isEmpty()) {
             return ['moved_lines' => 0, 'transactions_marked' => 0];
         }
 
-        $transactionIds = $this->transactionIdsForLines($receivableIds);
+        $transactionIds = $this->transactionIdsForLines($receivableIds, $lineIds);
 
         $movedLines = 0;
         $transactionsMarked = 0;
@@ -85,9 +87,11 @@ class PurchaseGstJournalMover
             return ['lines' => 0, 'transactions' => 0];
         }
 
+        $lineIds = $this->unlockedLineIds($this->transactionGstLineIds($receivableIds));
+
         return [
-            'lines' => $this->transactionGstLineIds($receivableIds)->count(),
-            'transactions' => $this->transactionIdsForLines($receivableIds)->count(),
+            'lines' => $lineIds->count(),
+            'transactions' => $this->transactionIdsForLines($receivableIds, $lineIds)->count(),
         ];
     }
 
@@ -137,19 +141,50 @@ class PurchaseGstJournalMover
 
     /**
      * @param  Collection<int, int>  $receivableIds
+     * @param  Collection<int, int>  $lineIds
      * @return Collection<int, int>
      */
-    private function transactionIdsForLines(Collection $receivableIds): Collection
+    private function transactionIdsForLines(Collection $receivableIds, Collection $lineIds): Collection
     {
+        if ($lineIds->isEmpty()) {
+            return collect();
+        }
+
         return JournalEntry::query()
             ->where('source_type', Transaction::class)
             ->whereNotNull('source_id')
-            ->whereHas('journalLines', function ($query) use ($receivableIds): void {
-                $query->whereIn('chart_of_account_id', $receivableIds->all());
+            ->whereHas('journalLines', function ($query) use ($receivableIds, $lineIds): void {
+                $query->whereIn('id', $lineIds->all())
+                    ->whereIn('chart_of_account_id', $receivableIds->all());
             })
             ->pluck('source_id')
             ->map(fn (mixed $id): int => (int) $id)
             ->unique()
+            ->values();
+    }
+
+    /**
+     * @param  Collection<int, int>  $lineIds
+     * @return Collection<int, int>
+     */
+    private function unlockedLineIds(Collection $lineIds): Collection
+    {
+        if ($lineIds->isEmpty()) {
+            return $lineIds;
+        }
+
+        return JournalLine::query()
+            ->whereIn('id', $lineIds->all())
+            ->with('journalEntry:id,business_entity_id,entry_date')
+            ->get(['id', 'journal_entry_id'])
+            ->reject(function (JournalLine $line): bool {
+                $entry = $line->journalEntry;
+
+                return $entry !== null
+                    && $this->ledgerLock->isLocked((int) $entry->business_entity_id, $entry->entry_date);
+            })
+            ->pluck('id')
+            ->map(fn (mixed $id): int => (int) $id)
             ->values();
     }
 }

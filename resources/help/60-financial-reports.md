@@ -2,7 +2,7 @@
 title: Financial reports
 category: Reports
 summary: Run reports and understand why a figure looks the way it does.
-keywords: profit, loss, p&l, balance sheet, cash flow, aged receivables, aged payables, consolidated, export, csv, pdf
+keywords: profit, loss, p&l, balance sheet, trial balance, cash flow, aged receivables, aged payables, consolidated, export, csv, pdf
 routes: financial-reports.*, business-entities.financial-reports.*, business-entities.tracking-categories.*
 tabs: business-entities.show#tab_financial_reports
 link: financial-reports.index
@@ -38,7 +38,7 @@ Reports add up posted ledger entries from paid transactions, posted invoices, ma
 
 ## Aged payables
 
-**Aged payables** shows who you still owe. Each row is a vendor. Amounts are unpaid approved bills, split into Current, 1–30, 31–60, 61–90, and Older by due date. Drafts are left out. Open a vendor to see the bills behind the total.
+**Aged payables** shows who you still owe. Each row is a vendor. Amounts are unpaid approved bills, split into Current, 1–30, 31–60, 61–90, and Older by due date. Drafts are left out. A bill split across several lines is counted under each line's vendor, using that vendor's share. Open a vendor to see the bills behind the total.
 
 ## See what makes up a figure
 
@@ -47,6 +47,12 @@ Select an amount or account line to open the transactions behind it. **Account t
 ## Reporting on several entities
 
 A combined report simply adds the entities together. Loans between your entities are not removed, so totals can look larger than expected. Use **Entity summary** to compare entities side by side.
+
+## Trial balance
+
+**Trial balance** lists every account’s debit and credit at a date. Use it to check the ledger before BAS or year end. Profit & Loss and the Balance sheet do not replace it.
+
+Income and expenses are for the current financial year. Earlier years appear as **Prior years' earnings**. Select an account to open the transactions behind it.
 
 ## Balance sheet notes
 

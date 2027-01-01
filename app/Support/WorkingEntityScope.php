@@ -42,6 +42,7 @@ final class WorkingEntityScope
         'financial-reports.profit-loss',
         'financial-reports.gst',
         'financial-reports.balance-sheet',
+        'financial-reports.trial-balance',
         'financial-reports.cash-flow',
         'financial-reports.account-transactions',
         'financial-reports.tracking-categories',

@@ -21,6 +21,7 @@ it('promotes profit and loss and balance sheet in the entity accounting nav', fu
         ->and($nav)->toContain('data-tenancy-accounting-unavailable')
         ->and($nav)->toContain("route('business-entities.financial-reports.profit-loss'")
         ->and($nav)->toContain("route('business-entities.financial-reports.balance-sheet'")
+        ->and($nav)->toContain("route('business-entities.financial-reports.trial-balance'")
         ->and($nav)->toContain("route('business-entities.financial-reports.journal-entries.index'")
         ->and($nav)->toContain('Profit &amp; Loss')
         ->and($nav)->toContain('Balance Sheet')
@@ -36,16 +37,18 @@ it('promotes profit and loss and balance sheet in the entity accounting nav', fu
 
 it('explains missing accounting tabs for tenancy property-manager contacts', function () {
     $show = file_get_contents(resource_path('views/business-entities/show.blade.php'));
+    $banner = file_get_contents(resource_path('views/business-entities/partials/tenancy-contact-banner.blade.php'));
     $persons = file_get_contents(resource_path('views/business-entities/partials/persons-workspace.blade.php'));
     $personsList = file_get_contents(resource_path('views/business-entities/partials/persons/list.blade.php'));
     $sidebar = file_get_contents(resource_path('views/business-entities/partials/entity-details-sidebar.blade.php'));
     $createFields = file_get_contents(resource_path('views/business-entities/partials/create-form-fields.blade.php'));
 
-    expect($show)->toContain('data-tenancy-contact-banner')
+    expect($show)->toContain('business-entities.partials.tenancy-contact-banner')
+        ->and($banner)->toContain('data-tenancy-contact-banner')
         ->and($show)->toContain('Contact only')
-        ->and($show)->toContain('Profit & Loss, Balance Sheet, and Manual journals')
-        ->and($show)->toContain('Creating invoices and linking bank accounts')
-        ->and($show)->toContain('Company officer / trustee roles on the Persons tab')
+        ->and($banner)->toContain('Profit & Loss, Balance Sheet, Trial balance, and Manual journals')
+        ->and($banner)->toContain('Creating invoices and linking bank accounts')
+        ->and($banner)->toContain('Company officer / trustee roles on the Persons tab')
         ->and($show)->toContain('data-tenancy-accounting-unavailable')
         ->and($show)->toContain('data-tenancy-financial-reports-notice')
         ->and($show)->toContain('data-tenancy-invoices-notice')

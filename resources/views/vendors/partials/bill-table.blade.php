@@ -23,7 +23,7 @@
                         </td>
                         <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{{ $bill->businessEntity?->legal_name ?? '—' }}</td>
                         <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{{ $bill->due_date?->format('d/m/Y') ?? '—' }}</td>
-                        <td class="px-4 py-3 text-right text-sm tabular-nums text-gray-900 dark:text-gray-100">${{ number_format((float) $bill->amount, 2) }}</td>
+                        <td class="px-4 py-3 text-right text-sm tabular-nums text-gray-900 dark:text-gray-100">${{ number_format((float) ($bill->vendor_bill_amount ?? $bill->amount), 2) }}</td>
                     </tr>
                 @endforeach
             </tbody>

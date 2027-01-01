@@ -37,11 +37,8 @@ class AgedPayablesReportController extends Controller
                 ->with('error', 'No reporting entities are available.');
         }
 
-        $vendorId = $request->integer('vendor_id') ?: null;
-        $vendor = $vendorId ? Vendor::query()->find($vendorId) : null;
-        if ($vendorId && $vendor === null) {
-            $vendorId = null;
-        }
+        $vendorId = $request->integer('vendor_id');
+        $vendor = $vendorId > 0 ? Vendor::query()->find($vendorId) : null;
 
         $report = $this->agedPayablesReportService->report($entityIds, null, $vendor?->id);
         $businessEntities = BusinessEntity::forFinancialReports()->orderBy('legal_name')->get();
@@ -50,7 +47,7 @@ class AgedPayablesReportController extends Controller
         $entityScopeLabel = ReportEntityScopeLabel::format($formsScope, $formsEntityIds, $businessEntities);
 
         if ($request->query('format') === 'csv') {
-            $csv = $this->agedPayablesReportService->csv($report, $entityScopeLabel);
+            $csv = $this->agedPayablesReportService->csv($report, $entityScopeLabel, $vendor?->name);
 
             return response()->streamDownload(function () use ($csv): void {
                 echo $csv;

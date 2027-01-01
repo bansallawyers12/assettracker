@@ -53,6 +53,7 @@ class BusinessEntity extends Model
         'status',
         'closed_date',
         'closed_reason',
+        'ledger_lock_date',
         'registration_date',
         'exclude_from_financial_reports',
     ];
@@ -65,6 +66,7 @@ class BusinessEntity extends Model
         'trust_vesting_date' => 'date',
         'registration_date' => 'date',
         'closed_date' => 'date',
+        'ledger_lock_date' => 'date',
         'asic_renewal_date' => 'datetime',
         'uses_tax_agent' => 'boolean',
         'gst_registered' => 'boolean',
@@ -269,6 +271,11 @@ class BusinessEntity extends Model
     public function journalEntries()
     {
         return $this->hasMany(JournalEntry::class);
+    }
+
+    public function ledgerLockChanges()
+    {
+        return $this->hasMany(LedgerLockChange::class)->latest();
     }
 
     public function bankAccountLinks()

@@ -11,7 +11,7 @@ Everyone who signs in can see the whole portfolio. Your role decides what you ca
 | --- | --- |
 | Staff | Create, edit and delete entities, assets, invoices, bank accounts and other records. |
 | Viewer | Browse records and reports. Viewers can also record a new transaction with **Add Transaction** on the dashboard. |
-| Primary administrator | Everything staff can do, plus managing user accounts. |
+| Primary administrator | Everything staff can do, plus managing user accounts, and moving a ledger lock earlier or removing it. |
 
 ## Why a button is missing
 

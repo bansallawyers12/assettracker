@@ -76,6 +76,7 @@ class AssetMoveToTrustService
     public function move(Asset $asset, BusinessEntity $source, BusinessEntity $target, ?int $userId = null): array
     {
         $this->assertCanMove($asset, $source, $target);
+        $this->assertMoveIsOutsideLedgerLock($asset, $source, $target);
 
         $detachedBankRoles = [];
 
@@ -201,6 +202,38 @@ class AssetMoveToTrustService
             throw ValidationException::withMessages([
                 'target_business_entity_id' => $targetBlocked,
             ]);
+        }
+    }
+
+    private function assertMoveIsOutsideLedgerLock(Asset $asset, BusinessEntity $source, BusinessEntity $target): void
+    {
+        $locks = app(LedgerLockService::class);
+        $assetId = (int) $asset->id;
+
+        $transactionIds = Transaction::query()->where('asset_id', $assetId)->pluck('id');
+        $invoiceIds = Invoice::query()->where('asset_id', $assetId)->pluck('id');
+
+        $entries = JournalEntry::query()
+            ->where(function ($query) use ($transactionIds, $invoiceIds, $assetId) {
+                $query->where(function ($transactions) use ($transactionIds) {
+                    $transactions->where('source_type', Transaction::class)
+                        ->whereIn('source_id', $transactionIds);
+                })->orWhere(function ($invoices) use ($invoiceIds) {
+                    $invoices->where('source_type', Invoice::class)
+                        ->whereIn('source_id', $invoiceIds);
+                })->orWhere(function ($depreciation) use ($assetId) {
+                    $depreciation->where('source_type', Asset::class)
+                        ->where('source_id', $assetId);
+                });
+            })
+            ->get(['business_entity_id', 'entry_date']);
+
+        foreach ($entries as $entry) {
+            if ($locks->isLocked($source, $entry->entry_date) || $locks->isLocked($target, $entry->entry_date)) {
+                throw ValidationException::withMessages([
+                    'target_business_entity_id' => 'Cannot move this asset while either entity has a ledger lock covering its journals.',
+                ]);
+            }
         }
     }
 

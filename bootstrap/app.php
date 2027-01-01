@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\LedgerLockedException;
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\EnsureTwoFactorEnrolled;
@@ -54,5 +55,17 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return response()->view('errors.403', ['exception' => $exception], 403);
+        });
+
+        $exceptions->renderable(function (LedgerLockedException $exception, Request $request) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'status' => false,
+                    'message' => $exception->getMessage(),
+                ], 422);
+            }
+
+            return back()->withInput()->with('error', $exception->getMessage());
         });
     })->create();

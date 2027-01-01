@@ -5,7 +5,7 @@
             {{ __('This company is a rental agency / property-manager contact, not one of your operating entities. That is why some sections are missing:') }}
         </p>
         <ul class="mt-2 list-disc space-y-1 pl-5 text-amber-800 dark:text-amber-200">
-            <li>{{ __('Profit & Loss, Balance Sheet, and Manual journals') }}</li>
+            <li>{{ __('Profit & Loss, Balance Sheet, Trial balance, and Manual journals') }}</li>
             <li>{{ __('Creating invoices and linking bank accounts') }}</li>
             <li>{{ __('Company officer / trustee roles on the Persons tab') }}</li>
             <li>{{ __('Main entity list, financial reports, and accounting pickers') }}</li>

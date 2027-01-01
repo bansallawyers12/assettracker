@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\DB;
 
 class BankAccountTransactionClearService
 {
+    public function __construct(private LedgerLockService $ledgerLock) {}
+
     /**
      * @return array{
      *     transactions: int,
@@ -40,6 +42,10 @@ class BankAccountTransactionClearService
         return DB::transaction(function () use ($businessEntity, $bankAccount) {
             $transactionIds = $this->transactionIdsForScope($businessEntity, $bankAccount);
             $invoiceIds = $this->linkedInvoiceIds($transactionIds);
+
+            foreach (Transaction::query()->whereIn('id', $transactionIds)->get() as $transaction) {
+                $this->ledgerLock->assertTransactionDeleteAllowed($transaction);
+            }
 
             if ($transactionIds !== []) {
                 InvoicePaymentAllocation::query()

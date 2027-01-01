@@ -44,7 +44,10 @@ use Illuminate\Support\Str;
  */
 class TransactionPostingService
 {
-    public function __construct(private LoanOffsetTransactionGuard $loanOffsetGuard) {}
+    public function __construct(
+        private LoanOffsetTransactionGuard $loanOffsetGuard,
+        private LedgerLockService $ledgerLock,
+    ) {}
 
     public function post(Transaction $transaction): ?JournalEntry
     {
@@ -54,6 +57,8 @@ class TransactionPostingService
 
             return null;
         }
+
+        $this->ledgerLock->assertTransactionPostingAllowed($transaction);
 
         $transaction->loadMissing(['bankAccount', 'counterpartBankAccount', 'lines', 'businessEntity']);
 
@@ -90,6 +95,8 @@ class TransactionPostingService
 
     public function unpost(Transaction $transaction): void
     {
+        $this->ledgerLock->assertTransactionUnpostAllowed($transaction);
+
         DB::transaction(function () use ($transaction) {
             $entries = JournalEntry::query()
                 ->where('source_type', Transaction::class)

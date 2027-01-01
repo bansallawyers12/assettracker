@@ -3,17 +3,31 @@
 namespace App\Observers;
 
 use App\Models\Transaction;
+use App\Services\LedgerLockService;
 use App\Services\TransactionPostingService;
 
 class TransactionObserver
 {
-    public function __construct(private TransactionPostingService $postingService) {}
+    public function __construct(
+        private TransactionPostingService $postingService,
+        private LedgerLockService $ledgerLock,
+    ) {}
 
     public function creating(Transaction $transaction): void
     {
         if (! $transaction->isDirty('expense_gst_on_clearing')) {
             $transaction->expense_gst_on_clearing = true;
         }
+    }
+
+    public function saving(Transaction $transaction): void
+    {
+        $this->ledgerLock->assertTransactionSaveAllowed($transaction);
+    }
+
+    public function deleting(Transaction $transaction): void
+    {
+        $this->ledgerLock->assertTransactionDeleteAllowed($transaction);
     }
 
     public function created(Transaction $transaction): void

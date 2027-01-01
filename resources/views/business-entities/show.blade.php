@@ -75,6 +75,7 @@
                     </ul>
                 </div>
             @endif
+            @include('business-entities.partials.ledger-lock', compact('businessEntity'))
             <div data-entity-closed-banner-host>
                 @include('business-entities.partials.closed-entity-banner', compact('businessEntity'))
             </div>
@@ -114,6 +115,10 @@
                                                 <x-lucide-calculator class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true" />
                                                 Balance Sheet
                                             </a>
+                                            <a href="{{ route('business-entities.financial-reports.trial-balance', $businessEntity) }}" class="entity-tab-link entity-external-nav inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white rounded-md hover:bg-gray-100/80 dark:hover:bg-gray-800/80 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-900">
+                                                <x-lucide-scale class="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 shrink-0" aria-hidden="true" />
+                                                Trial balance
+                                            </a>
                                             <a href="{{ route('business-entities.financial-reports.journal-entries.index', $businessEntity) }}" class="entity-tab-link entity-external-nav inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white rounded-md hover:bg-gray-100/80 dark:hover:bg-gray-800/80 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-900">
                                                 <x-lucide-book-open class="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 shrink-0" aria-hidden="true" />
                                                 Manual journals
@@ -121,7 +126,7 @@
                                         @else
                                             <span
                                                 class="inline-flex items-center gap-1.5 rounded-md border border-dashed border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100"
-                                                title="{{ __('Profit & Loss, Balance Sheet, and Manual journals are unavailable because this is a tenancy / property manager contact.') }}"
+                                                title="{{ __('Profit & Loss, Balance Sheet, Trial balance, and Manual journals are unavailable because this is a tenancy / property manager contact.') }}"
                                                 data-tenancy-accounting-unavailable
                                             >
                                                 <x-lucide-info class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -311,6 +316,24 @@
                                             </div>
                                             <div class="mt-4">
                                                 <a href="{{ route('business-entities.financial-reports.balance-sheet', $businessEntity->id) }}" class="inline-flex items-center px-3 py-2 bg-blue-100 hover:bg-blue-200 text-blue-700 dark:bg-blue-900 dark:hover:bg-blue-800 dark:text-blue-200 rounded-lg text-sm transition-all duration-200">
+                                                    View Report
+                                                    <x-lucide-chevron-right class="h-4 w-4 ml-1" />
+                                                </a>
+                                            </div>
+                                        </div>
+
+                                        <div class="bg-white dark:bg-gray-900 rounded-lg shadow-md p-6 hover:shadow-lg transition-all duration-200">
+                                            <div class="flex items-center">
+                                                <div class="shrink-0">
+                                                    <x-lucide-scale class="h-8 w-8 text-slate-500" />
+                                                </div>
+                                                <div class="ml-4">
+                                                    <h4 class="text-lg font-medium text-gray-900 dark:text-gray-100">Trial balance</h4>
+                                                    <p class="text-sm text-gray-500 dark:text-gray-400">Every account’s debit and credit</p>
+                                                </div>
+                                            </div>
+                                            <div class="mt-4">
+                                                <a href="{{ route('business-entities.financial-reports.trial-balance', $businessEntity->id) }}" class="inline-flex items-center px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-200 rounded-lg text-sm transition-all duration-200">
                                                     View Report
                                                     <x-lucide-chevron-right class="h-4 w-4 ml-1" />
                                                 </a>

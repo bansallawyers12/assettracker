@@ -259,6 +259,38 @@ class FinancialReportCsvExporter
     /**
      * @param  array<string, mixed>  $report
      */
+    public function trialBalance(array $report): StreamedResponse
+    {
+        $asOf = Carbon::parse($report['as_of_date'])->toDateString();
+        $filename = 'trial-balance-as-at-'.$asOf.'.csv';
+
+        return $this->streamDownload($filename, function ($out) use ($report, $asOf) {
+            $this->writeMeta($out, 'Trial Balance', $report, [
+                'As at' => Carbon::parse($asOf)->format('j M Y'),
+                'Income and expenses from' => Carbon::parse($report['financial_year_start'])->format('j M Y'),
+            ], 'Posted journals only. Income and expenses are the current financial year; earlier years are in Prior years\' earnings. Bank/Cash is the raw ledger total and can differ from the balance sheet after cross-entity payments.');
+
+            $this->writeBlank($out);
+            $this->writeRow($out, ['Account code', 'Account name', 'Debit', 'Credit']);
+
+            foreach ($report['rows'] ?? [] as $row) {
+                $this->writeRow($out, [
+                    (string) ($row['account_code'] ?? ''),
+                    (string) ($row['account_name'] ?? ''),
+                    ((float) ($row['debit'] ?? 0)) > 0 ? number_format((float) $row['debit'], 2, '.', '') : '',
+                    ((float) ($row['credit'] ?? 0)) > 0 ? number_format((float) $row['credit'], 2, '.', '') : '',
+                ]);
+            }
+
+            $this->writeRow($out, [
+                '',
+                'Total',
+                number_format((float) ($report['total_debit'] ?? 0), 2, '.', ''),
+                number_format((float) ($report['total_credit'] ?? 0), 2, '.', ''),
+            ]);
+        });
+    }
+
     public function balanceSheet(array $report): StreamedResponse
     {
         $asOf = Carbon::parse($report['as_of_date'])->toDateString();

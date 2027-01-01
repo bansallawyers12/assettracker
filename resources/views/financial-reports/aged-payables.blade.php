@@ -38,6 +38,10 @@
             />
 
             <div class="flex items-end gap-2 ml-auto">
+                @if ($vendor)
+                    <a href="{{ route('financial-reports.aged-payables', ReportScopeQuery::build($formsScope, $formsEntityIds, [])) }}"
+                       class="text-sm text-blue-600 hover:underline px-2 py-1.5">Show all vendors</a>
+                @endif
                 <a href="{{ route('financial-reports.aged-payables', $reportQuery(['format' => 'csv'])) }}"
                    class="inline-flex items-center border border-gray-300 bg-white text-gray-700 text-sm font-medium rounded-sm px-3 py-1.5 hover:bg-gray-50">
                     Export CSV

@@ -52,6 +52,7 @@
      data-default-fy-label="{{ $defaultFyLabel }}"
      data-loaded="0"
      data-email-file-url="{{ route('business-entities.email-file', $businessEntity) }}"
+     data-ledger-lock-url="{{ route('business-entities.ledger-lock.update', $businessEntity) }}"
      @if ($businessEntity->isClosed()) data-entity-closed="1" @endif>
 
     @if ($businessEntity->isClosed())

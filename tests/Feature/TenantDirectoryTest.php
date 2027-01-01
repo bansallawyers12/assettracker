@@ -135,6 +135,46 @@ it('filters the tenant directory by the working entity', function () {
         ->assertDontSee('Beta Tenant');
 });
 
+it('finds tenants by lease rent and lease terms', function (string $search) {
+    [$user, , $asset, , $lease] = tenantDirectoryFixture();
+    $lease->update(['terms' => 'Includes two parking bays']);
+    Tenant::create(['asset_id' => $asset->id, 'name' => 'Other Renter']);
+
+    $this->actingAs($user)
+        ->get(route('tenants.index', ['q' => $search]))
+        ->assertOk()
+        ->assertSee('Alex Tenant')
+        ->assertDontSee('Other Renter');
+})->with(['1100', '$1,100.00', 'parking bays', 'monthly']);
+
+it('labels a tenant as moved out only after the move out date', function () {
+    [$user, , , $tenant] = tenantDirectoryFixture();
+
+    $tenant->update(['move_out_date' => today()->addMonth()]);
+    $this->actingAs($user)->get(route('tenants.index'))->assertOk()->assertDontSee('Moved out');
+
+    $tenant->update(['move_out_date' => today()->subDay()]);
+    $this->actingAs($user)->get(route('tenants.index'))->assertOk()->assertSee('Moved out');
+});
+
+it('shows the current lease rather than one that has not started', function () {
+    [$user, , $asset, $tenant, $lease] = tenantDirectoryFixture();
+    $lease->update(['start_date' => today()->subYear()]);
+    Lease::create([
+        'asset_id' => $asset->id,
+        'tenant_id' => $tenant->id,
+        'rental_amount' => 1350,
+        'payment_frequency' => 'Monthly',
+        'start_date' => today()->addMonth(),
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('tenants.index'))
+        ->assertOk()
+        ->assertSee('$1,100.00')
+        ->assertDontSee('$1,350.00');
+});
+
 it('requires sign in for the tenant directory', function () {
     $this->get(route('tenants.index'))->assertRedirect(route('login'));
 });

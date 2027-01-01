@@ -43,7 +43,7 @@ it('gates portfolio mutations behind BusinessEntity create ability not viewAny',
 
     expect($vendor)->toContain("authorize('create', BusinessEntity::class)")
         ->and($vendor)->toContain('function store(')
-        ->and(substr_count($vendor, "authorize('viewAny', BusinessEntity::class)"))->toBe(1)
+        ->and(substr_count($vendor, "authorize('viewAny', BusinessEntity::class)"))->toBe(2)
         ->and($coa)->toContain("authorize('create', BusinessEntity::class)")
         ->and($coa)->toContain('function store(')
         ->and($bankPanel)->toContain("authorize('create', BusinessEntity::class)")

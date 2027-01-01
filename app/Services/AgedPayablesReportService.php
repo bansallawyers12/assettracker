@@ -9,6 +9,10 @@ class AgedPayablesReportService
 {
     public const TIMEZONE = 'Australia/Melbourne';
 
+    public function __construct(
+        private readonly ContactAmountOwedService $amountOwed,
+    ) {}
+
     /**
      * Current unpaid approved expense bills, grouped by vendor and aged by due date.
      *
@@ -31,8 +35,13 @@ class AgedPayablesReportService
             : Transaction::query()
                 ->awaitingPayment()
                 ->whereIn('business_entity_id', $ids)
-                ->when($vendorId, fn ($query) => $query->where('vendor_id', $vendorId))
-                ->with(['businessEntity', 'vendor', 'lines'])
+                ->when($vendorId, function ($query) use ($vendorId): void {
+                    $query->where(function ($inner) use ($vendorId): void {
+                        $inner->where('vendor_id', $vendorId)
+                            ->orWhereHas('lines', fn ($lines) => $lines->where('vendor_id', $vendorId));
+                    });
+                })
+                ->with(['businessEntity', 'vendor', 'lines.vendor'])
                 ->orderBy('due_date')
                 ->orderBy('id')
                 ->get()
@@ -41,45 +50,48 @@ class AgedPayablesReportService
         $groups = [];
 
         foreach ($bills as $bill) {
-            $amount = round((float) $bill->amount, 2);
-            if ($amount <= 0.005) {
-                continue;
-            }
-
             $bucket = $this->bucket($bill, $asOf);
-            $group = $this->groupIdentity($bill);
-            $key = $group['key'];
 
-            if (! isset($groups[$key])) {
-                $groups[$key] = [
-                    'key' => $key,
-                    'name' => $group['name'],
-                    'entity_id' => (int) $bill->business_entity_id,
-                    'entity_name' => $bill->businessEntity?->legal_name ?? 'Unknown entity',
-                    'current' => 0.0,
-                    'days_1_30' => 0.0,
-                    'days_31_60' => 0.0,
-                    'days_61_90' => 0.0,
-                    'older' => 0.0,
-                    'total' => 0.0,
-                    'bill_count' => 0,
-                    'bills' => [],
+            foreach ($this->amountOwed->expensePortions($bill) as $portion) {
+                if ($vendorId && $portion['vendor_id'] !== $vendorId) {
+                    continue;
+                }
+
+                $amount = $portion['amount'];
+                $group = $this->groupIdentity($bill, $portion);
+                $key = $group['key'];
+
+                if (! isset($groups[$key])) {
+                    $groups[$key] = [
+                        'key' => $key,
+                        'name' => $group['name'],
+                        'entity_id' => (int) $bill->business_entity_id,
+                        'entity_name' => $bill->businessEntity?->legal_name ?? 'Unknown entity',
+                        'current' => 0.0,
+                        'days_1_30' => 0.0,
+                        'days_31_60' => 0.0,
+                        'days_61_90' => 0.0,
+                        'older' => 0.0,
+                        'total' => 0.0,
+                        'bill_count' => 0,
+                        'bills' => [],
+                    ];
+                }
+
+                $groups[$key][$bucket] = round($groups[$key][$bucket] + $amount, 2);
+                $groups[$key]['total'] = round($groups[$key]['total'] + $amount, 2);
+                $groups[$key]['bill_count']++;
+                $groups[$key]['bills'][] = [
+                    'id' => (int) $bill->id,
+                    'label' => $bill->invoice_number ?: ($bill->description ?: 'Bill'),
+                    'due_date' => $bill->due_date?->toDateString(),
+                    'due_label' => $bill->due_date?->format('d/m/Y') ?? 'No due date',
+                    'amount' => $amount,
+                    'bucket' => $bucket,
+                    'status' => $bill->payment_status,
+                    'url' => route('business-entities.transactions.edit', [$bill->business_entity_id, $bill]),
                 ];
             }
-
-            $groups[$key][$bucket] = round($groups[$key][$bucket] + $amount, 2);
-            $groups[$key]['total'] = round($groups[$key]['total'] + $amount, 2);
-            $groups[$key]['bill_count']++;
-            $groups[$key]['bills'][] = [
-                'id' => (int) $bill->id,
-                'label' => $bill->invoice_number ?: ($bill->description ?: 'Bill'),
-                'due_date' => $bill->due_date?->toDateString(),
-                'due_label' => $bill->due_date?->format('d/m/Y') ?? 'No due date',
-                'amount' => $amount,
-                'bucket' => $bucket,
-                'status' => $bill->payment_status,
-                'url' => route('business-entities.transactions.edit', [$bill->business_entity_id, $bill]),
-            ];
         }
 
         $rows = collect($groups)
@@ -125,25 +137,21 @@ class AgedPayablesReportService
     }
 
     /**
+     * @param  array{vendor_id: ?int, vendor_name: string, amount: float}  $portion
      * @return array{key: string, name: string}
      */
-    private function groupIdentity(Transaction $bill): array
+    private function groupIdentity(Transaction $bill, array $portion): array
     {
-        if ($bill->vendor_id) {
-            $name = trim((string) ($bill->vendor?->name ?? $bill->vendor_name));
-
+        if ($portion['vendor_id']) {
             return [
-                'key' => $bill->business_entity_id.'|vendor|'.$bill->vendor_id,
-                'name' => $name !== '' ? $name : 'Unnamed vendor',
+                'key' => $bill->business_entity_id.'|vendor|'.$portion['vendor_id'],
+                'name' => $portion['vendor_name'],
             ];
         }
 
-        $vendor = trim((string) ($bill->vendor_display ?? ''));
-        $name = $vendor !== '' ? $vendor : 'No vendor';
-
         return [
-            'key' => $bill->business_entity_id.'|name|'.mb_strtolower($name),
-            'name' => $name,
+            'key' => $bill->business_entity_id.'|name|'.mb_strtolower($portion['vendor_name']),
+            'name' => $portion['vendor_name'],
         ];
     }
 
@@ -168,8 +176,12 @@ class AgedPayablesReportService
             foreach (['current', 'days_1_30', 'days_31_60', 'days_61_90', 'older', 'total'] as $column) {
                 $totals[$column] = round($totals[$column] + (float) $row[$column], 2);
             }
-            $totals['bill_count'] += (int) $row['bill_count'];
         }
+
+        $totals['bill_count'] = collect($rows)
+            ->flatMap(fn (array $row) => collect($row['bills'])->pluck('id'))
+            ->unique()
+            ->count();
 
         $totals['overdue'] = round($totals['total'] - $totals['current'], 2);
 
@@ -179,7 +191,7 @@ class AgedPayablesReportService
     /**
      * @param  array<string, mixed>  $report
      */
-    public function csv(array $report, string $scopeLabel): string
+    public function csv(array $report, string $scopeLabel, ?string $vendorName = null): string
     {
         $handle = fopen('php://temp', 'r+');
         if ($handle === false) {
@@ -190,6 +202,9 @@ class AgedPayablesReportService
         fputcsv($handle, ['Report', 'Aged payables']);
         fputcsv($handle, ['As of', $report['as_of']]);
         fputcsv($handle, ['Entity scope', $scopeLabel]);
+        if ($vendorName !== null) {
+            fputcsv($handle, ['Vendor filter', $vendorName]);
+        }
         fputcsv($handle, ['Note', 'Amounts are unpaid approved expense bills, aged by due date. Drafts are left out.']);
         fputcsv($handle, []);
 

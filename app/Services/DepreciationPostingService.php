@@ -11,7 +11,10 @@ use Illuminate\Support\Facades\DB;
 
 class DepreciationPostingService
 {
-    public function __construct(private ManualJournalEntryService $manualJournalService) {}
+    public function __construct(
+        private ManualJournalEntryService $manualJournalService,
+        private LedgerLockService $ledgerLock,
+    ) {}
 
     /**
      * @return array{posted: int, skipped: int}
@@ -43,6 +46,12 @@ class DepreciationPostingService
 
             $businessEntity = BusinessEntity::query()->find($asset->business_entity_id);
             if (! $businessEntity) {
+                $skipped++;
+
+                continue;
+            }
+
+            if ($this->ledgerLock->isLocked($businessEntity, $asOfDate)) {
                 $skipped++;
 
                 continue;

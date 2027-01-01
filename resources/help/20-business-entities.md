@@ -2,7 +2,7 @@
 title: Business entities
 category: Entities
 summary: Create, manage, close and reopen companies and trusts.
-keywords: company, trust, partnership, sole trader, abn, acn, tfn, appointor, close, reopen
+keywords: company, trust, partnership, sole trader, abn, acn, tfn, appointor, close, reopen, ledger lock, lock date
 routes: business-entities.*
 link: business-entities.index
 link_label: Open Business entities
@@ -26,6 +26,12 @@ The entity page is split into tabs:
 - **Bank Accounts**, **Transactions**, **Invoices** and **Financial Reports** cover accounting.
 
 Select **Edit company profile** to change the entity's details.
+
+## Lock the ledger
+
+After a BAS or year is lodged, set **Ledger lock** on the entity page. New or edited transactions, invoices and journals dated on or before that date are blocked. Drafts can still be saved. Staff can set a lock or move it later. Only the administrator can move it earlier or remove it.
+
+Marking a BAS or income tax return as lodged in Compliance offers to set the lock. It does not set it automatically.
 
 ## Close or reopen an entity
 

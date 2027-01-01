@@ -98,7 +98,7 @@
                                             @else
                                                 {{ $tenant->name }}
                                             @endif
-                                            @if ($tenant->move_out_date)
+                                            @if ($tenant->move_out_date?->isBefore(today()))
                                                 <span class="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">{{ __('Moved out') }}</span>
                                             @endif
                                         </td>

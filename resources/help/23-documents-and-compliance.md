@@ -31,6 +31,8 @@ The **Compliance** tab tracks obligations for each financial year, such as incom
 
 > Recording a lodgement here is for your own tracking. It does not submit anything to the ATO or ASIC.
 
+When you mark a BAS or income tax return as lodged, the app offers to lock the ledger up to that period. You can skip that and set the lock later on the entity page.
+
 ## ATO lodgements
 
 **Tax → ATO lodgements** shows which entities have outstanding obligations across one or more years. It follows the entity chosen in the top bar. You can still pick several entities on the report. Open a tile to see what is missing, or select **Export CSV**. Returns that are not due yet are left off the outstanding tiles.

@@ -143,6 +143,104 @@ class FinancialReportService
     }
 
     /**
+     * Trial balance of posted journals as at a date.
+     * Balance-sheet accounts are cumulative. Income and expenses are the current financial year only;
+     * earlier years sit in one computed Prior years' earnings line because the app has no year-end close.
+     *
+     * @param  int|array<int>  $businessEntityIdOrIds
+     */
+    public function generateTrialBalance(int|array $businessEntityIdOrIds, string $asOfDate, bool $hideZeroBalances = true): array
+    {
+        $ids = $this->normalizeEntityIds($businessEntityIdOrIds);
+        $fyStart = FinancialYear::forDate(Carbon::parse($asOfDate))['start']->toDateString();
+        $priorEnd = Carbon::parse($fyStart)->subDay()->toDateString();
+
+        $accounts = ChartOfAccount::query()
+            ->availableForEntities($ids)
+            ->orderBy('account_code')
+            ->get();
+
+        $rows = [];
+        $totalDebit = 0.0;
+        $totalCredit = 0.0;
+
+        foreach ($accounts as $account) {
+            $isProfitAndLoss = in_array($account->account_type, ['income', 'expense'], true);
+            $balance = $isProfitAndLoss
+                ? $this->getAccountBalance($account->id, $fyStart, $asOfDate, $ids)
+                : $this->getAccountBalanceAsOf($account->id, $asOfDate, $ids);
+
+            if ($hideZeroBalances && abs($balance) < 0.00001) {
+                continue;
+            }
+
+            if (! $account->is_active && abs($balance) < 0.00001) {
+                continue;
+            }
+
+            $debit = $balance > 0 ? round($balance, 2) : 0.0;
+            $credit = $balance < 0 ? round(abs($balance), 2) : 0.0;
+            $totalDebit += $debit;
+            $totalCredit += $credit;
+
+            $rows[] = [
+                'account' => $account,
+                'account_id' => (int) $account->id,
+                'account_code' => (string) $account->account_code,
+                'account_name' => (string) $account->account_name,
+                'account_type' => (string) $account->account_type,
+                'is_active' => (bool) $account->is_active,
+                'is_computed' => false,
+                'balance' => $balance,
+                'debit' => $debit,
+                'credit' => $credit,
+                'period_start' => $isProfitAndLoss ? $fyStart : null,
+            ];
+        }
+
+        $priorEarnings = 0.0;
+        foreach ($accounts as $account) {
+            if (! in_array($account->account_type, ['income', 'expense'], true)) {
+                continue;
+            }
+            $priorEarnings += $this->getAccountBalanceAsOf($account->id, $priorEnd, $ids);
+        }
+
+        if (! $hideZeroBalances || abs($priorEarnings) >= 0.00001) {
+            $debit = $priorEarnings > 0 ? round($priorEarnings, 2) : 0.0;
+            $credit = $priorEarnings < 0 ? round(abs($priorEarnings), 2) : 0.0;
+            $totalDebit += $debit;
+            $totalCredit += $credit;
+            $rows[] = [
+                'account' => null,
+                'account_id' => null,
+                'account_code' => '',
+                'account_name' => "Prior years' earnings",
+                'account_type' => 'equity',
+                'is_active' => true,
+                'is_computed' => true,
+                'balance' => $priorEarnings,
+                'debit' => $debit,
+                'credit' => $credit,
+                'period_start' => null,
+            ];
+        }
+
+        $totalDebit = round($totalDebit, 2);
+        $totalCredit = round($totalCredit, 2);
+
+        return $this->appendEntityScopeToReport([
+            'as_of_date' => $asOfDate,
+            'financial_year_start' => $fyStart,
+            'hide_zero_balances' => $hideZeroBalances,
+            'rows' => $rows,
+            'total_debit' => $totalDebit,
+            'total_credit' => $totalCredit,
+            'balanced' => abs($totalDebit - $totalCredit) < 0.01,
+        ], $ids);
+    }
+
+    /**
      * @param  int|array<int>  $businessEntityIdOrIds
      */
     public function generateAccountTransactions(int|array $businessEntityIdOrIds, string $startDate, string $endDate, array $accountIds = []): array

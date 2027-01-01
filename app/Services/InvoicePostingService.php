@@ -11,8 +11,12 @@ use Illuminate\Support\Str;
 
 class InvoicePostingService
 {
+    public function __construct(private LedgerLockService $ledgerLock) {}
+
     public function post(Invoice $invoice): JournalEntry
     {
+        $this->ledgerLock->assertInvoicePostingAllowed($invoice);
+
         return DB::transaction(function () use ($invoice) {
             $existing = JournalEntry::where('source_type', Invoice::class)
                 ->where('source_id', $invoice->id)
@@ -81,6 +85,8 @@ class InvoicePostingService
         if ($invoice->payment_transaction_id || $invoice->hasPaymentAllocations()) {
             throw new \DomainException('Cannot unpost an invoice that has a recorded payment. Reverse the payment first.');
         }
+
+        $this->ledgerLock->assertInvoicePostingAllowed($invoice);
 
         DB::transaction(function () use ($invoice) {
             $entries = JournalEntry::query()

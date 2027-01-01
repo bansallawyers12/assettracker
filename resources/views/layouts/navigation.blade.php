@@ -103,6 +103,7 @@
                         'financial-reports.entity-summary',
                         'financial-reports.profit-loss',
                         'financial-reports.balance-sheet',
+                        'financial-reports.trial-balance',
                         'financial-reports.cash-flow',
                         'financial-reports.account-transactions',
                         'financial-reports.tracking-categories',
@@ -113,6 +114,7 @@
                         'business-entities.financial-reports.account-transactions',
                         'business-entities.financial-reports.profit-loss',
                         'business-entities.financial-reports.balance-sheet',
+                        'business-entities.financial-reports.trial-balance',
                         'business-entities.financial-reports.cash-flow',
                         'business-entities.financial-reports.tracking-categories',
                         'business-entities.financial-reports.chart-of-accounts',
@@ -142,6 +144,12 @@
                             <div class="flex items-center gap-2">
                                 <x-lucide-calculator class="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
                                 <span>{{ __('Balance sheet') }}</span>
+                            </div>
+                        </x-dropdown-link>
+                        <x-dropdown-link :href="route('financial-reports.trial-balance')" :active="request()->routeIs('financial-reports.trial-balance', 'business-entities.financial-reports.trial-balance')">
+                            <div class="flex items-center gap-2">
+                                <x-lucide-scale class="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
+                                <span>{{ __('Trial balance') }}</span>
                             </div>
                         </x-dropdown-link>
                         <x-dropdown-link :href="route('financial-reports.cash-flow')" :active="request()->routeIs('financial-reports.cash-flow', 'business-entities.financial-reports.cash-flow')">
@@ -464,6 +472,9 @@
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('financial-reports.balance-sheet')" :active="request()->routeIs('financial-reports.balance-sheet', 'business-entities.financial-reports.balance-sheet')">
                 {{ __('Balance sheet') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('financial-reports.trial-balance')" :active="request()->routeIs('financial-reports.trial-balance', 'business-entities.financial-reports.trial-balance')">
+                {{ __('Trial balance') }}
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('financial-reports.cash-flow')" :active="request()->routeIs('financial-reports.cash-flow', 'business-entities.financial-reports.cash-flow')">
                 {{ __('Cash flow') }}

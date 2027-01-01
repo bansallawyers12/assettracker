@@ -11,6 +11,8 @@ use Illuminate\Support\Str;
 
 class ManualJournalEntryService
 {
+    public function __construct(private LedgerLockService $ledgerLock) {}
+
     /**
      * @param  list<array{chart_of_account_id: int, debit: float, credit: float, description?: ?string, tracking_category_id?: ?int, tracking_sub_category_id?: ?int}>  $lines
      */
@@ -22,6 +24,8 @@ class ManualJournalEntryService
         ?string $referenceNumber = null,
         ?int $reversesJournalEntryId = null
     ): JournalEntry {
+        $this->ledgerLock->assertJournalDateOpen($businessEntity, $entryDate);
+
         return DB::transaction(function () use (
             $businessEntity,
             $entryDate,
@@ -65,6 +69,7 @@ class ManualJournalEntryService
         return DB::transaction(function () use ($entry, $entryDate, $description, $lines, $referenceNumber) {
             $entry->refresh();
             $this->assertEditable($entry);
+            $this->ledgerLock->assertJournalChangeAllowed($entry, $entryDate);
 
             $normalized = $this->normalizeLines($lines);
             $this->assertBalanced($normalized);
@@ -88,6 +93,7 @@ class ManualJournalEntryService
         return DB::transaction(function () use ($entry, $entryDate) {
             $entry->refresh();
             $this->assertReversible($entry);
+            $this->ledgerLock->assertJournalDateOpen((int) $entry->business_entity_id, $entryDate);
 
             return $this->postOffset($entry, $entryDate, 'Reversal of '.$entry->reference_number, 'REV-');
         });
@@ -98,6 +104,7 @@ class ManualJournalEntryService
         return DB::transaction(function () use ($entry) {
             $entry->refresh();
             $this->assertVoidable($entry);
+            $this->ledgerLock->assertJournalChangeAllowed($entry);
 
             $offset = $this->postOffset(
                 $entry,
