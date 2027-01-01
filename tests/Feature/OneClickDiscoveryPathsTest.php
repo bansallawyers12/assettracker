@@ -33,6 +33,7 @@ it('keeps money overview links on the dashboard and leaves directory hubs in the
     expect($nav)->toContain("route('business-entities.index')")
         ->and($nav)->toContain("route('assets.index')")
         ->and($nav)->toContain("route('persons.index')")
+        ->and($nav)->toContain("route('tenants.index')")
         ->and($nav)->toContain("route('chart-of-accounts.index')")
         ->and($nav)->toContain("route('bank-accounts.index')")
         ->and($nav)->toContain("route('transactions.index')")

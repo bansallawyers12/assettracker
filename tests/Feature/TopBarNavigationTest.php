@@ -22,6 +22,8 @@ it('includes all primary modules in desktop top navigation', function () {
         ->and($nav)->toContain("route('business-entities.index')")
         ->and($nav)->toContain("route('assets.index')")
         ->and($nav)->toContain("route('persons.index')")
+        ->and($nav)->toContain("route('tenants.index')")
+        ->and($nav)->toContain("{{ __('Contacts') }}")
         ->and($nav)->not->toContain("route('financial-reports.compliance-gaps')")
         // Accounting dropdown
         ->and($nav)->toContain("{{ __('Accounting') }}")
@@ -64,7 +66,9 @@ it('includes categorized module sections in mobile primary navigation drawer', f
         ->and($mobileNav)->toContain("route('transactions.index')")
         ->and($mobileNav)->toContain("route('chart-of-accounts.index')")
         ->and($mobileNav)->toContain("route('financial-reports.journal-entries.index')")
+        ->and($mobileNav)->toContain("{{ __('Contacts') }}")
         ->and($mobileNav)->toContain("route('vendors.index')")
+        ->and($mobileNav)->toContain("route('tenants.index')")
         ->and($mobileNav)->toContain("{{ __('Tax') }}")
         ->and($mobileNav)->toContain("route('financial-reports.gst')")
         ->and($mobileNav)->toContain("route('financial-reports.ato-lodgements')")

@@ -47,6 +47,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PropertyReportController;
 use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\RentInvoiceController;
+use App\Http\Controllers\TenantDirectoryController;
 use App\Http\Controllers\TrackingCategoryController;
 use App\Http\Controllers\TrackingSubCategoryController;
 use App\Http\Controllers\VendorController;
@@ -199,6 +200,7 @@ Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
 
     // All assets (cross-entity; dashboard "View All")
     Route::get('/assets', [AssetController::class, 'indexAll'])->name('assets.index');
+    Route::get('/tenants', [TenantDirectoryController::class, 'index'])->name('tenants.index');
 
     // Assets (Nested under Business Entities)
     Route::resource('business-entities.assets', AssetController::class)->only(['create', 'store', 'show', 'edit', 'update', 'destroy']);
@@ -466,7 +468,7 @@ Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
     Route::get('/vendors/workspace', [VendorsWorkspaceController::class, 'workspace'])->name('vendors.workspace');
     Route::get('/vendors/form/create', [VendorsWorkspaceController::class, 'createForm'])->name('vendors.form.create');
     Route::get('/vendors/{vendor}/form/edit', [VendorsWorkspaceController::class, 'editForm'])->name('vendors.form.edit');
-    Route::resource('vendors', VendorController::class)->except(['show']);
+    Route::resource('vendors', VendorController::class);
     Route::post('vendors/auto-link-all', [VendorController::class, 'autoLinkAll'])->name('vendors.auto-link-all');
     Route::post('vendors/sync-all-names', [VendorController::class, 'syncAllNames'])->name('vendors.sync-all-names');
     Route::post('vendors/resolve-unlinked', [VendorController::class, 'resolveUnlinked'])->name('vendors.resolve-unlinked');

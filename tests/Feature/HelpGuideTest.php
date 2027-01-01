@@ -79,7 +79,7 @@ it('has a topic for every page in the main navigation', function (string $route)
 
     expect(app(HelpGuide::class)->forContext($admin, $route))->not->toBeEmpty();
 })->with([
-    'dashboard', 'business-entities.index', 'assets.index', 'persons.index', 'financial-reports.ato-lodgements',
+    'dashboard', 'business-entities.index', 'assets.index', 'persons.index', 'tenants.index', 'financial-reports.ato-lodgements',
     'bank-accounts.index', 'transactions.index', 'invoices.index', 'chart-of-accounts.index', 'vendors.index',
     'financial-reports.journal-entries.index', 'financial-reports.gst', 'financial-reports.profit-loss',
     'financial-reports.balance-sheet', 'financial-reports.cash-flow', 'financial-reports.account-transactions',

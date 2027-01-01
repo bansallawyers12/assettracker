@@ -814,7 +814,7 @@ class BusinessEntityController extends Controller
 
         $transactionDueReminders = Transaction::query()
             ->whereIn('business_entity_id', $opIds)
-            ->awaitingPayment()
+            ->awaitingExpensePayment()
             ->whereNotNull('due_date')
             ->whereDate('due_date', '<=', now()->addDays(15))
             ->with(['businessEntity.user', 'asset', 'vendor'])

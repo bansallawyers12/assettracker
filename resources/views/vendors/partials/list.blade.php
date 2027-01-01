@@ -1,5 +1,5 @@
 @php
-    $tableSort ??= \App\Support\TableSort::resolve(request(), ['name', 'email', 'phone', 'abn', 'transactions'], 'name', 'asc');
+    $tableSort ??= \App\Support\TableSort::resolve(request(), ['name', 'email', 'phone', 'abn', 'transactions', 'owed'], 'name', 'asc');
     $unlinkedGroups ??= collect();
     $searchQuery ??= '';
     $sortQuery = array_filter([
@@ -54,6 +54,7 @@
                     @endif
                     <x-sortable-table-header :label="__('ABN')" column="abn" :sort="$tableSort->column" :order="$tableSort->order" route="vendors.index" :query="$sortQuery" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300" />
                     <x-sortable-table-header :label="__('Transactions')" column="transactions" :sort="$tableSort->column" :order="$tableSort->order" route="vendors.index" :query="$sortQuery" align="right" class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300" />
+                    <x-sortable-table-header :label="__('You owe')" column="owed" :sort="$tableSort->column" :order="$tableSort->order" route="vendors.index" :query="$sortQuery" align="right" class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300" />
                     <th scope="col" class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">{{ __('Actions') }}</th>
                 </tr>
             </thead>
@@ -63,7 +64,11 @@
                         $linkedCount = (int) ($vendor->transactions_count ?? 0);
                     @endphp
                     <tr class="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/60">
-                        <td class="sticky left-0 z-10 bg-white px-4 py-3 text-sm font-medium text-gray-900 dark:bg-gray-900 dark:text-gray-100">{{ $vendor->name }}</td>
+                        <td class="sticky left-0 z-10 bg-white px-4 py-3 text-sm font-medium text-gray-900 dark:bg-gray-900 dark:text-gray-100">
+                            <a href="{{ route('vendors.show', $vendor) }}" class="text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300">
+                                {{ $vendor->name }}
+                            </a>
+                        </td>
                         @if ($showContact)
                             <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{{ $vendor->contact_name ?: '—' }}</td>
                         @endif
@@ -93,6 +98,9 @@
                                     +{{ (int) $unlinkedForVendor->transaction_count }} unlinked
                                 </span>
                             @endif
+                        </td>
+                        <td class="px-4 py-3 text-right text-sm tabular-nums {{ ((float) ($vendor->amount_owed ?? 0)) > 0 ? 'font-semibold text-gray-900 dark:text-gray-100' : 'text-gray-500 dark:text-gray-400' }}">
+                            ${{ number_format((float) ($vendor->amount_owed ?? 0), 2) }}
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-right text-sm">
                             @can('create', \App\Models\BusinessEntity::class)

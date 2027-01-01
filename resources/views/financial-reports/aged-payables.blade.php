@@ -3,7 +3,12 @@
 
     $formRoute = route('financial-reports.aged-payables');
     $reportsHubUrl = ReportScopeQuery::hubUrl($formsScope, $formsEntityIds);
-    $reportQuery = function (array $merge = []) use ($formsScope, $formsEntityIds) {
+    $vendor = $vendor ?? null;
+    $reportQuery = function (array $merge = []) use ($formsScope, $formsEntityIds, $vendor) {
+        if ($vendor) {
+            $merge['vendor_id'] = $vendor->id;
+        }
+
         return ReportScopeQuery::build($formsScope, $formsEntityIds, $merge);
     };
     $money = fn (float $amount): string => '$'.number_format($amount, 2);
@@ -18,11 +23,14 @@
 
 <x-report-shell
     title="Aged payables"
-    :subtitle="'Unpaid bills as of '.$report['as_of_label'].', aged by due date'"
+    :subtitle="'Unpaid bills as of '.$report['as_of_label'].', aged by due date'.($vendor ? ' · '.$vendor->name : '')"
     :entity-scope-label="$entityScopeLabel">
 
     <x-slot:filters>
         <form method="GET" action="{{ $formRoute }}" class="flex flex-wrap items-end gap-3">
+            @if ($vendor)
+                <input type="hidden" name="vendor_id" value="{{ $vendor->id }}">
+            @endif
             <x-report-entity-scope-picker
                 :business-entities="$businessEntities"
                 :forms-scope="$formsScope"

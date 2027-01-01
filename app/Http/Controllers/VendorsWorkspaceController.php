@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\BusinessEntity;
 use App\Models\Transaction;
 use App\Models\Vendor;
+use App\Services\ContactAmountOwedService;
 use App\Services\VendorSyncService;
 use App\Support\TableSort;
 use Illuminate\Database\Eloquent\Builder;
@@ -74,7 +75,7 @@ class VendorsWorkspaceController extends Controller
 
     public static function tableSort(Request $request): TableSort
     {
-        return TableSort::resolve($request, ['name', 'email', 'phone', 'abn', 'transactions'], 'name', 'asc');
+        return TableSort::resolve($request, ['name', 'email', 'phone', 'abn', 'transactions', 'owed'], 'name', 'asc');
     }
 
     public static function unlinkedSort(Request $request): TableSort
@@ -96,7 +97,7 @@ class VendorsWorkspaceController extends Controller
     }
 
     /**
-     * @return \Illuminate\Database\Eloquent\Collection<int, Vendor>
+     * @return Collection<int, Vendor>
      */
     public static function sortedVendors(Request $request)
     {
@@ -112,7 +113,32 @@ class VendorsWorkspaceController extends Controller
             'transactions' => 'transactions_count',
         ], 'name');
 
-        return $query->get();
+        $vendors = $query->get();
+        self::attachAmountOwed($vendors);
+
+        if ($tableSort->column === 'owed') {
+            $vendors = $vendors
+                ->sortBy(fn (Vendor $vendor) => (float) $vendor->amount_owed, SORT_REGULAR, $tableSort->order === 'desc')
+                ->values();
+        }
+
+        return $vendors;
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Collection<int, Vendor>|Collection<int, Vendor>  $vendors
+     */
+    public static function attachAmountOwed($vendors): void
+    {
+        $amountOwed = app(ContactAmountOwedService::class);
+        $owedByVendor = $amountOwed->vendorUnpaidByVendorId(
+            $amountOwed->entityIds(),
+            $vendors->pluck('id')->all(),
+        );
+
+        $vendors->each(function (Vendor $vendor) use ($owedByVendor): void {
+            $vendor->setAttribute('amount_owed', $owedByVendor[$vendor->id] ?? 0.0);
+        });
     }
 
     /**

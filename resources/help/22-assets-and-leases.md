@@ -15,6 +15,8 @@ Open the owning entity, go to the **Assets** tab and select **Add Asset**. **Ent
 
 The tabs on an asset depend on its type. Cars have Registration, Insurance and Service History. Properties have Tenants, Leases, Financials and Invoices.
 
+To find a tenant without opening each property, use [Tenants](help:tenants).
+
 ## Set up a tenancy
 
 1. Open the property and select **Add Tenant**. Include an email address so invoices and reminders can be sent.

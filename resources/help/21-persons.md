@@ -13,7 +13,7 @@ A person is someone who holds a role in one or more of your entities: Director, 
 
 ## Add a person
 
-1. Open **Entities → Persons** and select **Add person**.
+1. Open **Contacts → Persons** and select **Add person**.
 2. Enter their details.
 3. Under **First business role**, choose the entity and role, then select **Create person**.
 

@@ -12,7 +12,7 @@ Everything here belongs to a **business entity**, such as a company or trust. As
 ## Set up a new entity
 
 1. Open **Entities → Business entities** and select **Add entity**. Fill in the date shown for the type: **Registration date** for a company, **Commencement date** for a sole trader, **Formation date** for a partnership, or **Establishment date** for a trust. Also set **GST registered**, **BAS reporting** and **Income tax return required**, because compliance reminders and the GST report use them.
-2. Add the people involved under **Entities → Persons** and give each one a role, such as Director or Trustee.
+2. Add the people involved under **Contacts → Persons** and give each one a role, such as Director or Trustee.
 3. Add the entity's bank accounts under **Accounting → Bank accounts**. New accounts start as **General**. Open **Edit account** and set **Purpose** to **Loan**, **Offset** or **Rent receiving** when that is what the account is for.
 4. Open the entity and add its properties or cars on the **Assets** tab. For a property, link its loan, offset and rent accounts.
 5. Add tenants and leases on each property.
@@ -26,10 +26,11 @@ Everything here belongs to a **business entity**, such as a company or trust. As
 - **Invoices** is the list of money customers owe you.
 - **Bills & tasks** collects draft and unpaid bills, due dates and reminders.
 - **Bank overview** compares statement balances with your books for every account.
-- **Accounting** holds bank accounts, transactions, the chart of accounts, journal entries and vendors.
+- **Accounting** holds bank accounts, transactions, the chart of accounts and journal entries.
 - **Tax** holds the GST worksheet and ATO lodgements.
 - **Reports** opens profit and loss, balance sheet, aged receivables, aged payables and the other usual reports.
-- **Entities** holds business entities, assets and persons.
+- **Contacts** holds persons, tenants and vendors. Those lists stay separate.
+- **Entities** holds business entities and assets.
 - **Portfolio** covers property performance.
 - **Emails** is your mailbox, with uploads and templates.
 
@@ -41,10 +42,10 @@ Choose the entity once in the menu beside Help. It remembers **All entities** or
 
 | Contact | Use it for | Where |
 | --- | --- | --- |
-| Person | Directors, trustees, shareholders and other office holders | Entities → Persons |
+| Person | Directors, trustees, shareholders and other office holders | Contacts → Persons |
 | Contact list | General contacts for one entity, such as an accountant | The entity's Contact Lists tab |
-| Tenant | People or businesses renting a property | The property's Tenants tab |
-| Vendor | Suppliers you pay | Accounting → Vendors |
+| Tenant | People or businesses renting a property | Contacts → Tenants, or the property's Tenants tab |
+| Vendor | Suppliers you pay | Contacts → Vendors |
 
 Add real estate agencies when you add a tenant on a property.
 

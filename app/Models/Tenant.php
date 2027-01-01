@@ -29,6 +29,11 @@ class Tenant extends Model
         return $this->belongsTo(Asset::class);
     }
 
+    public function leases()
+    {
+        return $this->hasMany(Lease::class);
+    }
+
     /**
      * Managing real estate agency (not a business entity / your company).
      */

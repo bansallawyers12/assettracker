@@ -172,6 +172,7 @@ it('drops the old page entity filter when the header choice changes', function (
     'transactions' => ['transactions.index', 'entity_id', ''],
     'bills and tasks' => ['bills-tasks.index', 'entity_id', ''],
     'assets' => ['assets.index', 'entity_id', ''],
+    'tenants' => ['tenants.index', 'entity_id', ''],
     'bank accounts' => ['bank-accounts.index', 'entity_id', ''],
     'bank overview' => ['bank-accounts.overview', 'holder', 'entity:'],
 ]);

@@ -32,7 +32,7 @@
                     $journalEntriesNavActive = request()->routeIs('financial-reports.journal-entries.*', 'business-entities.financial-reports.journal-entries.*');
                     $accountingActive = $bankAccountsNavActive
                         || $journalEntriesNavActive
-                        || request()->routeIs('transactions.*', 'chart-of-accounts.*', 'vendors.*');
+                        || request()->routeIs('transactions.*', 'chart-of-accounts.*');
                 @endphp
                 <x-dropdown align="left" width="56">
                     <x-slot name="trigger">
@@ -64,12 +64,6 @@
                             <div class="flex items-center gap-2">
                                 <x-lucide-book-open class="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
                                 <span>{{ __('Journal entries') }}</span>
-                            </div>
-                        </x-dropdown-link>
-                        <x-dropdown-link :href="route('vendors.index')" :active="request()->routeIs('vendors.*')">
-                            <div class="flex items-center gap-2">
-                                <x-lucide-truck class="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
-                                <span>{{ __('Vendors') }}</span>
                             </div>
                         </x-dropdown-link>
                     </x-slot>
@@ -184,9 +178,42 @@
                     </x-slot>
                 </x-dropdown>
 
+                {{-- Contacts Dropdown --}}
+                @php
+                    $contactsActive = request()->routeIs('persons.*', 'tenants.*', 'vendors.*');
+                @endphp
+                <x-dropdown align="left" width="56">
+                    <x-slot name="trigger">
+                        <button type="button" class="inline-flex items-center gap-1 rounded-lg px-2.5 lg:px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap {{ $contactsActive ? 'text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800' }}">
+                            <span>{{ __('Contacts') }}</span>
+                            <x-lucide-chevron-down class="w-3.5 h-3.5 opacity-60 shrink-0" aria-hidden="true" />
+                        </button>
+                    </x-slot>
+                    <x-slot name="content">
+                        <x-dropdown-link :href="route('persons.index')" :active="request()->routeIs('persons.*')">
+                            <div class="flex items-center gap-2">
+                                <x-lucide-users class="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
+                                <span>{{ __('Persons') }}</span>
+                            </div>
+                        </x-dropdown-link>
+                        <x-dropdown-link :href="route('tenants.index')" :active="request()->routeIs('tenants.*')">
+                            <div class="flex items-center gap-2">
+                                <x-lucide-house class="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
+                                <span>{{ __('Tenants') }}</span>
+                            </div>
+                        </x-dropdown-link>
+                        <x-dropdown-link :href="route('vendors.index')" :active="request()->routeIs('vendors.*')">
+                            <div class="flex items-center gap-2">
+                                <x-lucide-truck class="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
+                                <span>{{ __('Vendors') }}</span>
+                            </div>
+                        </x-dropdown-link>
+                    </x-slot>
+                </x-dropdown>
+
                 {{-- Entities Dropdown --}}
                 @php
-                    $entitiesActive = request()->routeIs('business-entities.*', 'assets.*', 'persons.*')
+                    $entitiesActive = request()->routeIs('business-entities.*', 'assets.*')
                         && ! request()->routeIs(
                             'business-entities.invoices.*',
                             'business-entities.rent-invoices.*',
@@ -216,12 +243,6 @@
                                 <div class="flex items-center gap-2">
                                     <x-lucide-package class="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
                                     <span>{{ __('Assets') }}</span>
-                                </div>
-                            </x-dropdown-link>
-                            <x-dropdown-link :href="route('persons.index')" :active="request()->routeIs('persons.*')">
-                                <div class="flex items-center gap-2">
-                                    <x-lucide-users class="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
-                                    <span>{{ __('Persons') }}</span>
                                 </div>
                             </x-dropdown-link>
                         </x-slot>
@@ -254,12 +275,6 @@
                                 <div class="flex items-center gap-2">
                                     <x-lucide-package class="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
                                     <span>{{ __('Assets') }}</span>
-                                </div>
-                            </x-dropdown-link>
-                            <x-dropdown-link :href="route('persons.index')" :active="request()->routeIs('persons.*')">
-                                <div class="flex items-center gap-2">
-                                    <x-lucide-users class="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
-                                    <span>{{ __('Persons') }}</span>
                                 </div>
                             </x-dropdown-link>
                             <div class="border-t border-gray-100 dark:border-gray-700 my-1"></div>
@@ -405,6 +420,19 @@
             <x-responsive-nav-link :href="route('financial-reports.journal-entries.index')" :active="request()->routeIs('financial-reports.journal-entries.*', 'business-entities.financial-reports.journal-entries.*')">
                 {{ __('Journal entries') }}
             </x-responsive-nav-link>
+
+            {{-- Contacts Section --}}
+            <div class="pt-3 pb-1">
+                <div class="px-3 text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+                    {{ __('Contacts') }}
+                </div>
+            </div>
+            <x-responsive-nav-link :href="route('persons.index')" :active="request()->routeIs('persons.*')">
+                {{ __('Persons') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('tenants.index')" :active="request()->routeIs('tenants.*')">
+                {{ __('Tenants') }}
+            </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('vendors.index')" :active="request()->routeIs('vendors.*')">
                 {{ __('Vendors') }}
             </x-responsive-nav-link>
@@ -464,9 +492,6 @@
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('assets.index')" :active="request()->routeIs('assets.*') && ! request()->routeIs('assets.financials')">
                 {{ __('Assets') }}
-            </x-responsive-nav-link>
-            <x-responsive-nav-link :href="route('persons.index')" :active="request()->routeIs('persons.*')">
-                {{ __('Persons') }}
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('portfolio.index')" :active="request()->routeIs('portfolio.*', 'assets.financials')">
                 {{ __('Portfolio') }}

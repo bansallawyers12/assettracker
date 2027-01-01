@@ -32,34 +32,40 @@ it('puts invoices on the top bar and groups tax reports and accounting', functio
         ->and($desktopNav)->toContain("{{ __('Portfolio') }}")
         ->and($desktopNav)->toContain("{{ __('Emails') }}")
         ->and($desktopNav)->toContain("{{ __('More') }}")
-        ->and($desktopNav)->not->toContain("{{ __('Contacts') }}");
+        ->and($desktopNav)->toContain("{{ __('Contacts') }}");
 
     $accountingPos = strpos($desktopNav, '{{-- Accounting Dropdown --}}');
     $taxPos = strpos($desktopNav, '{{-- Tax Dropdown --}}');
     $reportsPos = strpos($desktopNav, '{{-- Reports Dropdown --}}');
+    $contactsPos = strpos($desktopNav, '{{-- Contacts Dropdown --}}');
     $entitiesPos = strpos($desktopNav, '{{-- Entities Dropdown --}}');
 
     expect($accountingPos)->not->toBeFalse()
         ->and($taxPos)->toBeGreaterThan($accountingPos)
         ->and($reportsPos)->toBeGreaterThan($taxPos)
-        ->and($entitiesPos)->toBeGreaterThan($reportsPos);
+        ->and($contactsPos)->toBeGreaterThan($reportsPos)
+        ->and($entitiesPos)->toBeGreaterThan($contactsPos);
 
     $accountingBlock = substr($desktopNav, $accountingPos, $taxPos - $accountingPos);
     $taxBlock = substr($desktopNav, $taxPos, $reportsPos - $taxPos);
+    $contactsBlock = substr($desktopNav, $contactsPos, $entitiesPos - $contactsPos);
     $entitiesBlock = substr($desktopNav, $entitiesPos);
 
     expect($accountingBlock)->toContain("route('bank-accounts.index')")
         ->and($accountingBlock)->toContain("route('transactions.index')")
         ->and($accountingBlock)->toContain("route('chart-of-accounts.index')")
         ->and($accountingBlock)->toContain("route('financial-reports.journal-entries.index')")
-        ->and($accountingBlock)->toContain("route('vendors.index')")
+        ->and($accountingBlock)->not->toContain("route('vendors.index')")
         ->and($accountingBlock)->not->toContain("route('invoices.index')")
         ->and($taxBlock)->toContain("route('financial-reports.gst')")
         ->and($taxBlock)->toContain("route('financial-reports.ato-lodgements')")
+        ->and($contactsBlock)->toContain("route('persons.index')")
+        ->and($contactsBlock)->toContain("route('tenants.index')")
+        ->and($contactsBlock)->toContain("route('vendors.index')")
         ->and($entitiesBlock)->toContain("route('business-entities.index')")
         ->and($entitiesBlock)->toContain("route('assets.index')")
         ->and($entitiesBlock)->toContain("! request()->routeIs('assets.financials')")
-        ->and($entitiesBlock)->toContain("route('persons.index')")
+        ->and($entitiesBlock)->not->toContain("route('persons.index')")
         ->and($entitiesBlock)->not->toContain("route('financial-reports.ato-lodgements')");
 
     expect($mobileNav)->toContain("{{ __('Invoices') }}")
@@ -69,7 +75,7 @@ it('puts invoices on the top bar and groups tax reports and accounting', functio
         ->and($mobileNav)->toContain("route('financial-reports.journal-entries.index')")
         ->and($mobileNav)->toContain("route('financial-reports.profit-loss')")
         ->and($mobileNav)->toContain("{{ __('Accounting') }}")
-        ->and($mobileNav)->not->toContain("{{ __('Contacts') }}");
+        ->and($mobileNav)->toContain("{{ __('Contacts') }}");
 });
 
 it('renders the rearranged top bar for an authenticated user', function () {
@@ -82,10 +88,11 @@ it('renders the rearranged top bar for an authenticated user', function () {
         ->assertSee('Tax')
         ->assertSee('Bills & tasks')
         ->assertSee('Bank overview')
+        ->assertSee('Contacts')
         ->assertSee(route('invoices.index'), false)
         ->assertSee(route('financial-reports.gst'), false)
         ->assertSee(route('financial-reports.ato-lodgements'), false)
         ->assertSee(route('financial-reports.profit-loss'), false)
         ->assertSee(route('financial-reports.journal-entries.index'), false)
-        ->assertDontSee('Contacts');
+        ->assertSee(route('tenants.index'), false);
 });

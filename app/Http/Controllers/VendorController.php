@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\BusinessEntity;
 use App\Models\Vendor;
+use App\Services\ContactAmountOwedService;
 use App\Services\VendorSyncService;
+use App\Support\WorkingEntityScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,7 +16,9 @@ use Illuminate\View\View;
 class VendorController extends Controller
 {
     public function __construct(
-        private readonly VendorSyncService $vendorSync
+        private readonly VendorSyncService $vendorSync,
+        private readonly ContactAmountOwedService $amountOwed,
+        private readonly WorkingEntityScope $workingEntity,
     ) {}
 
     public function index(Request $request): View
@@ -37,6 +41,25 @@ class VendorController extends Controller
             'tableSort',
             'unlinkedSort',
             'searchQuery'
+        ));
+    }
+
+    public function show(Vendor $vendor): View
+    {
+        $this->authorize('viewAny', BusinessEntity::class);
+
+        $entityIds = $this->amountOwed->entityIds();
+        $unpaidBills = $this->amountOwed->unpaidBillsForVendor($vendor, $entityIds);
+        $paidBills = $this->amountOwed->paidBillsForVendor($vendor, $entityIds);
+        $amountOwed = round((float) $unpaidBills->sum('amount'), 2);
+        $workingEntityName = $this->workingEntity->selectedEntity()?->legal_name;
+
+        return view('vendors.show', compact(
+            'vendor',
+            'unpaidBills',
+            'paidBills',
+            'amountOwed',
+            'workingEntityName',
         ));
     }
 

@@ -21,7 +21,7 @@ class AgedPayablesReportService
      *     totals: array{current: float, days_1_30: float, days_31_60: float, days_61_90: float, older: float, total: float, bill_count: int, overdue: float}
      * }
      */
-    public function report(array $entityIds, ?Carbon $asOf = null): array
+    public function report(array $entityIds, ?Carbon $asOf = null, ?int $vendorId = null): array
     {
         $asOf = ($asOf ?? Carbon::now(self::TIMEZONE))->copy()->timezone(self::TIMEZONE)->startOfDay();
         $ids = array_values(array_unique(array_filter(array_map('intval', $entityIds))));
@@ -31,6 +31,7 @@ class AgedPayablesReportService
             : Transaction::query()
                 ->awaitingPayment()
                 ->whereIn('business_entity_id', $ids)
+                ->when($vendorId, fn ($query) => $query->where('vendor_id', $vendorId))
                 ->with(['businessEntity', 'vendor', 'lines'])
                 ->orderBy('due_date')
                 ->orderBy('id')

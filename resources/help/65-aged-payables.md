@@ -12,7 +12,7 @@ link_label: Open Aged payables
 
 ## Read the report
 
-1. Open **Reports**, then **Aged payables**. The report follows the entity chosen in the top bar.
+1. Open **Reports**, then **Aged payables**. The report follows the entity chosen in the top bar. From a vendor page, **Aged payables** opens this report for that vendor.
 2. Each row is a vendor. Bills with no vendor group under **No vendor**.
 3. Amounts are the unpaid bill totals.
 4. **Current** is not yet due, including bills with no due date. The other columns are days past the due date: 1–30, 31–60, 61–90, and Older.

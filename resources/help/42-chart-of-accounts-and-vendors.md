@@ -18,6 +18,6 @@ link_label: Open Chart of accounts
 
 ## Vendors
 
-[Vendors](route:vendors.index) are the suppliers you choose on expenses and bills. Editing a vendor updates every transaction linked to it. [Aged payables](help:aged-payables) groups unpaid approved bills by vendor.
+[Vendors](route:vendors.index) are the suppliers you choose on expenses and bills. Open **Contacts → Vendors**. Editing a vendor updates every transaction linked to it. Select a vendor name to see unpaid bills, paid bills, and **You owe**. [Aged payables](help:aged-payables) groups unpaid approved bills by vendor.
 
 If older transactions have a typed vendor name that is not linked, the Vendors page shows **Resolve unlinked vendor names**. **Auto-link and create** handles them in bulk, or you can link each one yourself. That section appears only when unlinked names exist.

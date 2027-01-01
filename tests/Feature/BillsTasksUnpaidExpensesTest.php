@@ -103,6 +103,23 @@ it('selects the same bills as the transaction direction used by the dashboard', 
         ->and(Transaction::query()->awaitingExpensePayment()->orderBy('id')->pluck('id')->all())->toBe($expected);
 });
 
+it('leaves unpaid income out of the dashboard bill due items', function () {
+    $user = User::factory()->create();
+    $entity = unpaidExpenseEntity();
+
+    unpaidExpenseBill($entity);
+    unpaidExpenseBill($entity, [
+        'description' => 'Unpaid rent receipt',
+        'transaction_type' => 'other_income',
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertSuccessful()
+        ->assertSee('Bill due: Current supplier bill', false)
+        ->assertDontSee('Unpaid rent receipt', false);
+});
+
 it('keeps a net-expense split bill on the unpaid list', function () {
     $user = User::factory()->create();
     $entity = unpaidExpenseEntity();

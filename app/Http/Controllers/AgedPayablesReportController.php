@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ResolvesReportEntityScope;
 use App\Models\BusinessEntity;
+use App\Models\Vendor;
 use App\Services\AgedPayablesReportService;
 use App\Support\ReportEntityScopeLabel;
 use Illuminate\Http\RedirectResponse;
@@ -36,7 +37,13 @@ class AgedPayablesReportController extends Controller
                 ->with('error', 'No reporting entities are available.');
         }
 
-        $report = $this->agedPayablesReportService->report($entityIds);
+        $vendorId = $request->integer('vendor_id') ?: null;
+        $vendor = $vendorId ? Vendor::query()->find($vendorId) : null;
+        if ($vendorId && $vendor === null) {
+            $vendorId = null;
+        }
+
+        $report = $this->agedPayablesReportService->report($entityIds, null, $vendor?->id);
         $businessEntities = BusinessEntity::forFinancialReports()->orderBy('legal_name')->get();
         $formsScope = $request->input('scope') === 'selected' ? 'selected' : 'all';
         $formsEntityIds = $formsScope === 'selected' ? $entityIds : [];
@@ -58,6 +65,7 @@ class AgedPayablesReportController extends Controller
             'formsScope' => $formsScope,
             'formsEntityIds' => $formsEntityIds,
             'entityScopeLabel' => $entityScopeLabel,
+            'vendor' => $vendor,
         ]);
     }
 }

@@ -26,6 +26,7 @@ final class WorkingEntityScope
         'transactions.index' => 'entity_id',
         'bills-tasks.index' => 'entity_id',
         'assets.index' => 'entity_id',
+        'tenants.index' => 'entity_id',
         'bank-accounts.index' => 'entity_id',
         'bank-accounts.overview' => 'holder',
     ];
