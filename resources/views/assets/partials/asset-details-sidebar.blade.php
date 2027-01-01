@@ -142,6 +142,25 @@
                             ${{ number_format($asset->current_value ?? 0, 2) }}
                         </dd>
                     </div>
+                    @if ($asset->is_depreciable)
+                        <div class="rounded-lg bg-gray-50 dark:bg-gray-800/60 px-3 py-2.5 border border-gray-100 dark:border-gray-700">
+                            <dt class="text-xs font-medium text-gray-500 dark:text-gray-400">Book Value</dt>
+                            <dd class="mt-0.5 text-sm font-bold text-gray-900 dark:text-gray-100 tabular-nums">
+                                ${{ number_format($asset->book_value ?? max(0, (float) $asset->acquisition_cost - (float) $asset->accumulated_depreciation), 2) }}
+                            </dd>
+                        </div>
+                    @endif
+                    @if ($asset->disposal_date)
+                        <div class="rounded-lg bg-gray-50 dark:bg-gray-800/60 px-3 py-2.5 border border-gray-100 dark:border-gray-700 sm:col-span-2">
+                            <dt class="text-xs font-medium text-gray-500 dark:text-gray-400">Sold</dt>
+                            <dd class="mt-0.5 text-sm font-bold text-gray-900 dark:text-gray-100 tabular-nums">
+                                ${{ number_format((float) ($asset->disposal_amount ?? 0), 2) }}
+                            </dd>
+                            <dd class="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+                                Sale Date: {{ $asset->disposal_date->format('d/m/Y') }}
+                            </dd>
+                        </div>
+                    @endif
                 </dl>
             </div>
 

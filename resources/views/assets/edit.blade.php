@@ -62,6 +62,7 @@
                             </select>
                             @error('status') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
                         </div>
+                        @include('assets.partials.depreciation-disposal-fields', ['asset' => $asset])
                         <div class="mb-4">
                             <label for="description" class="block text-sm font-medium text-gray-700">Description</label>
                             <textarea name="description" id="description" class="mt-1 block w-full border-gray-300 rounded-md shadow-xs focus:ring-indigo-500 focus:border-indigo-500">{{ old('description', $asset->description) }}</textarea>

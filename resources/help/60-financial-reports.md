@@ -19,7 +19,7 @@ Most reports offer **Export CSV** or **Print / PDF**. **Compare → Prior year**
 
 ## What feeds the reports
 
-Reports add up posted ledger entries from paid transactions, posted invoices, manual journals and depreciation.
+Reports add up posted ledger entries from paid transactions, posted invoices, manual journals, depreciation and asset disposals.
 
 - **Draft and unpaid bills are left out** until they are marked paid.
 - **Invoices count when posted**, even before the customer pays. Draft invoices are left out.

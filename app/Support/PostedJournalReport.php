@@ -22,6 +22,8 @@ class PostedJournalReport
 
     public const SOURCE_DEPRECIATION = 'depreciation';
 
+    public const SOURCE_DISPOSAL = 'disposal';
+
     public const SOURCE_MANUAL = 'manual';
 
     public const SOURCE_OPENING = 'opening_balance';
@@ -118,7 +120,7 @@ class PostedJournalReport
         return match ($entry->source_type) {
             Invoice::class => self::SOURCE_INVOICE,
             Transaction::class => self::SOURCE_TRANSACTION,
-            Asset::class => self::SOURCE_DEPRECIATION,
+            Asset::class => $this->assetSourceKey($entry),
             default => self::SOURCE_ALL,
         };
     }
@@ -129,6 +131,7 @@ class PostedJournalReport
             self::SOURCE_INVOICE => 'Invoice',
             self::SOURCE_TRANSACTION => 'Transaction',
             self::SOURCE_DEPRECIATION => 'Depreciation',
+            self::SOURCE_DISPOSAL => 'Disposal',
             self::SOURCE_OPENING => 'Opening balance',
             self::SOURCE_MANUAL => 'Manual',
             default => 'Journal',
@@ -166,7 +169,7 @@ class PostedJournalReport
             self::SOURCE_INVOICE => $entityId > 0
                 ? route('business-entities.invoices.show', [$entityId, $sourceId])
                 : null,
-            self::SOURCE_DEPRECIATION => $entityId > 0
+            self::SOURCE_DEPRECIATION, self::SOURCE_DISPOSAL => $entityId > 0
                 ? route('business-entities.assets.show', [$entityId, $sourceId])
                 : null,
             default => null,
@@ -183,6 +186,7 @@ class PostedJournalReport
             self::SOURCE_INVOICE => 'Invoices',
             self::SOURCE_TRANSACTION => 'Transactions',
             self::SOURCE_DEPRECIATION => 'Depreciation',
+            self::SOURCE_DISPOSAL => 'Disposals',
             self::SOURCE_MANUAL => 'Manual journals',
             self::SOURCE_OPENING => 'Opening balances',
         ];
@@ -221,13 +225,31 @@ class PostedJournalReport
         return match ($sourceFilter) {
             self::SOURCE_INVOICE => $query->where('source_type', Invoice::class),
             self::SOURCE_TRANSACTION => $query->where('source_type', Transaction::class),
-            self::SOURCE_DEPRECIATION => $query->where('source_type', Asset::class),
+            self::SOURCE_DEPRECIATION => $query->where('source_type', Asset::class)
+                ->where('reference_number', 'not like', 'DISP-%')
+                ->where('reference_number', 'not like', 'REV-DISP-%'),
+            self::SOURCE_DISPOSAL => $query->where('source_type', Asset::class)
+                ->where(function ($disposalQuery) {
+                    $disposalQuery->where('reference_number', 'like', 'DISP-%')
+                        ->orWhere('reference_number', 'like', 'REV-DISP-%');
+                }),
             self::SOURCE_MANUAL => $query->whereNull('source_type')
                 ->where('reference_number', 'not like', 'OPEN-%'),
             self::SOURCE_OPENING => $query->whereNull('source_type')
                 ->where('reference_number', 'like', 'OPEN-%'),
             default => $query,
         };
+    }
+
+    private function assetSourceKey(JournalEntry $entry): string
+    {
+        $reference = (string) ($entry->reference_number ?? '');
+
+        if (str_starts_with($reference, 'DISP-') || str_starts_with($reference, 'REV-DISP-')) {
+            return self::SOURCE_DISPOSAL;
+        }
+
+        return self::SOURCE_DEPRECIATION;
     }
 
     private function normalizeSourceFilter(string $sourceFilter): string

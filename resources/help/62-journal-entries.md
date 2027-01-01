@@ -8,7 +8,7 @@ link: financial-reports.journal-entries.index
 link_label: Open Journal entries
 ---
 
-Use a manual journal for entries that do not come from a transaction or invoice, such as opening balances or equity adjustments.
+Use a manual journal for entries that do not come from a transaction, invoice, depreciation or asset disposal, such as opening balances or equity adjustments.
 
 ## Post a journal
 

@@ -96,6 +96,14 @@
                                     </div>
 
                                     <div class="bank-field bank-form-grid-full">
+                                        @include('assets.partials.depreciation-disposal-fields', [
+                                            'asset' => null,
+                                            'fieldClass' => 'bank-field-control',
+                                            'labelClass' => 'bank-field-label',
+                                        ])
+                                    </div>
+
+                                    <div class="bank-field bank-form-grid-full">
                                         <label for="description" class="bank-field-label">{{ __('Description') }}</label>
                                         <textarea name="description" id="description" rows="3" class="bank-field-control">{{ old('description') }}</textarea>
                                         @error('description') <p class="bank-field-error">{{ $message }}</p> @enderror

@@ -84,6 +84,7 @@ class ChartOfAccountSeeder extends Seeder
             ['4150', 'Reimbursement of Expenses', 'income', 'operating_income', 'Expenses recharged to and reimbursed by tenants or third parties'],
             ['4200', 'Interest Income', 'income', 'other_income', 'Interest earned on bank deposits and loans receivable'],
             ['4900', 'Other Income', 'income', 'other_income', 'Miscellaneous income not classified elsewhere'],
+            ['4910', 'Gain on Disposal of Assets', 'income', 'other_income', 'Gain when a depreciable asset is sold for more than its book value'],
 
             // ── EXPENSES ────────────────────────────────────────────────────────
             ['5100', 'Water Service Expenses', 'expense', 'operating_expense', 'Water usage and sewerage charges for investment properties'],
@@ -105,6 +106,7 @@ class ChartOfAccountSeeder extends Seeder
             ['7500', 'Interest Expense', 'expense', 'operating_expense', 'Interest on mortgages and other borrowings'],
             ['7510', 'Loan Fees', 'expense', 'operating_expense', 'Loan establishment, package, and other borrowing fees (cash path); on a loan ledger these still capitalise vs 4000'],
             ['5900', 'Other Expenses', 'expense', 'other_expense', 'Miscellaneous expenses not classified elsewhere'],
+            ['5910', 'Loss on Disposal of Assets', 'expense', 'other_expense', 'Loss when a depreciable asset is sold for less than its book value'],
         ];
     }
 }

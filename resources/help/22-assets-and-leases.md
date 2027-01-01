@@ -2,7 +2,7 @@
 title: Assets, tenants and leases
 category: Entities
 summary: Add properties and cars, then set up tenants and leases.
-keywords: property, house, car, vehicle, tenant, lease, rent, move to trust
+keywords: property, house, car, vehicle, tenant, lease, rent, move to trust, sold, disposal, depreciation
 routes: assets.index, business-entities.assets.*
 tabs: business-entities.show#tab_assets
 link: assets.index
@@ -14,6 +14,8 @@ link_label: Open Assets
 Open the owning entity, go to the **Assets** tab and select **Add Asset**. **Entities → Assets** lists every asset, or only the assets for the entity chosen in the top bar.
 
 The tabs on an asset depend on its type. Cars have Registration, Insurance and Service History. Properties have Tenants, Leases, Financials and Invoices.
+
+Cars start as depreciable assets. Tick **Depreciable asset** for other assets that should be written down, and enter **Useful Life (years)** so monthly depreciation can post.
 
 To find a tenant without opening each property, use [Tenants](help:tenants).
 
@@ -35,3 +37,13 @@ On the property's **Details** tab, use **Manage links** under **Linked Accounts*
 ## Move an asset to a trust
 
 **Move to trust** appears on assets held by a company when an open trust is available. It reassigns the asset and its history to correct a record. It does not record a sale, and bank links that are not valid for the trust are removed.
+
+## Sell a car or other depreciable asset
+
+1. Record the sale proceeds on a bank **Asset Sales** transaction, or on an invoice that is not a lease rent invoice. That receipt keeps the cash or the amount owed.
+2. Edit the asset, set **Status** to **Sold**, and enter the **Sale Date** and **Sale Proceeds** excluding GST.
+3. Save the asset.
+
+Saving posts a disposal journal. It clears the purchase price from Property & Assets and clears accumulated depreciation, then posts a gain or loss. The journal does not move Bank/Cash or Accounts Receivable. Those stay on the bank transaction or invoice.
+
+If you record the receipt after marking the asset Sold, save the bank transaction or post the invoice and the disposal journal updates. Changing the asset back from Sold reverses the disposal journal.

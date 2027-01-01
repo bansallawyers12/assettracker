@@ -20,6 +20,16 @@
             <dt class="text-gray-500 dark:text-gray-400">Current Value</dt>
             <dd class="mt-0.5 text-gray-900 dark:text-gray-100">${{ number_format((float) ($asset->current_value ?? 0), 2) }}</dd>
         </div>
+        @if ($asset->disposal_date)
+            <div>
+                <dt class="text-gray-500 dark:text-gray-400">Sale Date</dt>
+                <dd class="mt-0.5 text-gray-900 dark:text-gray-100">{{ $asset->disposal_date->format('d/m/Y') }}</dd>
+            </div>
+            <div>
+                <dt class="text-gray-500 dark:text-gray-400">Sale Proceeds</dt>
+                <dd class="mt-0.5 text-gray-900 dark:text-gray-100">${{ number_format((float) ($asset->disposal_amount ?? 0), 2) }}</dd>
+            </div>
+        @endif
         <div class="sm:col-span-2">
             <dt class="text-gray-500 dark:text-gray-400">Address</dt>
             <dd class="mt-0.5 text-gray-900 dark:text-gray-100">{{ $asset->address ?: 'N/A' }}</dd>

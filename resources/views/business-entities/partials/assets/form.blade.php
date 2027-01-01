@@ -54,6 +54,13 @@
         </div>
     </div>
 
+    @include('assets.partials.depreciation-disposal-fields', [
+        'asset' => $asset,
+        'idPrefix' => 'assets_',
+        'fieldClass' => 'mt-1 block w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 text-sm shadow-xs',
+        'labelClass' => 'block text-sm font-medium text-gray-700 dark:text-gray-300',
+    ])
+
     <div>
         <label for="assets_current_value" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Current Value</label>
         <input type="number" step="0.01" name="current_value" id="assets_current_value" value="{{ old('current_value', $asset?->current_value) }}" class="mt-1 block w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 text-sm shadow-xs">

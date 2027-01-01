@@ -13,6 +13,7 @@ use App\Models\Note;
 use App\Models\RealEstateCompany;
 use App\Models\RealEstateCompanyContact;
 use App\Models\Tenant;
+use App\Services\AssetDisposalPostingService;
 use App\Services\AssetMoveToTrustService;
 use App\Services\TenantLeaseSync;
 use App\Support\RentInvoiceWorkflowInput;
@@ -129,12 +130,13 @@ class AssetController extends Controller
             'sro_updated' => 'nullable|boolean',
             'real_estate_percentage' => 'nullable|numeric|min:0|max:100',
             'rental_income' => 'nullable|numeric|min:0',
-        ], $this->phaseTwoFinanceRules(), $this->bankAccountLinkRules()), [], $this->assetFieldAttributes());
+        ], $this->phaseTwoFinanceRules(), $this->bankAccountLinkRules(), $this->depreciationAndDisposalRules($request)), [], $this->assetFieldAttributes());
 
         $validatedData['asset_type'] = $validatedData['asset_type'] ?? 'Car';
         $validatedData['current_value'] = $validatedData['current_value'] ?? 0;
         $validatedData['status'] = $validatedData['status'] ?? 'Active';
         $validatedData = $this->normalizeFinanceFieldsForAssetType($validatedData);
+        $validatedData = $this->normalizeDepreciationAndDisposalFields($validatedData, $request);
         $bankAccountLinks = $this->extractBankAccountLinks($validatedData);
         $this->validateBankAccountLinks($bankAccountLinks, $businessEntity, $validatedData['asset_type'] ?? 'Car');
 
@@ -145,6 +147,7 @@ class AssetController extends Controller
 
         $asset = $businessEntity->assets()->create($assetData);
         $this->syncBankAccountLinks($asset, $bankAccountLinks, $businessEntity, $validatedData['asset_type'] ?? 'Car');
+        app(AssetDisposalPostingService::class)->sync($asset);
 
         if ($request->expectsJson()) {
             $asset->refresh();
@@ -342,9 +345,10 @@ class AssetController extends Controller
             'sro_updated' => 'nullable|boolean',
             'real_estate_percentage' => 'nullable|numeric|min:0|max:100',
             'rental_income' => 'nullable|numeric|min:0',
-        ], $this->phaseTwoFinanceRules(), $this->bankAccountLinkRules()), [], $this->assetFieldAttributes());
+        ], $this->phaseTwoFinanceRules(), $this->bankAccountLinkRules(), $this->depreciationAndDisposalRules($request, $asset)), [], $this->assetFieldAttributes());
 
         $validatedData = $this->normalizeFinanceFieldsForAssetType($validatedData);
+        $validatedData = $this->normalizeDepreciationAndDisposalFields($validatedData, $request, $asset);
 
         if ($request->hasAny(['primary_bank_account_id', 'offset_bank_account_id', 'rental_bank_account_id', 'has_bank_account_fields'])) {
             $bankAccountLinks = $this->extractBankAccountLinks($validatedData);
@@ -353,6 +357,7 @@ class AssetController extends Controller
         }
 
         $asset->update($validatedData);
+        app(AssetDisposalPostingService::class)->sync($asset->fresh());
 
         if ($request->expectsJson()) {
             $asset->refresh();
@@ -765,7 +770,56 @@ class AssetController extends Controller
         return [
             'acquisition_date' => 'Settlement Date',
             'acquisition_cost' => 'Purchase Price',
+            'disposal_date' => 'Sale Date',
+            'disposal_amount' => 'Sale Proceeds',
+            'useful_life_years' => 'Useful Life (years)',
+            'residual_value' => 'Residual Value',
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function depreciationAndDisposalRules(Request $request, ?Asset $asset = null): array
+    {
+        $assetType = (string) $request->input('asset_type', $asset?->asset_type ?? 'Car');
+        $isDepreciable = $request->has('is_depreciable')
+            ? $request->boolean('is_depreciable')
+            : (bool) ($asset?->is_depreciable || $assetType === 'Car');
+        $soldDepreciable = $request->input('status') === 'Sold' && ($isDepreciable || $assetType === 'Car');
+
+        return [
+            'is_depreciable' => 'nullable|boolean',
+            'depreciation_method' => 'nullable|in:straight_line,reducing_balance,units_of_production',
+            'useful_life_years' => 'nullable|integer|min:1|max:100',
+            'residual_value' => 'nullable|numeric|min:0',
+            'disposal_date' => [$soldDepreciable ? 'required' : 'nullable', 'date'],
+            'disposal_amount' => [$soldDepreciable ? 'required' : 'nullable', 'numeric', 'min:0'],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function normalizeDepreciationAndDisposalFields(array $data, Request $request, ?Asset $asset = null): array
+    {
+        if ($request->has('is_depreciable')) {
+            $data['is_depreciable'] = $request->boolean('is_depreciable');
+        } elseif ($asset === null && ($data['asset_type'] ?? 'Car') === 'Car') {
+            $data['is_depreciable'] = true;
+        }
+
+        if (($data['is_depreciable'] ?? $asset?->is_depreciable) && empty($data['depreciation_method'])) {
+            $data['depreciation_method'] = $asset?->depreciation_method ?: 'straight_line';
+        }
+
+        if (($data['status'] ?? $asset?->status) !== 'Sold') {
+            $data['disposal_date'] = null;
+            $data['disposal_amount'] = null;
+        }
+
+        return $data;
     }
 
     private function ensureTenantBelongsToAsset(Asset $asset, Tenant $tenant): void

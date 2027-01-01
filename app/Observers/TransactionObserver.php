@@ -2,7 +2,9 @@
 
 namespace App\Observers;
 
+use App\Models\Asset;
 use App\Models\Transaction;
+use App\Services\AssetDisposalPostingService;
 use App\Services\LedgerLockService;
 use App\Services\TransactionPostingService;
 
@@ -11,6 +13,7 @@ class TransactionObserver
     public function __construct(
         private TransactionPostingService $postingService,
         private LedgerLockService $ledgerLock,
+        private AssetDisposalPostingService $disposalPosting,
     ) {}
 
     public function creating(Transaction $transaction): void
@@ -34,6 +37,7 @@ class TransactionObserver
     {
         $transaction->loadMissing('lines');
         $this->postingService->post($transaction);
+        $this->syncAssetDisposal($transaction);
     }
 
     public function updated(Transaction $transaction): void
@@ -43,6 +47,7 @@ class TransactionObserver
         // If changed to draft or unpaid, remove any existing journal entry
         if (! $transaction->postsToLedger()) {
             $this->postingService->unpost($transaction);
+            $this->syncAssetDisposal($transaction);
 
             return;
         }
@@ -59,10 +64,26 @@ class TransactionObserver
         if ($transaction->wasChanged($postingFields)) {
             $this->postingService->post($transaction);
         }
+
+        $this->syncAssetDisposal($transaction);
     }
 
     public function deleted(Transaction $transaction): void
     {
         $this->postingService->unpost($transaction);
+        $this->syncAssetDisposal($transaction);
+    }
+
+    private function syncAssetDisposal(Transaction $transaction): void
+    {
+        $assetId = (int) ($transaction->asset_id ?: $transaction->getOriginal('asset_id'));
+        if ($assetId < 1) {
+            return;
+        }
+
+        $asset = Asset::query()->find($assetId);
+        if ($asset) {
+            $this->disposalPosting->sync($asset);
+        }
     }
 }

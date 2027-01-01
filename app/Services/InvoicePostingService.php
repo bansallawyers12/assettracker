@@ -11,7 +11,10 @@ use Illuminate\Support\Str;
 
 class InvoicePostingService
 {
-    public function __construct(private LedgerLockService $ledgerLock) {}
+    public function __construct(
+        private LedgerLockService $ledgerLock,
+        private AssetDisposalPostingService $disposalPosting,
+    ) {}
 
     public function post(Invoice $invoice): JournalEntry
     {
@@ -76,6 +79,8 @@ class InvoicePostingService
             $invoice->status = 'approved';
             $invoice->save();
 
+            $this->syncAssetDisposal($invoice);
+
             return $entry;
         });
     }
@@ -102,7 +107,21 @@ class InvoicePostingService
             $invoice->is_posted = false;
             $invoice->status = 'draft';
             $invoice->save();
+
+            $this->syncAssetDisposal($invoice);
         });
+    }
+
+    private function syncAssetDisposal(Invoice $invoice): void
+    {
+        if (! $invoice->asset_id) {
+            return;
+        }
+
+        $asset = $invoice->asset;
+        if ($asset) {
+            $this->disposalPosting->sync($asset);
+        }
     }
 
     private function buildLines(Invoice $invoice): array

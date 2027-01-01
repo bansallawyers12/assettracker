@@ -40,6 +40,8 @@ return [
         'wages_salaries' => '5170',
         'superannuation_expense' => '5180',
         'depreciation_expense' => '5195',
+        'gain_on_disposal' => '4910',
+        'loss_on_disposal' => '5910',
         'interest_expense' => '7500',
     ],
 
@@ -60,6 +62,8 @@ return [
         '1130',
         '1150',
         '2500',
+        '4910',
+        '5910',
     ],
 
 ];

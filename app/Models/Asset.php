@@ -149,6 +149,15 @@ class Asset extends Model
         return in_array($this->asset_type, self::PROPERTY_ASSET_TYPES, true);
     }
 
+    public function shouldPostDisposalJournal(): bool
+    {
+        if ($this->status !== 'Sold' || $this->disposal_date === null || $this->disposal_amount === null) {
+            return false;
+        }
+
+        return $this->is_depreciable || $this->asset_type === 'Car';
+    }
+
     public function defaultLeaseGstApplicable(): bool
     {
         return in_array($this->asset_type, self::COMMERCIAL_RENT_GST_ASSET_TYPES, true);
