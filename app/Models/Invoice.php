@@ -132,6 +132,25 @@ class Invoice extends Model
     }
 
     /**
+     * Amount still owed for display in lists. Paid and void invoices owe nothing,
+     * even when no payment allocation is recorded against them.
+     */
+    public function outstandingAmount(): float
+    {
+        return in_array($this->status, ['paid', 'void'], true) ? 0.0 : $this->amountDue();
+    }
+
+    /**
+     * Outstanding amount in SQL, matching outstandingAmount().
+     */
+    public static function outstandingAmountSql(): string
+    {
+        $remaining = static::remainingBalanceSql();
+
+        return "(CASE WHEN invoices.status IN ('paid', 'void') OR {$remaining} < 0 THEN 0 ELSE {$remaining} END)";
+    }
+
+    /**
      * Posted invoices that still have a remaining balance.
      */
     public function scopeUnpaidPosted(Builder $query): Builder

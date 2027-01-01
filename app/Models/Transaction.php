@@ -891,6 +891,59 @@ class Transaction extends Model
     }
 
     /**
+     * Unpaid approved expense bills, matching Bills to pay and Aged payables.
+     *
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeAwaitingExpensePayment(Builder $query): Builder
+    {
+        return $query->awaitingPayment()->expenseBill();
+    }
+
+    /**
+     * Expense-direction bills, including split bills whose net cash is money out.
+     *
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeExpenseBill(Builder $query): Builder
+    {
+        $incomeTypes = array_keys(static::$incomeTypes);
+
+        return $query->where(function (Builder $outer) use ($incomeTypes) {
+            $outer->where(function (Builder $plain) use ($incomeTypes) {
+                $plain->where('transaction_type', '!=', self::TYPE_SPLIT)
+                    ->whereNotIn('transaction_type', $incomeTypes);
+            })->orWhereNull('transaction_type')->orWhere(function (Builder $split) {
+                $split->where('transaction_type', self::TYPE_SPLIT)
+                    ->whereRaw(static::splitNetCashSql().' < -0.005');
+            });
+        });
+    }
+
+    /**
+     * Net cash for a split bill: income cash minus expense cash.
+     */
+    public static function splitNetCashSql(): string
+    {
+        $incomeList = collect(array_keys(static::$incomeTypes))
+            ->map(fn (string $type): string => "'".str_replace("'", "''", $type)."'")
+            ->implode(', ');
+
+        $lineCashSql = 'CASE'
+            .' WHEN COALESCE(transaction_lines.gst_amount, 0) <= 0 THEN transaction_lines.amount'
+            ." WHEN transaction_lines.gst_basis = 'exclusive' THEN transaction_lines.amount + transaction_lines.gst_amount"
+            .' ELSE transaction_lines.amount'
+            .' END';
+
+        return '(SELECT COALESCE(SUM(CASE'
+            .' WHEN transaction_lines.transaction_type IN ('.$incomeList.') THEN '.$lineCashSql
+            .' ELSE -('.$lineCashSql.')'
+            .' END), 0) FROM transaction_lines WHERE transaction_lines.transaction_id = transactions.id)';
+    }
+
+    /**
      * Bills saved for checking, not yet treated as amounts owed.
      *
      * @param  Builder<static>  $query

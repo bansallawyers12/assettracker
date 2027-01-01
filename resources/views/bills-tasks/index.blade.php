@@ -81,7 +81,7 @@
                     <div class="flex items-center justify-between">
                         <div>
                             <p class="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">{{ __('Unpaid Bills') }}</p>
-                            <p class="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white tabular-nums">{{ number_format($tabCounts['unpaid'] ?? 0) }}</p>
+                            <p class="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white tabular-nums">${{ number_format((float) ($unpaidBillSummary['total'] ?? 0), 2) }}</p>
                         </div>
                         <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400 group-hover:scale-105 transition-transform">
                             <x-lucide-receipt class="h-6 w-6" />
@@ -89,7 +89,9 @@
                     </div>
                     <p class="mt-3 text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
                         <span class="h-2 w-2 rounded-full bg-amber-500"></span>
-                        {{ __('Awaiting settlement') }}
+                        {{ trans_choice(':count bill|:count bills', $unpaidBillSummary['count'] ?? 0, ['count' => $unpaidBillSummary['count'] ?? 0]) }}
+                        ·
+                        <span class="{{ ((float) ($unpaidBillSummary['overdue'] ?? 0)) > 0 ? 'text-red-600 dark:text-red-400' : '' }}">${{ number_format((float) ($unpaidBillSummary['overdue'] ?? 0), 2) }} {{ __('overdue') }}</span>
                     </p>
                 </button>
 
@@ -214,12 +216,21 @@
                             </div>
                             <div>
                                 <h2 class="text-sm font-semibold text-gray-900 dark:text-white">{{ $isDraftTab ? __('Drafts') : __('Unpaid Bills') }}</h2>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ $isDraftTab ? __('Bills still being checked. Drafts stay out of aged payables and Bills to pay.') : __('Approved unpaid transactions, including those without a scheduled due date.') }}</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ $isDraftTab ? __('Bills still being checked. Drafts stay out of aged payables and Bills to pay.') : __('Unpaid approved expenses, including those without a scheduled due date.') }}</p>
                             </div>
                         </div>
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-gray-900 px-3 py-1 text-xs font-medium border border-gray-200 dark:border-gray-700 shadow-2xs text-gray-600 dark:text-gray-300">
-                            {{ trans_choice(':count bill|:count bills', $listedBills->total(), ['count' => $listedBills->total()]) }}
-                        </span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            @unless ($isDraftTab)
+                                <span class="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-gray-900 px-3 py-1 text-xs font-medium border border-gray-200 dark:border-gray-700 shadow-2xs text-gray-600 dark:text-gray-300 tabular-nums">
+                                    ${{ number_format((float) ($unpaidBillSummary['total'] ?? 0), 2) }} {{ __('unpaid') }}
+                                    ·
+                                    ${{ number_format((float) ($unpaidBillSummary['overdue'] ?? 0), 2) }} {{ __('overdue') }}
+                                </span>
+                            @endunless
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-gray-900 px-3 py-1 text-xs font-medium border border-gray-200 dark:border-gray-700 shadow-2xs text-gray-600 dark:text-gray-300">
+                                {{ trans_choice(':count bill|:count bills', $listedBills->total(), ['count' => $listedBills->total()]) }}
+                            </span>
+                        </div>
                     </div>
 
                     <div class="p-5 sm:p-6">
@@ -468,7 +479,7 @@
                             </div>
                             <div>
                                 <h2 class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('Everything with a Due Date') }}</h2>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Active reminders, note deadlines, unpaid bills, asset renewals, and ASIC reviews.') }}</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Active reminders, note deadlines, unpaid expense bills, asset renewals, and ASIC reviews.') }}</p>
                             </div>
                         </div>
                         <span class="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-gray-900 px-3 py-1 text-xs font-medium border border-gray-200 dark:border-gray-700 shadow-2xs text-gray-600 dark:text-gray-300">

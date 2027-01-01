@@ -308,8 +308,8 @@
                             @endunless
                             <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('Asset') }}</th>
                             <x-sortable-table-header :label="__('Customer')" column="customer" :sort="$tableSort->column" :order="$tableSort->order" :route="$invoiceRoute" :route-params="array_merge($invoiceRouteParams, $filterQuery)" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400" />
-                            <x-sortable-table-header :label="__('Due')" column="due" :sort="$tableSort->column" :order="$tableSort->order" :route="$invoiceRoute" :route-params="array_merge($invoiceRouteParams, $filterQuery)" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400" />
-                            <x-sortable-table-header :label="__('Total')" column="total" :sort="$tableSort->column" :order="$tableSort->order" :route="$invoiceRoute" :route-params="array_merge($invoiceRouteParams, $filterQuery)" align="right" class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400" />
+                            <x-sortable-table-header :label="__('Due Date')" column="due" :sort="$tableSort->column" :order="$tableSort->order" :route="$invoiceRoute" :route-params="array_merge($invoiceRouteParams, $filterQuery)" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400" />
+                            <x-sortable-table-header :label="__('Amount Due')" column="total" :sort="$tableSort->column" :order="$tableSort->order" :route="$invoiceRoute" :route-params="array_merge($invoiceRouteParams, $filterQuery)" align="right" class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400" />
                             <x-sortable-table-header :label="__('Status')" column="status" :sort="$tableSort->column" :order="$tableSort->order" :route="$invoiceRoute" :route-params="array_merge($invoiceRouteParams, $filterQuery)" class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400" />
                         </tr>
                     </thead>
@@ -347,7 +347,12 @@
                                         @endif
                                     </div>
                                 </td>
-                                <td class="px-4 py-3.5 whitespace-nowrap text-right font-semibold tabular-nums text-gray-900 dark:text-white">{{ number_format($inv->total_amount, 2) }}</td>
+                                <td class="px-4 py-3.5 whitespace-nowrap text-right font-semibold tabular-nums text-gray-900 dark:text-white">
+                                    {{ number_format($inv->outstandingAmount(), 2) }}
+                                    @if (abs((float) $inv->total_amount - $inv->outstandingAmount()) > 0.005)
+                                        <span class="mt-0.5 block text-[10px] font-medium text-gray-400 dark:text-gray-500">{{ __('of') }} {{ number_format($inv->total_amount, 2) }}</span>
+                                    @endif
+                                </td>
                                 <td class="px-4 py-3.5">
                                     <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset {{ $statusBadge($inv->status) }}">
                                         {{ \App\Models\Invoice::$statuses[$inv->status] ?? ucfirst($inv->status) }}

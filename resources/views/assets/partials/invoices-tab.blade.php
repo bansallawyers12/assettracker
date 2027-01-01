@@ -72,8 +72,8 @@
                                 <th class="px-4 py-2 text-left font-medium text-gray-600 dark:text-gray-300">Number</th>
                                 <th class="px-4 py-2 text-left font-medium text-gray-600 dark:text-gray-300">Tenant</th>
                                 <th class="px-4 py-2 text-left font-medium text-gray-600 dark:text-gray-300">Issue</th>
-                                <th class="px-4 py-2 text-left font-medium text-gray-600 dark:text-gray-300">Due</th>
-                                <th class="px-4 py-2 text-right font-medium text-gray-600 dark:text-gray-300">Total</th>
+                                <th class="px-4 py-2 text-left font-medium text-gray-600 dark:text-gray-300">Due Date</th>
+                                <th class="px-4 py-2 text-right font-medium text-gray-600 dark:text-gray-300">Amount Due</th>
                                 <th class="px-4 py-2 text-left font-medium text-gray-600 dark:text-gray-300">Status</th>
                                 <th class="px-4 py-2 text-left font-medium text-gray-600 dark:text-gray-300">Actions</th>
                             </tr>
@@ -95,7 +95,12 @@
                                     <td class="px-4 py-2">{{ $inv->lease?->tenant?->name ?? $inv->customer_name }}</td>
                                     <td class="px-4 py-2 whitespace-nowrap">{{ $inv->issue_date->format('d/m/Y') }}</td>
                                     <td class="px-4 py-2 whitespace-nowrap">{{ $inv->due_date ? $inv->due_date->format('d/m/Y') : '—' }}</td>
-                                    <td class="px-4 py-2 text-right font-medium">${{ number_format($inv->total_amount, 2) }}</td>
+                                    <td class="px-4 py-2 text-right font-medium">
+                                        ${{ number_format($inv->outstandingAmount(), 2) }}
+                                        @if (abs((float) $inv->total_amount - $inv->outstandingAmount()) > 0.005)
+                                            <span class="mt-0.5 block text-[10px] font-medium text-gray-400 dark:text-gray-500">of ${{ number_format($inv->total_amount, 2) }}</span>
+                                        @endif
+                                    </td>
                                     <td class="px-4 py-2">
                                         <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium {{ $badge }}">{{ \App\Models\Invoice::$statuses[$inv->status] ?? ucfirst($inv->status) }}</span>
                                     </td>

@@ -192,7 +192,7 @@ class AssetController extends Controller
             $year = (int) now()->format('Y');
             $assetInvoices = Invoice::query()
                 ->where('asset_id', $asset->id)
-                ->with(['lease.tenant', 'lines'])
+                ->with(['lease.tenant', 'lines', 'paymentAllocations'])
                 ->orderByDesc('issue_date')
                 ->get();
 

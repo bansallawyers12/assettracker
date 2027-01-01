@@ -27,6 +27,7 @@ use App\Support\InvoiceEmailMessage;
 use App\Support\InvoicePaymentDetails;
 use App\Support\TableSort;
 use App\Support\WorkingEntityScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
@@ -75,16 +76,9 @@ class InvoiceController extends Controller
             $baseQuery = Invoice::where('business_entity_id', $businessEntity->id);
             $arSummary = Invoice::unpaidPostedSummary($baseQuery);
 
-            $query = (clone $baseQuery)->with(['asset', 'lease', 'attachmentDocuments']);
+            $query = (clone $baseQuery)->with(['asset', 'lease', 'attachmentDocuments', 'paymentAllocations']);
             $this->applyInvoiceListFilters($query, $filters);
-            $tableSort->applyToQuery($query, [
-                'number' => 'invoice_number',
-                'customer' => 'customer_name',
-                'issue' => 'issue_date',
-                'due' => 'due_date',
-                'total' => 'total_amount',
-                'status' => 'status',
-            ], 'issue');
+            $this->applyInvoiceListSort($query, $tableSort);
 
             $invoices = $query->paginate(20)->withQueryString();
             $filterAssets = Asset::query()
@@ -120,7 +114,7 @@ class InvoiceController extends Controller
 
         $arSummary = Invoice::unpaidPostedSummary($baseQuery);
 
-        $query = (clone $baseQuery)->with(['asset', 'businessEntity', 'lease', 'attachmentDocuments']);
+        $query = (clone $baseQuery)->with(['asset', 'businessEntity', 'lease', 'attachmentDocuments', 'paymentAllocations']);
         $this->applyInvoiceListFilters($query, $filters);
 
         if ($tableSort->column === 'entity') {
@@ -129,14 +123,7 @@ class InvoiceController extends Controller
                 ->orderBy('business_entities.legal_name', $tableSort->order)
                 ->orderByDesc('invoices.issue_date');
         } else {
-            $tableSort->applyToQuery($query, [
-                'number' => 'invoice_number',
-                'customer' => 'customer_name',
-                'issue' => 'issue_date',
-                'due' => 'due_date',
-                'total' => 'total_amount',
-                'status' => 'status',
-            ], 'issue');
+            $this->applyInvoiceListSort($query, $tableSort);
         }
 
         $invoices = $query->paginate(30)->withQueryString();
@@ -1085,6 +1072,28 @@ class InvoiceController extends Controller
             'entity_id' => $request->integer('entity_id') ?: null,
             'q' => trim($request->string('q')->toString()),
         ];
+    }
+
+    /**
+     * @param  Builder<Invoice>  $query
+     */
+    private function applyInvoiceListSort(Builder $query, TableSort $tableSort): void
+    {
+        if ($tableSort->column === 'total') {
+            $query->orderByRaw(Invoice::outstandingAmountSql().' '.$tableSort->order)
+                ->orderByDesc('invoices.issue_date')
+                ->orderByDesc('invoices.id');
+
+            return;
+        }
+
+        $tableSort->applyToQuery($query, [
+            'number' => 'invoice_number',
+            'customer' => 'customer_name',
+            'issue' => 'issue_date',
+            'due' => 'due_date',
+            'status' => 'status',
+        ], 'issue');
     }
 
     /**
