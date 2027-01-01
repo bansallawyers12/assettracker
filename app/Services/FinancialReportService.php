@@ -87,8 +87,14 @@ class FinancialReportService
             ->orderBy('account_code')
             ->get();
 
-        $income = $this->calculateAccountBalancesGrouped($incomeAccounts, $startDate, $endDate, $ids, $categoryLabels, $hideZeroBalances);
-        $expenses = $this->calculateAccountBalancesGrouped($expenseAccounts, $startDate, $endDate, $ids, $categoryLabels, $hideZeroBalances);
+        $accountIds = $incomeAccounts->pluck('id')
+            ->merge($expenseAccounts->pluck('id'))
+            ->map(fn ($id) => (int) $id)
+            ->all();
+        $balances = $this->accountBalancesGroupedByAccount($accountIds, $startDate, $endDate, $ids);
+
+        $income = $this->calculateAccountBalancesGrouped($incomeAccounts, $balances, $categoryLabels, $hideZeroBalances);
+        $expenses = $this->calculateAccountBalancesGrouped($expenseAccounts, $balances, $categoryLabels, $hideZeroBalances);
 
         return $this->appendEntityScopeToReport([
             'period' => [
@@ -101,6 +107,82 @@ class FinancialReportService
             'expenses' => $expenses,
             'net_profit' => -$income['total'] - $expenses['total'],
         ], $ids);
+    }
+
+    /**
+     * Period P&L totals without building the full account tree.
+     *
+     * @param  int|array<int>  $businessEntityIdOrIds
+     * @return array{income: float, expenses: float, profit: float}
+     */
+    public function profitLossTotals(int|array $businessEntityIdOrIds, string $startDate, string $endDate): array
+    {
+        $ids = $this->normalizeEntityIds($businessEntityIdOrIds);
+
+        $incomeAccounts = ChartOfAccount::query()
+            ->availableForEntities($ids)
+            ->where('account_type', 'income')
+            ->where('is_active', true)
+            ->get(['id']);
+
+        $expenseAccounts = ChartOfAccount::query()
+            ->availableForEntities($ids)
+            ->where('account_type', 'expense')
+            ->where('is_active', true)
+            ->get(['id']);
+
+        $accountIds = $incomeAccounts->pluck('id')
+            ->merge($expenseAccounts->pluck('id'))
+            ->map(fn ($id) => (int) $id)
+            ->all();
+        $balances = $this->accountBalancesGroupedByAccount($accountIds, $startDate, $endDate, $ids);
+
+        $incomeTotal = 0.0;
+        foreach ($incomeAccounts as $account) {
+            $incomeTotal += (float) ($balances[(int) $account->id] ?? 0);
+        }
+
+        $expenseTotal = 0.0;
+        foreach ($expenseAccounts as $account) {
+            $expenseTotal += (float) ($balances[(int) $account->id] ?? 0);
+        }
+
+        return [
+            'income' => $incomeTotal,
+            'expenses' => $expenseTotal,
+            'profit' => -$incomeTotal - $expenseTotal,
+        ];
+    }
+
+    /**
+     * Posted debit−credit balances for the given account codes in a period.
+     *
+     * @param  int|array<int>  $businessEntityIdOrIds
+     * @param  list<string>  $accountCodes
+     * @return array<string, float>
+     */
+    public function accountBalancesByCodeForPeriod(
+        int|array $businessEntityIdOrIds,
+        string $startDate,
+        string $endDate,
+        array $accountCodes
+    ): array {
+        return $this->accountBalancesByCode($businessEntityIdOrIds, $accountCodes, $startDate, $endDate, null);
+    }
+
+    /**
+     * Posted debit−credit balances for the given account codes as at a date.
+     *
+     * @param  int|array<int>  $businessEntityIdOrIds
+     * @param  list<string>  $accountCodes
+     * @return array<string, float>
+     */
+    public function accountBalancesByCodeAsOf(
+        int|array $businessEntityIdOrIds,
+        string $asOfDate,
+        array $accountCodes
+    ): array {
+        return $this->accountBalancesByCode($businessEntityIdOrIds, $accountCodes, null, null, $asOfDate);
     }
 
     /**
@@ -209,15 +291,34 @@ class FinancialReportService
             'equity' => 'Equity',
         ];
 
+        $assetAccounts = $this->activeAccountsByType($ids, 'asset');
+        $liabilityAccounts = $this->activeAccountsByType($ids, 'liability');
+        $equityAccounts = $this->activeAccountsByType($ids, 'equity');
+
+        $accountIds = $assetAccounts->pluck('id')
+            ->merge($liabilityAccounts->pluck('id'))
+            ->merge($equityAccounts->pluck('id'))
+            ->map(fn ($id) => (int) $id)
+            ->all();
+        $balances = $this->accountBalancesGroupedByAccountAsOf($accountIds, $asOfDate, $ids);
+
+        foreach ($assetAccounts as $account) {
+            if ($this->isBankOrCashChartAccount($account)) {
+                $balances[(int) $account->id] = $this->sumBankCashJournalBalanceAsOf($account, $asOfDate, $ids);
+            }
+        }
+
         $assets = $this->getAccountBalancesByTypeGrouped(
-            $ids,
+            $assetAccounts,
             'asset',
+            $balances,
+            $ids,
             $asOfDate,
             $categoryLabels,
             $includeBankBreakdown
         );
-        $liabilities = $this->getAccountBalancesByTypeGrouped($ids, 'liability', $asOfDate, $categoryLabels);
-        $equity = $this->getAccountBalancesByTypeGrouped($ids, 'equity', $asOfDate, $categoryLabels);
+        $liabilities = $this->getAccountBalancesByTypeGrouped($liabilityAccounts, 'liability', $balances, $ids, $asOfDate, $categoryLabels);
+        $equity = $this->getAccountBalancesByTypeGrouped($equityAccounts, 'equity', $balances, $ids, $asOfDate, $categoryLabels);
         $equity = $this->appendAccumulatedEarningsToEquity($equity, $ids, $asOfDate);
 
         return $this->appendEntityScopeToReport([
@@ -248,6 +349,20 @@ class FinancialReportService
             ->orderBy('account_code')
             ->get();
 
+        $profitAndLossAccountIds = [];
+        $balanceSheetAccountIds = [];
+        foreach ($accounts as $account) {
+            if (in_array($account->account_type, ['income', 'expense'], true)) {
+                $profitAndLossAccountIds[] = (int) $account->id;
+            } else {
+                $balanceSheetAccountIds[] = (int) $account->id;
+            }
+        }
+
+        $periodBalances = $this->accountBalancesGroupedByAccount($profitAndLossAccountIds, $fyStart, $asOfDate, $ids);
+        $asOfBalances = $this->accountBalancesGroupedByAccountAsOf($balanceSheetAccountIds, $asOfDate, $ids);
+        $priorBalances = $this->accountBalancesGroupedByAccountAsOf($profitAndLossAccountIds, $priorEnd, $ids);
+
         $rows = [];
         $totalDebit = 0.0;
         $totalCredit = 0.0;
@@ -255,8 +370,8 @@ class FinancialReportService
         foreach ($accounts as $account) {
             $isProfitAndLoss = in_array($account->account_type, ['income', 'expense'], true);
             $balance = $isProfitAndLoss
-                ? $this->getAccountBalance($account->id, $fyStart, $asOfDate, $ids)
-                : $this->getAccountBalanceAsOf($account->id, $asOfDate, $ids);
+                ? (float) ($periodBalances[(int) $account->id] ?? 0)
+                : (float) ($asOfBalances[(int) $account->id] ?? 0);
 
             if ($hideZeroBalances && abs($balance) < 0.00001) {
                 continue;
@@ -287,11 +402,8 @@ class FinancialReportService
         }
 
         $priorEarnings = 0.0;
-        foreach ($accounts as $account) {
-            if (! in_array($account->account_type, ['income', 'expense'], true)) {
-                continue;
-            }
-            $priorEarnings += $this->getAccountBalanceAsOf($account->id, $priorEnd, $ids);
+        foreach ($profitAndLossAccountIds as $accountId) {
+            $priorEarnings += (float) ($priorBalances[$accountId] ?? 0);
         }
 
         if (! $hideZeroBalances || abs($priorEarnings) >= 0.00001) {
@@ -1822,13 +1934,23 @@ class FinancialReportService
         ];
     }
 
-    private function calculateAccountBalancesGrouped(EloquentCollection $accounts, string $startDate, string $endDate, array $entityIds, array $categoryLabels = [], bool $hideZeroBalances = false): array
-    {
+    /**
+     * @param  EloquentCollection<int, ChartOfAccount>  $accounts
+     * @param  array<int, float>  $balancesByAccountId
+     * @param  array<string, string>  $categoryLabels
+     * @return array<string, mixed>
+     */
+    private function calculateAccountBalancesGrouped(
+        EloquentCollection $accounts,
+        array $balancesByAccountId,
+        array $categoryLabels = [],
+        bool $hideZeroBalances = false
+    ): array {
         $byCategory = [];
         $total = 0;
 
         foreach ($accounts as $account) {
-            $balance = $this->getAccountBalance($account->id, $startDate, $endDate, $entityIds);
+            $balance = (float) ($balancesByAccountId[(int) $account->id] ?? 0);
 
             if ($hideZeroBalances && abs($balance) < 0.00001) {
                 continue;
@@ -1960,32 +2082,77 @@ class FinancialReportService
         return $balances;
     }
 
-    private function getAccountBalancesByTypeGrouped(
-        array $entityIds,
-        string $accountType,
+    /**
+     * @param  list<int>  $accountIds
+     * @param  array<int>  $entityIds
+     * @return array<int, float>
+     */
+    private function accountBalancesGroupedByAccountAsOf(
+        array $accountIds,
         string $asOfDate,
-        array $categoryLabels = [],
-        bool $includeBankBreakdown = false
+        array $entityIds
     ): array {
-        $accounts = ChartOfAccount::query()
+        if ($accountIds === []) {
+            return [];
+        }
+
+        $rows = JournalLine::query()
+            ->select('chart_of_account_id')
+            ->selectRaw('SUM(debit_amount) - SUM(credit_amount) as balance')
+            ->whereIn('chart_of_account_id', $accountIds)
+            ->whereHas('journalEntry', function ($query) use ($asOfDate, $entityIds) {
+                $query->whereIn('business_entity_id', $entityIds)
+                    ->whereDate('entry_date', '<=', $asOfDate);
+                $this->applyBalancedPostedJournalConstraints($query);
+            })
+            ->groupBy('chart_of_account_id')
+            ->pluck('balance', 'chart_of_account_id');
+
+        $balances = [];
+        foreach ($accountIds as $accountId) {
+            $balances[$accountId] = (float) ($rows[$accountId] ?? 0);
+        }
+
+        return $balances;
+    }
+
+    /**
+     * @param  array<int>  $entityIds
+     * @return EloquentCollection<int, ChartOfAccount>
+     */
+    private function activeAccountsByType(array $entityIds, string $accountType): EloquentCollection
+    {
+        return ChartOfAccount::query()
             ->availableForEntities($entityIds)
             ->where('account_type', $accountType)
             ->where('is_active', true)
             ->orderBy('account_code')
             ->get();
+    }
 
+    /**
+     * @param  EloquentCollection<int, ChartOfAccount>  $accounts
+     * @param  array<int, float>  $balancesByAccountId
+     * @param  array<int>  $entityIds
+     * @param  array<string, string>  $categoryLabels
+     * @return array<string, mixed>
+     */
+    private function getAccountBalancesByTypeGrouped(
+        EloquentCollection $accounts,
+        string $accountType,
+        array $balancesByAccountId,
+        array $entityIds,
+        string $asOfDate,
+        array $categoryLabels = [],
+        bool $includeBankBreakdown = false
+    ): array {
         $byCategory = [];
         $total = 0;
 
         foreach ($accounts as $account) {
             $excludeCrossEntityBankCash = $accountType === 'asset'
                 && $this->isBankOrCashChartAccount($account);
-            $balance = $this->getAccountBalanceAsOf(
-                $account->id,
-                $asOfDate,
-                $entityIds,
-                $excludeCrossEntityBankCash ? $account : null
-            );
+            $balance = (float) ($balancesByAccountId[(int) $account->id] ?? 0);
 
             $breakdown = null;
             if ($includeBankBreakdown && $excludeCrossEntityBankCash) {
@@ -2181,11 +2348,14 @@ class FinancialReportService
             ->where('is_active', true)
             ->get();
 
+        $accountIds = $accounts->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $balances = $this->accountBalancesGroupedByAccount($accountIds, $startDate, $endDate, $entityIds);
+
         $results = [];
         $total = 0;
 
         foreach ($accounts as $account) {
-            $balance = $this->getAccountBalance($account->id, $startDate, $endDate, $entityIds);
+            $balance = (float) ($balances[(int) $account->id] ?? 0);
             $results[] = [
                 'account' => $account,
                 'balance' => $balance,
@@ -2197,29 +2367,6 @@ class FinancialReportService
             'accounts' => $results,
             'total' => $total,
         ];
-    }
-
-    private function getAccountBalance(int $accountId, string $startDate, string $endDate, array $entityIds): float
-    {
-        $debits = JournalLine::where('chart_of_account_id', $accountId)
-            ->whereHas('journalEntry', function ($query) use ($startDate, $endDate, $entityIds) {
-                $query->whereIn('business_entity_id', $entityIds)
-                    ->where('entry_date', '>=', $startDate)
-                    ->where('entry_date', '<=', $endDate);
-                $this->applyBalancedPostedJournalConstraints($query);
-            })
-            ->sum('debit_amount');
-
-        $credits = JournalLine::where('chart_of_account_id', $accountId)
-            ->whereHas('journalEntry', function ($query) use ($startDate, $endDate, $entityIds) {
-                $query->whereIn('business_entity_id', $entityIds)
-                    ->where('entry_date', '>=', $startDate)
-                    ->where('entry_date', '<=', $endDate);
-                $this->applyBalancedPostedJournalConstraints($query);
-            })
-            ->sum('credit_amount');
-
-        return (float) $debits - (float) $credits;
     }
 
     private function getAccountBalanceAsOf(
@@ -2488,14 +2635,66 @@ class FinancialReportService
             ->availableForEntities($entityIds)
             ->where('account_type', 'income')
             ->where('is_active', true)
-            ->get();
+            ->get(['id']);
+
+        $accountIds = $accounts->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $balances = $this->accountBalancesGroupedByAccountAsOf($accountIds, $asOfDate, $entityIds);
 
         $total = 0.0;
-        foreach ($accounts as $account) {
-            $total += -$this->getAccountBalanceAsOf($account->id, $asOfDate, $entityIds);
+        foreach ($accountIds as $accountId) {
+            $total += -((float) ($balances[$accountId] ?? 0));
         }
 
         return round($total, 2);
+    }
+
+    /**
+     * @param  int|array<int>  $businessEntityIdOrIds
+     * @param  list<string>  $accountCodes
+     * @return array<string, float>
+     */
+    private function accountBalancesByCode(
+        int|array $businessEntityIdOrIds,
+        array $accountCodes,
+        ?string $startDate,
+        ?string $endDate,
+        ?string $asOfDate
+    ): array {
+        $ids = $this->normalizeEntityIds($businessEntityIdOrIds);
+        $codes = array_values(array_unique(array_filter(
+            array_map(fn ($code): string => trim((string) $code), $accountCodes),
+            fn (string $code): bool => $code !== ''
+        )));
+
+        $balancesByCode = [];
+        foreach ($codes as $code) {
+            $balancesByCode[$code] = 0.0;
+        }
+
+        if ($codes === []) {
+            return $balancesByCode;
+        }
+
+        $accounts = ChartOfAccount::query()
+            ->availableForEntities($ids)
+            ->whereIn('account_code', $codes)
+            ->where('is_active', true)
+            ->get();
+
+        $accountIds = $accounts->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $balancesById = $asOfDate !== null
+            ? $this->accountBalancesGroupedByAccountAsOf($accountIds, $asOfDate, $ids)
+            : $this->accountBalancesGroupedByAccount($accountIds, (string) $startDate, (string) $endDate, $ids);
+
+        foreach ($accounts as $account) {
+            $balance = (float) ($balancesById[(int) $account->id] ?? 0);
+            if ($asOfDate !== null && $this->isBankOrCashChartAccount($account)) {
+                $balance = $this->sumBankCashJournalBalanceAsOf($account, $asOfDate, $ids);
+            }
+            $balancesByCode[(string) $account->account_code] = $balance;
+        }
+
+        return $balancesByCode;
     }
 
     /**

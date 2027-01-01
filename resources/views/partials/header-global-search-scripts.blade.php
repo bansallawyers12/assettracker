@@ -8,18 +8,11 @@
     @push('scripts')
         <script>
             document.addEventListener('DOMContentLoaded', function () {
-                const dataEl = document.getElementById('header-search-index-data');
-                if (!dataEl) return;
-
-                let index = [];
-                try {
-                    index = JSON.parse(dataEl.textContent);
-                } catch (_) {
-                    return;
-                }
-
                 const wrapNodes = document.querySelectorAll('[data-header-search-instance]');
                 if (!wrapNodes.length) return;
+
+                const searchUrl = wrapNodes[0].getAttribute('data-header-search-url');
+                if (!searchUrl) return;
 
                 const noResultsIconTemplate = document.getElementById('header-search-no-results-icon');
                 const resultArrowIconTemplate = document.getElementById('header-search-result-arrow-icon');
@@ -35,6 +28,7 @@
                     person: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300',
                 };
                 const BADGE_LABEL = { entity: 'Entity', asset: 'Asset', person: 'Person' };
+                const SEARCH_DEBOUNCE_MS = 200;
 
                 function highlight(text, q) {
                     if (!q) return document.createTextNode(text);
@@ -76,6 +70,9 @@
 
                     const rootId = wrap.getAttribute('data-header-search-root-id') || 'main';
                     let activeIdx = -1;
+                    let debounceTimer = null;
+                    let abortController = null;
+                    let requestSeq = 0;
 
                     function setActive(idx) {
                         const items = panel.querySelectorAll('[role="option"]');
@@ -123,26 +120,19 @@
                         }
                     }
 
-                    function render(query) {
-                        const q = (query || '').trim();
-                        const ql = q.toLowerCase();
-
-                        if (!q) {
-                            closePanel();
-                            clearBtn.classList.add('hidden');
-                            if (countEl) {
-                                countEl.textContent = '';
-                                countEl.classList.add('hidden');
-                            }
-                            return;
+                    function abortPending() {
+                        if (debounceTimer) {
+                            clearTimeout(debounceTimer);
+                            debounceTimer = null;
                         }
+                        if (abortController) {
+                            abortController.abort();
+                            abortController = null;
+                        }
+                    }
 
-                        clearBtn.classList.remove('hidden');
+                    function paintMatches(q, matches) {
                         activeIdx = -1;
-
-                        const matches = index.filter(function (item) {
-                            return ((item.label || '') + ' ' + (item.sub || '')).toLowerCase().includes(ql);
-                        }).slice(0, 30);
 
                         if (countEl) {
                             countEl.textContent = matches.length > 0 ? String(matches.length) + (matches.length === 30 ? '+' : '') : '';
@@ -194,29 +184,88 @@
                         openPanel();
                     }
 
+                    function fetchMatches(q) {
+                        const seq = ++requestSeq;
+                        abortController = new AbortController();
+
+                        const url = new URL(searchUrl, window.location.origin);
+                        url.searchParams.set('q', q);
+
+                        fetch(url.toString(), {
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                            },
+                            credentials: 'same-origin',
+                            signal: abortController.signal,
+                        }).then(function (response) {
+                            if (!response.ok) {
+                                throw new Error('search failed');
+                            }
+                            return response.json();
+                        }).then(function (payload) {
+                            if (seq !== requestSeq) return;
+                            if (input.value.trim() !== q) return;
+                            paintMatches(q, Array.isArray(payload.results) ? payload.results : []);
+                        }).catch(function (error) {
+                            if (error && error.name === 'AbortError') return;
+                            if (seq !== requestSeq) return;
+                        });
+                    }
+
+                    function render(query, immediate) {
+                        const q = (query || '').trim();
+
+                        if (!q) {
+                            abortPending();
+                            closePanel();
+                            clearBtn.classList.add('hidden');
+                            if (countEl) {
+                                countEl.textContent = '';
+                                countEl.classList.add('hidden');
+                            }
+                            return;
+                        }
+
+                        clearBtn.classList.remove('hidden');
+
+                        abortPending();
+
+                        if (immediate) {
+                            fetchMatches(q);
+                            return;
+                        }
+
+                        debounceTimer = setTimeout(function () {
+                            debounceTimer = null;
+                            fetchMatches(q);
+                        }, SEARCH_DEBOUNCE_MS);
+                    }
+
                     input.addEventListener('input', function () {
-                        render(this.value);
+                        render(this.value, false);
                     });
 
                     input.addEventListener('focus', function () {
-                        if (this.value.trim()) render(this.value);
+                        if (this.value.trim()) render(this.value, true);
                     });
 
                     clearBtn.addEventListener('click', function () {
                         input.value = '';
-                        render('');
+                        render('', true);
                         input.focus();
                     });
 
                     input.addEventListener('keydown', function (e) {
                         if (e.key === 'Escape') {
+                            abortPending();
                             closePanel();
                             this.blur();
                             return;
                         }
                         if (e.key === 'ArrowDown') {
                             e.preventDefault();
-                            if (panel.classList.contains('hidden') && this.value.trim()) render(this.value);
+                            if (panel.classList.contains('hidden') && this.value.trim()) render(this.value, true);
                             const items = panel.querySelectorAll('[role="option"]');
                             const count = items.length;
                             if (count === 0) return;
@@ -226,7 +275,7 @@
                         }
                         if (e.key === 'ArrowUp') {
                             e.preventDefault();
-                            if (panel.classList.contains('hidden') && this.value.trim()) render(this.value);
+                            if (panel.classList.contains('hidden') && this.value.trim()) render(this.value, true);
                             const items = panel.querySelectorAll('[role="option"]');
                             const count = items.length;
                             if (count === 0) return;

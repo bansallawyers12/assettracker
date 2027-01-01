@@ -2,10 +2,13 @@
 
 namespace App\Providers;
 
+use App\Models\Asset;
 use App\Models\BusinessEntity;
+use App\Models\EntityPerson;
+use App\Models\Person;
 use App\Models\Transaction;
+use App\Observers\HeaderSearchIndexObserver;
 use App\Observers\TransactionObserver;
-use App\Support\HeaderSearchIndex;
 use App\Support\PasswordPolicy;
 use App\Support\WorkingEntityScope;
 use Illuminate\Http\UploadedFile;
@@ -42,11 +45,15 @@ class AppServiceProvider extends ServiceProvider
 
         Transaction::observe(TransactionObserver::class);
 
+        BusinessEntity::observe(HeaderSearchIndexObserver::class);
+        Asset::observe(HeaderSearchIndexObserver::class);
+        Person::observe(HeaderSearchIndexObserver::class);
+        EntityPerson::observe(HeaderSearchIndexObserver::class);
+
         Password::defaults(fn () => PasswordPolicy::rule());
 
         View::composer('layouts.navigation', function ($view) {
             $emptySwitcher = [
-                'headerSearchIndex' => [],
                 'workingEntityOptions' => collect(),
                 'workingEntityId' => null,
                 'workingEntityName' => null,
@@ -61,7 +68,6 @@ class AppServiceProvider extends ServiceProvider
             $scope = app(WorkingEntityScope::class);
             $selected = $scope->selectedEntity();
 
-            $view->with('headerSearchIndex', HeaderSearchIndex::build());
             $view->with('workingEntityOptions', $scope->options());
             $view->with('workingEntityId', $selected?->id);
             $view->with('workingEntityName', $selected?->legal_name);

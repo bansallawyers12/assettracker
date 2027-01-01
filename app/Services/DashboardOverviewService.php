@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\BusinessEntity;
-use App\Models\ChartOfAccount;
 use App\Models\Invoice;
 use App\Models\InvoicePaymentAllocation;
 use App\Models\Transaction;
@@ -210,12 +209,12 @@ class DashboardOverviewService
             return ['income' => 0.0, 'expenses' => 0.0, 'profit' => 0.0, 'label' => $label];
         }
 
-        $report = $this->reports->generateProfitLoss($entityIds, $start->toDateString(), $end->toDateString());
+        $totals = $this->reports->profitLossTotals($entityIds, $start->toDateString(), $end->toDateString());
 
         return [
-            'income' => round(abs((float) $report['income']['total']), 2),
-            'expenses' => round(abs((float) $report['expenses']['total']), 2),
-            'profit' => round((float) $report['net_profit'], 2),
+            'income' => round(abs((float) $totals['income']), 2),
+            'expenses' => round(abs((float) $totals['expenses']), 2),
+            'profit' => round((float) $totals['profit'], 2),
             'label' => $label,
         ];
     }
@@ -307,49 +306,32 @@ class DashboardOverviewService
         $today = now()->toDateString();
         $monthStart = now()->startOfMonth()->toDateString();
         $yearStart = FinancialYear::currentStart()->toDateString();
-        $balanceSheet = $this->reports->generateBalanceSheet($entityIds, $today, false);
-        $monthPnl = $this->reports->generateProfitLoss($entityIds, $monthStart, $today, false);
-        $yearPnl = $this->reports->generateProfitLoss($entityIds, $yearStart, $today, false);
+        $asOfBalances = $this->reports->accountBalancesByCodeAsOf($entityIds, $today, ['2100', '2500']);
+        $monthBalances = $this->reports->accountBalancesByCodeForPeriod($entityIds, $monthStart, $today, ['4100', '7500']);
+        $yearBalances = $this->reports->accountBalancesByCodeForPeriod($entityIds, $yearStart, $today, ['4100', '7500']);
 
         return [
             [
                 'name' => 'GST clearing',
-                'month' => $this->accountBalanceFromReport($balanceSheet['liabilities'] ?? [], '2100'),
-                'ytd' => $this->accountBalanceFromReport($balanceSheet['liabilities'] ?? [], '2100'),
+                'month' => round((float) ($asOfBalances['2100'] ?? 0), 2),
+                'ytd' => round((float) ($asOfBalances['2100'] ?? 0), 2),
             ],
             [
                 'name' => 'Director / entity loan',
-                'month' => $this->accountBalanceFromReport($balanceSheet['liabilities'] ?? [], '2500'),
-                'ytd' => $this->accountBalanceFromReport($balanceSheet['liabilities'] ?? [], '2500'),
+                'month' => round((float) ($asOfBalances['2500'] ?? 0), 2),
+                'ytd' => round((float) ($asOfBalances['2500'] ?? 0), 2),
             ],
             [
                 'name' => 'Rental income',
-                'month' => abs($this->accountBalanceFromReport($monthPnl['income'] ?? [], '4100')),
-                'ytd' => abs($this->accountBalanceFromReport($yearPnl['income'] ?? [], '4100')),
+                'month' => abs(round((float) ($monthBalances['4100'] ?? 0), 2)),
+                'ytd' => abs(round((float) ($yearBalances['4100'] ?? 0), 2)),
             ],
             [
                 'name' => 'Interest expense',
-                'month' => abs($this->accountBalanceFromReport($monthPnl['expenses'] ?? [], '7500')),
-                'ytd' => abs($this->accountBalanceFromReport($yearPnl['expenses'] ?? [], '7500')),
+                'month' => abs(round((float) ($monthBalances['7500'] ?? 0), 2)),
+                'ytd' => abs(round((float) ($yearBalances['7500'] ?? 0), 2)),
             ],
         ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $grouped
-     */
-    private function accountBalanceFromReport(array $grouped, string $code): float
-    {
-        foreach ($grouped['by_category'] ?? [] as $category) {
-            foreach ($category['accounts'] ?? [] as $row) {
-                $account = $row['account'] ?? null;
-                if ($account instanceof ChartOfAccount && (string) $account->account_code === $code) {
-                    return round((float) $row['balance'], 2);
-                }
-            }
-        }
-
-        return 0.0;
     }
 
     /**

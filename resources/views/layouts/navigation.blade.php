@@ -566,6 +566,5 @@
 </nav>
 
 @auth
-    <script type="application/json" id="header-search-index-data">@json($headerSearchIndex ?? [])</script>
     @include('partials.header-global-search-scripts')
 @endauth

@@ -5,12 +5,63 @@ namespace App\Support;
 use App\Models\Asset;
 use App\Models\BusinessEntity;
 use App\Models\EntityPerson;
+use Illuminate\Support\Facades\Cache;
 
 /**
- * Builds the JSON index for the global header search (entities, assets, persons).
+ * Cached JSON index for the global header search (entities, assets, persons).
  */
 final class HeaderSearchIndex
 {
+    public const CACHE_KEY = 'header-search-index';
+
+    public const MAX_RESULTS = 30;
+
+    /**
+     * @return list<array{type: string, label: string, sub: string, url: string}>
+     */
+    public static function cached(): array
+    {
+        /** @var list<array{type: string, label: string, sub: string, url: string}> $index */
+        $index = Cache::rememberForever(self::CACHE_KEY, fn (): array => self::build());
+
+        return $index;
+    }
+
+    public static function forget(): void
+    {
+        Cache::forget(self::CACHE_KEY);
+    }
+
+    /**
+     * @return list<array{type: string, label: string, sub: string, url: string}>
+     */
+    public static function search(string $query): array
+    {
+        $needle = mb_strtolower(trim($query));
+
+        if ($needle === '') {
+            return [];
+        }
+
+        $matches = [];
+
+        foreach (self::cached() as $item) {
+            $haystack = mb_strtolower(($item['label'] ?? '').' '.($item['sub'] ?? ''));
+
+            if (! str_contains($haystack, $needle)) {
+                continue;
+            }
+
+            $matches[] = $item;
+
+            if (count($matches) >= self::MAX_RESULTS) {
+                break;
+            }
+        }
+
+        return $matches;
+    }
+
     /**
      * @return list<array{type: string, label: string, sub: string, url: string}>
      */

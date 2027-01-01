@@ -1,8 +1,8 @@
-{{-- One search field instance; multiple allowed (e.g. desktop + mobile). Parent must load header-search-index-data + scripts once. --}}
+{{-- One search field instance; multiple allowed (e.g. desktop + mobile). Parent must load header search scripts once. --}}
 @php
     $variant = $variant ?? 'desktop';
 @endphp
-<div class="relative w-full min-w-0" data-header-search-instance data-header-search-root-id="{{ $variant }}">
+<div class="relative w-full min-w-0" data-header-search-instance data-header-search-root-id="{{ $variant }}" data-header-search-url="{{ route('header-search') }}">
     <label for="header-global-search-input-{{ $variant }}" class="sr-only">{{ __('Search entities, assets and persons') }}</label>
     <div class="relative">
         <x-lucide-search class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true" />

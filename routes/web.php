@@ -37,6 +37,7 @@ use App\Http\Controllers\EmailTemplatesWorkspaceController;
 use App\Http\Controllers\EntityPersonController;
 use App\Http\Controllers\EntityShowWorkspaceController;
 use App\Http\Controllers\FinancialReportController;
+use App\Http\Controllers\HeaderSearchController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\LedgerLockController;
@@ -166,6 +167,7 @@ Route::middleware(['auth', '2fa.enrolled', '2fa.verified'])->group(function () {
     Route::get('/bills-tasks', [BillsTasksController::class, 'index'])->name('bills-tasks.index');
     Route::get('/help', [HelpController::class, 'index'])->name('help.index');
     Route::get('/help/panel', [HelpController::class, 'panel'])->name('help.panel');
+    Route::get('/header-search', HeaderSearchController::class)->name('header-search');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
