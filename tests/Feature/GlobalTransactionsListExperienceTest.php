@@ -492,6 +492,7 @@ it('returns to the same portfolio list after editing a transaction', function ()
             'transaction_type' => 'rental_income',
             'gst_basis' => '',
             'payment_status' => 'unpaid',
+            'due_date' => '2026-09-01',
             'paid_by_select' => 'be:'.$entity->id,
         ])
         ->assertSessionHasNoErrors()

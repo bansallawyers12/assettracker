@@ -13,7 +13,7 @@ it('lists the full active chart on the dashboard allocation picker', function ()
 
     expect($dashboard)->toContain('ChartOfAccount::activeForSelect()')
         ->and($allocations)->toContain('@foreach (($dashboardChartAccounts ?? collect()) as $account)')
-        ->and($allocations)->toContain('All active chart of accounts')
+        ->and($allocations)->toContain('All active chart accounts')
         ->and($allocations)->toContain('syncAccountOptions($el, line.direction, line.chart_of_account_id)')
         ->and($allocations)->not->toContain('Active income &amp; expense accounts only')
         ->and($allocations)->not->toContain('accountsFor(line.direction)')

@@ -20,7 +20,8 @@ it('uses shared collapsible filters on the global transactions page', function (
         ->and($html)->toContain('data-global-transactions-scope-hint')
         ->and($html)->toContain('data-global-transactions-search')
         ->and($html)->toContain('data-global-transactions-add')
-        ->and($html)->toContain('Filtered total — Income')
+        ->and($html)->toContain("'Filtered total'")
+        ->and($html)->toContain('— Income:')
         ->and($entitySummary)->toContain('data-entity-transactions-global-link')
         ->and($entitySummary)->toContain("route('transactions.index'");
 });

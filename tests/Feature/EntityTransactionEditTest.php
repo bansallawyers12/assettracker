@@ -84,8 +84,8 @@ it('shows the full edit form with locked cash identity when a transaction is sta
     $response->assertSee('Allocations', false);
     $response->assertSee('Attachments', false);
     $response->assertSee('Payment', false);
-    $response->assertSee('name="payment_document"', false);
-    $response->assertSee('name="document"', false);
+    $response->assertSee('name="payment_documents[]"', false);
+    $response->assertSee('name="documents[]"', false);
     $response->assertSee('name="edit_origin" value="statement"', false);
     $response->assertSee('data-statement-edit-locked-notice', false);
     $response->assertSee('data-statement-edit-full-form-path', false);
@@ -231,11 +231,11 @@ it('keeps the full unlocked edit form for unmatched transactions', function () {
 
     $response->assertSuccessful();
     $response->assertSee('name="edit_origin" value="manual"', false);
-    $response->assertSee('lines[0][direction]', false);
+    $response->assertSee(':name="\'lines[\' + index + \'][direction]\'"', false);
     $response->assertSee('id="payment_status_unpaid"', false);
     $response->assertSee('>Exclusive</span>', false);
     $response->assertSee('data-transaction-paid-by-form', false);
-    $response->assertSee('name="document"', false);
+    $response->assertSee('name="documents[]"', false);
     $response->assertDontSee('data-statement-edit-locked-notice', false);
 });
 

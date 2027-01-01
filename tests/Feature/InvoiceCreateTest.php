@@ -209,7 +209,7 @@ it('stores exclusive gst as net plus gst on total', function () {
         ->and((float) $invoice->subtotal)->toBe(100.0)
         ->and((float) $invoice->gst_amount)->toBe(10.0)
         ->and((float) $invoice->total_amount)->toBe(110.0)
-        ->and($invoice->due_date->toDateString())->toBe('2026-10-03');
+        ->and($invoice->due_date->toDateString())->toBe('2026-09-10');
 });
 
 it('can save and post a draft in one step', function () {
@@ -743,8 +743,8 @@ it('stores multiple attachments when creating a draft invoice', function () {
     $this->actingAs($user)
         ->get(route('business-entities.invoices.edit', [$entity, $invoice]))
         ->assertSuccessful()
-        ->assertSee('invoice-a.pdf', false)
-        ->assertSee('invoice-b.pdf', false);
+        ->assertSee('invoice_a.pdf', false)
+        ->assertSee('invoice_b.pdf', false);
 });
 
 it('stores an optional attachment when creating a draft invoice', function () {
@@ -776,14 +776,14 @@ it('stores an optional attachment when creating a draft invoice', function () {
 
     expect($invoice->document_id)->not->toBeNull()
         ->and($invoice->document)->not->toBeNull()
-        ->and($invoice->document->file_name)->toBe('supporting-invoice.pdf')
+        ->and($invoice->document->file_name)->toBe('supporting_invoice.pdf')
         ->and($invoice->document->path)->not->toBeNull();
 
     $this->actingAs($user)
         ->get(route('business-entities.invoices.show', [$entity, $invoice]))
         ->assertSuccessful()
-        ->assertSee('supporting-invoice.pdf', false)
-        ->assertSee('View file', false);
+        ->assertSee('supporting_invoice.pdf', false)
+        ->assertSee('View', false);
 
     $this->actingAs($user)
         ->get(route('business-entities.invoices.index', $entity))

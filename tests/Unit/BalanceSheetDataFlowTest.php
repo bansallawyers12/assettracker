@@ -52,7 +52,7 @@ it('links balance sheet account amounts and leaves computed earnings and bank me
     $view = file_get_contents(resource_path('views/financial-reports/balance-sheet.blade.php'));
 
     expect($view)->toContain('data-report-account-amount-link')
-        ->and($view)->toContain('ComparativeFinancialReport::priorYearAsOf')
+        ->and($view)->toContain('ComparativeFinancialReport::priorAsOf')
         ->and($view)->toContain("'currentUrl' => \$currentAccountUrl")
         ->and($view)->toContain("'priorUrl' => \$priorAccountUrl")
         ->and($view)->toContain('data-bs-director-loan-gl-hint')
@@ -76,7 +76,8 @@ it('explains cash flow is GL-derived and capitalised loan charges are non-cash',
         ->and($view)->toContain('data-cash-flow-offset-notice')
         ->and($view)->toContain('derived from posted journal movements')
         ->and($view)->toContain('Rental Income')
-        ->and($view)->toContain('rent actually received')
+        ->and($view)->toContain('actually received')
+        ->and($view)->toContain('PAYG Payable')
         ->and($view)->toContain('capitalise')
         ->and($view)->toContain('Offset ↔ loan')
         ->and($view)->toContain('consolidated-drill-down-banner')

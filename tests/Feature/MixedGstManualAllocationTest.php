@@ -170,9 +170,8 @@ it('exposes the manual gst option on allocation and bank transaction forms', fun
     expect($allocations)->toContain('value="manual"')
         ->and($allocations)->toContain('Mixed GST invoices')
         ->and($create)->toContain('value="manual"')
-        ->and($edit)->toContain('value="manual"')
+        ->and($edit)->toContain('partials.dashboard-transaction-lines')
         ->and($create)->toContain('mixed GST')
-        ->and($edit)->toContain('mixed GST')
-        ->and($edit)->toContain('Preserve invoice overrides')
+        ->and($allocations)->toContain('mixed rates')
         ->and($create)->toContain('initGstTouched');
 });

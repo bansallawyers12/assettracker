@@ -20,11 +20,13 @@ it('keeps bank import discoverable on bank accounts without a separate tab', fun
 it('gates company profile edit triggers behind the update policy', function () {
     $show = file_get_contents(resource_path('views/business-entities/show.blade.php'));
     $sidebar = file_get_contents(resource_path('views/business-entities/partials/entity-details-sidebar.blade.php'));
+    $closedBanner = file_get_contents(resource_path('views/business-entities/partials/closed-entity-banner.blade.php'));
     $controller = file_get_contents(app_path('Http/Controllers/EntityShowWorkspaceController.php'));
 
     expect($show)->toContain("@can('update', \$businessEntity)")
         ->and($show)->toContain('data-entity-profile-edit')
-        ->and($show)->toContain('Ask a staff user to reopen this entity from the company profile.')
+        ->and($show)->toContain('business-entities.partials.closed-entity-banner')
+        ->and($closedBanner)->toContain('Ask a staff user to reopen this entity from the company profile.')
         ->and($sidebar)->toContain("@can('update', \$businessEntity)")
         ->and($sidebar)->toContain('data-entity-profile-edit')
         ->and($controller)->toContain("authorize('update', \$businessEntity)")

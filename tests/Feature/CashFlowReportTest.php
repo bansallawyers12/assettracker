@@ -45,12 +45,12 @@ function cashFlowReportFixture(): array
     return [$user, $entity, $bank];
 }
 
-function cashFlowPostedRentInvoice(BusinessEntity $entity, string $issueDate = '2026-09-03', float $total = 1100): Invoice
+function cashFlowPostedRentInvoice(BusinessEntity $entity, string $issueDate = '2026-09-03', float $total = 1100, string $accountCode = '4100'): Invoice
 {
     $gst = round($total / 11, 2);
     $invoice = Invoice::create([
         'business_entity_id' => $entity->id,
-        'invoice_number' => 'INV'.$entity->id.'-'.$issueDate,
+        'invoice_number' => 'INV'.$entity->id.'-'.$issueDate.'-'.$accountCode,
         'issue_date' => $issueDate,
         'due_date' => '2026-09-10',
         'customer_name' => 'Rent Tenant',
@@ -64,12 +64,12 @@ function cashFlowPostedRentInvoice(BusinessEntity $entity, string $issueDate = '
     ]);
     InvoiceLine::create([
         'invoice_id' => $invoice->id,
-        'description' => 'September rent',
+        'description' => $accountCode === '4150' ? 'Expense reimbursement' : 'September rent',
         'quantity' => 1,
         'unit_price' => $total,
         'line_total' => $total,
         'gst_rate' => 0.10,
-        'account_code' => '4100',
+        'account_code' => $accountCode,
     ]);
     app(InvoicePostingService::class)->post($invoice->fresh(['lines']));
 
@@ -184,6 +184,44 @@ it('still shows paid bank rental income on cash flow', function () {
     expect(cashFlowAccountBalance($cashFlow['operating_activities']['income']['accounts'], '4100'))->toBe(-500.0);
 });
 
+it('keeps unpaid reimbursement invoices off cash flow income', function () {
+    [, $entity] = cashFlowReportFixture();
+    cashFlowPostedRentInvoice($entity, '2026-09-03', 1100, '4150');
+
+    $service = app(FinancialReportService::class);
+    $cashFlow = $service->generateCashFlow($entity->id, '2026-09-01', '2026-09-30');
+    $profitLoss = $service->generateProfitLoss($entity->id, '2026-09-01', '2026-09-30', false);
+
+    $pnlReimbursement = 0.0;
+    foreach ($profitLoss['income']['by_category'] as $category) {
+        foreach ($category['accounts'] as $row) {
+            if ($row['account']->account_code === '4150') {
+                $pnlReimbursement = (float) $row['balance'];
+            }
+        }
+    }
+
+    expect(cashFlowAccountBalance($cashFlow['operating_activities']['income']['accounts'], '4150'))->toBe(0.0)
+        ->and($pnlReimbursement)->toBe(-1000.0);
+});
+
+it('shows reimbursement invoice income on cash flow when the payment is received', function () {
+    [$user, $entity, $bank] = cashFlowReportFixture();
+    $invoice = cashFlowPostedRentInvoice($entity, '2026-09-03', 1100, '4150');
+
+    $this->actingAs($user)
+        ->post(route('business-entities.invoices.record-payment', [$entity, $invoice]), [
+            'paid_at' => '2026-09-20',
+            'amount' => 1100,
+            'bank_account_id' => $bank->id,
+        ])
+        ->assertRedirect();
+
+    $cashFlow = app(FinancialReportService::class)->generateCashFlow($entity->id, '2026-09-01', '2026-09-30');
+
+    expect(cashFlowAccountBalance($cashFlow['operating_activities']['income']['accounts'], '4150'))->toBe(-1000.0);
+});
+
 it('classifies gst and income tax payments under operating activities', function () {
     [, $entity, $bank] = cashFlowReportFixture();
 
@@ -219,4 +257,26 @@ it('classifies gst and income tax payments under operating activities', function
         ->and(cashFlowAccountBalance($cashFlow['operating_activities']['expenses']['accounts'], '0510'))->toBe(250.0)
         ->and(cashFlowAccountBalance($cashFlow['financing_activities']['liabilities']['accounts'], '2100'))->toBe(0.0)
         ->and(cashFlowAccountBalance($cashFlow['financing_activities']['liabilities']['accounts'], '0510'))->toBe(0.0);
+});
+
+it('classifies payg payments under operating activities', function () {
+    [, $entity, $bank] = cashFlowReportFixture();
+
+    Transaction::create([
+        'business_entity_id' => $entity->id,
+        'bank_account_id' => $bank->id,
+        'date' => '2026-09-21',
+        'paid_at' => '2026-09-21',
+        'amount' => 80,
+        'description' => 'PAYG payment',
+        'transaction_type' => 'payg_payment',
+        'payment_status' => 'paid',
+        'payment_channel' => Transaction::PAYMENT_CHANNEL_BANK_ACCOUNT,
+        'gst_basis' => 'none',
+    ]);
+
+    $cashFlow = app(FinancialReportService::class)->generateCashFlow($entity->id, '2026-09-01', '2026-09-30');
+
+    expect(cashFlowAccountBalance($cashFlow['operating_activities']['expenses']['accounts'], '2120'))->toBe(80.0)
+        ->and(cashFlowAccountBalance($cashFlow['financing_activities']['liabilities']['accounts'], '2120'))->toBe(0.0);
 });

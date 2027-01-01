@@ -158,6 +158,27 @@ it('rejects an unpaid bank-account bill without a due date', function () {
         ->assertSessionHasErrors('due_date');
 });
 
+it('keeps a bill with no due date in current aged payables', function () {
+    [, $entity] = billDueDateFixture();
+    Transaction::create([
+        'business_entity_id' => $entity->id,
+        'date' => '2026-12-20',
+        'amount' => 330,
+        'description' => 'Unpaid bill missing due date',
+        'transaction_type' => 'other_expenses',
+        'payment_status' => 'unpaid',
+    ]);
+
+    Carbon::setTestNow(Carbon::parse('2027-01-01 10:00:00', 'Australia/Melbourne'));
+    $payables = app(AgedPayablesReportService::class)->report([(int) $entity->id]);
+    Carbon::setTestNow();
+
+    expect($payables['totals']['current'])->toBe(330.0)
+        ->and($payables['totals']['days_1_30'])->toBe(0.0)
+        ->and($payables['rows'][0]['bills'][0]['due_date'])->toBeNull()
+        ->and($payables['rows'][0]['bills'][0]['due_label'])->toBe('No due date');
+});
+
 it('requires a due date when editing an unpaid bill', function () {
     [$user, $entity] = billDueDateFixture();
     $transaction = Transaction::create([

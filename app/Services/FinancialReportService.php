@@ -1584,7 +1584,7 @@ class FinancialReportService
     {
         $ids = $this->normalizeEntityIds($businessEntityIdOrIds);
 
-        $operatingIncome = $this->applyCashBasisRentalIncome(
+        $operatingIncome = $this->applyCashBasisInvoiceIncome(
             $this->getAccountBalancesByCategory($ids, 'operating_income', $startDate, $endDate),
             $ids,
             $startDate,
@@ -1620,16 +1620,16 @@ class FinancialReportService
     }
 
     /**
-     * Rental Income on cash flow is rent actually received in the period.
-     * Invoice issue still credits 4100 on the accrual ledger; payment later
-     * clears AR and does not touch 4100. Paid bank rental_income rows stay
-     * on the GL figure.
+     * Operating income on cash flow counts invoice amounts only when received.
+     * Invoice issue still credits the line account on the accrual ledger; payment
+     * later clears AR and does not touch that income account. Paid bank income
+     * rows stay on the GL figure.
      *
      * @param  array{accounts: list<array{account: ChartOfAccount, balance: float}>, total: float}  $operatingIncome
      * @param  array<int>  $entityIds
      * @return array{accounts: list<array{account: ChartOfAccount, balance: float}>, total: float}
      */
-    private function applyCashBasisRentalIncome(array $operatingIncome, array $entityIds, string $startDate, string $endDate): array
+    private function applyCashBasisInvoiceIncome(array $operatingIncome, array $entityIds, string $startDate, string $endDate): array
     {
         $total = 0.0;
 
@@ -1637,22 +1637,20 @@ class FinancialReportService
             $account = $row['account'];
             $balance = (float) $row['balance'];
 
-            if ($this->isCashFlowRentalIncomeAccount($account)) {
-                $invoiceMovement = $this->invoiceIssueMovementOnAccount(
-                    (int) $account->id,
-                    $startDate,
-                    $endDate,
-                    $entityIds
-                );
-                $receivedNet = $this->invoicePaymentRentalIncomeReceived(
-                    $account,
-                    $entityIds,
-                    $startDate,
-                    $endDate
-                );
-                $balance = round($balance - $invoiceMovement - $receivedNet, 2);
-                $operatingIncome['accounts'][$index]['balance'] = $balance;
-            }
+            $invoiceMovement = $this->invoiceIssueMovementOnAccount(
+                (int) $account->id,
+                $startDate,
+                $endDate,
+                $entityIds
+            );
+            $receivedNet = $this->invoicePaymentIncomeReceived(
+                $account,
+                $entityIds,
+                $startDate,
+                $endDate
+            );
+            $balance = round($balance - $invoiceMovement - $receivedNet, 2);
+            $operatingIncome['accounts'][$index]['balance'] = $balance;
 
             $total += $balance;
         }
@@ -1660,12 +1658,6 @@ class FinancialReportService
         $operatingIncome['total'] = round($total, 2);
 
         return $operatingIncome;
-    }
-
-    private function isCashFlowRentalIncomeAccount(ChartOfAccount $account): bool
-    {
-        return $account->account_code === '4100'
-            || strcasecmp((string) $account->account_name, 'Rental Income') === 0;
     }
 
     /**
@@ -1699,12 +1691,12 @@ class FinancialReportService
     }
 
     /**
-     * Net rental income collected on invoice receipts in the period.
+     * Net invoice income collected on receipts in the period for one account.
      *
      * @param  array<int>  $entityIds
      */
-    private function invoicePaymentRentalIncomeReceived(
-        ChartOfAccount $rentalAccount,
+    private function invoicePaymentIncomeReceived(
+        ChartOfAccount $incomeAccount,
         array $entityIds,
         string $startDate,
         string $endDate
@@ -1739,20 +1731,20 @@ class FinancialReportService
                 continue;
             }
 
-            $rentalNet = $this->invoiceRentalIncomeNet($invoice, $rentalAccount);
-            $received += $this->invoiceAllocationBasisShare($allocation, $invoice, $rentalNet);
+            $incomeNet = $this->invoiceIncomeNet($invoice, $incomeAccount);
+            $received += $this->invoiceAllocationBasisShare($allocation, $invoice, $incomeNet);
         }
 
         return round($received, 2);
     }
 
-    private function invoiceRentalIncomeNet(Invoice $invoice, ChartOfAccount $rentalAccount): float
+    private function invoiceIncomeNet(Invoice $invoice, ChartOfAccount $incomeAccount): float
     {
         $lines = $invoice->relationLoaded('lines') ? $invoice->lines : $invoice->lines()->get();
         $net = 0.0;
 
         foreach ($lines as $line) {
-            if (! $this->invoiceLinePostsToRentalIncome($line, $rentalAccount)) {
+            if (! $this->invoiceLinePostsToIncomeAccount($line, $incomeAccount)) {
                 continue;
             }
 
@@ -1762,15 +1754,15 @@ class FinancialReportService
         return round($net, 2);
     }
 
-    private function invoiceLinePostsToRentalIncome(InvoiceLine $line, ChartOfAccount $rentalAccount): bool
+    private function invoiceLinePostsToIncomeAccount(InvoiceLine $line, ChartOfAccount $incomeAccount): bool
     {
         $code = trim((string) $line->account_code);
 
         if ($code === '') {
-            return $this->isCashFlowRentalIncomeAccount($rentalAccount);
+            $code = '4100';
         }
 
-        return $code === (string) $rentalAccount->account_code;
+        return $code === (string) $incomeAccount->account_code;
     }
 
     private function invoiceLineNetAmount(InvoiceLine $line): float
@@ -1786,7 +1778,7 @@ class FinancialReportService
     }
 
     /**
-     * GST Clearing and Income Tax Payable are operating tax settlements on cash flow.
+     * GST Clearing, PAYG Payable, and Income Tax Payable are operating tax settlements on cash flow.
      *
      * @param  array{accounts: list<array{account: ChartOfAccount, balance: float}>, total: float}  $liabilities
      * @return array{0: array{accounts: list<array{account: ChartOfAccount, balance: float}>, total: float}, 1: array{accounts: list<array{account: ChartOfAccount, balance: float}>, total: float}}
@@ -1800,7 +1792,7 @@ class FinancialReportService
             $code = (string) $row['account']->account_code;
             $balance = (float) $row['balance'];
 
-            if (in_array($code, ['2100', '0510'], true)) {
+            if (in_array($code, ['2100', '0510', '2120'], true)) {
                 $operating['accounts'][] = $row;
                 $operating['total'] += $balance;
 

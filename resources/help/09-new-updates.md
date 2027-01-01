@@ -12,6 +12,10 @@ Recent changes are listed here, newest first. Open the linked guide for the full
 
 ## 1 January 2027
 
+### Cash flow income and PAYG
+
+**Cash flow** now counts every invoice income account, including **Rental Income** and **Reimbursement of Expenses**, only when the money is received. An unpaid invoice stays on the Profit & Loss and Aged receivables until it is paid. **PAYG Payable** appears under operating activities with **GST Clearing** and **Income Tax Payable**. New unpaid and draft bills still need a **Due Date**. Older bills without a due date can be updated by hand.
+
 ### Cash flow, bill due dates, and the dashboard
 
 **Cash flow** now shows **Rental Income** only when rent is received, including invoice payments. An unpaid rent invoice stays on the Profit & Loss and Aged receivables until it is paid. **GST Clearing** and **Income Tax Payable** appear under operating activities. Unpaid and draft bills need a **Due Date**. The dashboard no longer repeats bank **Needs attention** chips; each bank card still shows statement and reconcile status.

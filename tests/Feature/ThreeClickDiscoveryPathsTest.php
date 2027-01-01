@@ -76,7 +76,7 @@ it('includes record invoice payment and unpost actions on invoice view', functio
 
     // 12. Record invoice payment / unpost
     expect($invoiceShow)->toContain("route('business-entities.invoices.record-payment', [\$businessEntity, \$invoice])")
-        ->and($invoiceShow)->toContain("route('business-entities.invoices.unpost', [\$businessEntity, \$invoice])");
+        ->and($invoiceShow)->toContain("route('business-entities.invoices.unpost', \$invoiceShowParams)");
 });
 
 it('includes person bank account create form action in person workspace', function () {

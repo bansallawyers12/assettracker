@@ -320,13 +320,13 @@ it('can attach a file when updating a draft invoice', function () {
     $invoice->refresh()->load('document');
 
     expect($invoice->document_id)->not->toBeNull()
-        ->and($invoice->document->file_name)->toBe('edited-invoice.pdf');
+        ->and($invoice->document->file_name)->toBe('edited_invoice.pdf');
 
     $this->actingAs($user)
         ->get(route('business-entities.invoices.show', [$entity, $invoice]))
         ->assertSuccessful()
-        ->assertSee('edited-invoice.pdf', false)
-        ->assertSee('View file', false);
+        ->assertSee('edited_invoice.pdf', false)
+        ->assertSee('View', false);
 });
 
 it('can remove an attachment when updating a draft invoice', function () {

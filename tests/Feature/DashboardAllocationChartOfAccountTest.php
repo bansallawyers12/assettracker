@@ -23,7 +23,7 @@ it('lists chart of accounts on the dashboard allocation picker instead of transa
         ->and($allocations)->toContain("lines[' + index + '][chart_of_account_id]")
         ->and($allocations)->toContain('Select account')
         ->and($allocations)->toContain('@foreach (($dashboardChartAccounts ?? collect()) as $account)')
-        ->and($allocations)->toContain('All active chart of accounts')
+        ->and($allocations)->toContain('All active chart accounts')
         ->and($allocations)->not->toContain("lines[' + index + '][transaction_type]")
         ->and($allocations)->not->toContain('typesFor(line.direction)');
 });

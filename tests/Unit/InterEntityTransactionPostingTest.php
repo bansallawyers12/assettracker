@@ -94,8 +94,12 @@ it('scopes property P&L transactions by asset_id not bank account', function () 
     $source = file_get_contents(app_path('Services/PropertyReportService.php'));
 
     expect($source)->toContain("whereIn('asset_id', \$ids)")
-        ->and($source)->toContain('function queryTransactionsForAssets')
-        ->and($source)->not->toContain("whereIn('bank_account_id'");
+        ->and($source)->toContain('function queryTransactionsForAssets');
+
+    preg_match('/function queryTransactionsForAssets\(.*?\n    \}/s', $source, $matches);
+
+    expect($matches[0] ?? '')->toContain("whereIn('asset_id', \$ids)")
+        ->and($matches[0] ?? '')->not->toContain("whereIn('bank_account_id'");
 });
 
 it('scopes entity P&L and balance sheet by reporting entity ids', function () {

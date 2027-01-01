@@ -64,6 +64,6 @@ Income and expenses are for the current financial year. Earlier years appear as 
 
 Cash flow is built from movements in each account category, so it will not match a bank statement exactly. Interest added to a loan can appear even though no cash moved, and transfers between two cash accounts do not appear.
 
-**Rental Income** on cash flow is rent actually received in the period. A paid bank rent receipt counts on the payment date. An invoice payment counts on the payment date, including a partial payment. Approving a rent invoice does not put that unpaid rent on cash flow. The Profit & Loss still includes unpaid rent invoices.
+Invoice income on cash flow is counted only when it is received. That includes **Rental Income** and **Reimbursement of Expenses**. A paid bank receipt counts on the payment date. An invoice payment counts on the payment date, including a partial payment. Approving an invoice does not put that unpaid income on cash flow. The Profit & Loss still includes unpaid invoices.
 
-**GST Clearing** and **Income Tax Payable** appear under operating activities, including BAS and income tax payments.
+**GST Clearing**, **PAYG Payable**, and **Income Tax Payable** appear under operating activities, including BAS, PAYG, and income tax payments.
