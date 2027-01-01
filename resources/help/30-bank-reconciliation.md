@@ -43,7 +43,9 @@ Each unmatched line has a **Note** field and a **Discuss with accountant** tick.
 
 ## Files on a statement line
 
-Each unmatched or cash coding line has a paperclip. Choose the **Booking entity**, then attach up to 10 files. The files stay on the statement line until you accept it. After **OK** or **Accept selected**, they move onto the transaction as a receipt or payment file. You can remove a file from the line before accept. Clearing unmatched lines also removes files that are not used anywhere else. After the line is accepted, attach further files on the transaction.
+Each unmatched or cash coding line has a paperclip labelled **Attach files**. Choose the **Booking entity** if asked, then attach up to 10 files. The files stay on the statement line until you accept it. After **OK** or **Accept selected**, they move onto the transaction as a receipt or payment file. You can **Remove** a file from the line before accept. Clearing unmatched lines also removes files that are not used anywhere else. After the line is accepted, attach further files on the transaction.
+
+If a file cannot be stored, it is not left on the line. Attach it again after the storage problem is fixed.
 
 ## Cash coding
 

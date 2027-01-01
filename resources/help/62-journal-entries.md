@@ -18,7 +18,9 @@ Use a manual journal for entries that do not come from a transaction, invoice, d
 4. Optionally attach up to 10 supporting files under **Files**.
 5. When the totals show **Balanced**, select **Post journal**.
 
-The files are stored in **Documents** under **Journal attachments**. Open the journal and use **Save files** to add or remove files later, including after **Reverse** or **Void**, and when the ledger is locked. A closed entity cannot change journal files.
+The files are stored in **Documents** under **Journal attachments**. The journal list shows a **Files** count. Open the journal and use **Save files** to add or remove files later, including after **Reverse** or **Void**, and when the ledger is locked. A closed entity cannot change journal files.
+
+If a file cannot be stored, the journal still posts. Open it and use **Save files** to attach the files again.
 
 ## Set opening balances
 

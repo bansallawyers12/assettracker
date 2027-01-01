@@ -16,7 +16,7 @@ Use the **Documents** tab on an entity or asset for general records.
 1. Select **+ Category** to group files, then **+ Checklist** to add an item.
 2. **Right-click** a checklist row to upload, clear, rename, move, delete or email the file.
 3. Select a file name to preview it.
-4. If the file is linked to an invoice, bill, receipt, journal, or unmatched bank line, **Used on** shows those links under the file name.
+4. If a stored file is linked to an invoice, bill, receipt, journal, or unmatched bank line, **Used on** shows those links under the file name. Journal files appear in **Journal attachments**. Receipts attached while reconciling appear in **Transaction Receipts**.
 
 **Bulk upload** matches several files to checklist rows by name.
 

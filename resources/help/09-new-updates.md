@@ -2,7 +2,7 @@
 title: New updates
 category: New updates
 summary: Recent changes to how the app works, newest first.
-keywords: new, updates, what's new, changelog, disposal, sold, gst, ledger lock
+keywords: new, updates, what's new, changelog, disposal, sold, gst, ledger lock, journal files, paperclip, used on
 routes: help.index
 link: help.index
 link_label: Open Help
@@ -14,7 +14,7 @@ Recent changes are listed here, newest first. Open the linked guide for the full
 
 ### Files on journals, reconcile, and Documents
 
-You can attach up to 10 files to a manual journal. They stay on that journal after **Reverse** or **Void**. On **Reconcile**, use the paperclip on an unmatched or cash coding line to attach a receipt before you accept it. After accept, the file moves onto the transaction. On **Documents**, a stored file shows **Used on** links to the invoice, bill, receipt, journal, or unmatched bank line that uses it.
+You can attach up to 10 files to a manual journal under **Files**, then add or remove them later with **Save files**. They stay on that journal after **Reverse** or **Void**. The journal list shows a **Files** count. On **Reconcile**, use the paperclip **Attach files** on an unmatched or cash coding line to attach a receipt before you accept it. After accept, the file moves onto the transaction. On **Documents**, a stored file shows **Used on** links to the invoice, bill, receipt, journal, or unmatched bank line that uses it. If a file cannot be stored, the journal still posts and the statement line stays without that file.
 
 ### Sell a car or other depreciable asset
 
