@@ -118,7 +118,8 @@ it('covers draft bills and aged payables in the guide', function () {
         ->get(route('help.panel', ['route' => 'financial-reports.journal-report']))
         ->assertOk()
         ->assertSee('data-help-current="journal-report"', false)
-        ->assertSee('Open source');
+        ->assertSee('Open source')
+        ->assertSee('Disposals');
 
     $this->actingAs($viewer)
         ->get(route('help.panel', ['route' => 'transactions.index']))
@@ -131,6 +132,43 @@ it('covers draft bills and aged payables in the guide', function () {
         ->assertOk()
         ->assertSee('data-help-current="aged-payables"', false)
         ->assertSee('unpaid approved bills');
+});
+
+it('lists recent changes in the new updates guide', function () {
+    $viewer = User::factory()->viewer()->create();
+
+    $this->actingAs($viewer)
+        ->get(route('help.index'))
+        ->assertOk()
+        ->assertSee('data-help-topic="new-updates"', false)
+        ->assertSee('New updates')
+        ->assertSee('1 January 2027')
+        ->assertSee('Sell a car or other depreciable asset')
+        ->assertSee('DISP-');
+
+    $this->actingAs($viewer)
+        ->get(route('help.panel', ['route' => 'help.index']))
+        ->assertOk()
+        ->assertSee('data-help-current="new-updates"', false);
+});
+
+it('covers selling a depreciable asset and closing an entity in the guide', function () {
+    $viewer = User::factory()->viewer()->create();
+
+    $this->actingAs($viewer)
+        ->get(route('help.panel', ['route' => 'business-entities.assets.edit']))
+        ->assertOk()
+        ->assertSee('data-help-current="assets-and-leases"', false)
+        ->assertSee('Sale Date')
+        ->assertSee('Sale Proceeds')
+        ->assertSee('Loss on Disposal of Assets')
+        ->assertSee('DISP-');
+
+    $this->actingAs($viewer)
+        ->get(route('help.panel', ['route' => 'business-entities.show']))
+        ->assertOk()
+        ->assertSee('Assets are not marked Sold')
+        ->assertDontSee('marks its assets as Sold');
 });
 
 it('covers the current reconcile tools in the bank help', function () {

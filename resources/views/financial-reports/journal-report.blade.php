@@ -92,7 +92,7 @@
     </x-slot:filters>
 
     <div class="px-6 pt-4 text-xs text-gray-600 leading-relaxed border-b border-gray-100">
-        Every <strong>posted journal</strong> in date order: invoices, transactions, depreciation, and manual journals.
+        Every <strong>posted journal</strong> in date order: invoices, transactions, depreciation, asset disposals, and manual journals.
         Open a row to see the debit and credit lines.
         To create or correct a manual journal, use
         <a href="{{ $manualJournalsUrl }}" class="text-blue-600 hover:underline">Journal entries</a>.

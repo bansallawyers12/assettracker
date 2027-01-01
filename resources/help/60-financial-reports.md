@@ -42,7 +42,7 @@ Reports add up posted ledger entries from paid transactions, posted invoices, ma
 
 ## See what makes up a figure
 
-Select an amount or account line to open the transactions behind it. **Account transactions** shows the same detail for any accounts you choose. [Journal report](help:journal-report) lists every posted journal for a period, including invoices, payments, paid bills, depreciation, and manual journals.
+Select an amount or account line to open the transactions behind it. **Account transactions** shows the same detail for any accounts you choose. [Journal report](help:journal-report) lists every posted journal for a period, including invoices, payments, paid bills, depreciation, asset disposals, and manual journals.
 
 ## Reporting on several entities
 

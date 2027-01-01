@@ -90,6 +90,12 @@ function initAssetCreateForm(form) {
             return;
         }
 
+        const redirectUrl = result.payload?.redirect_url || form.dataset.redirectUrl;
+        if (redirectUrl) {
+            window.location.assign(redirectUrl);
+            return;
+        }
+
         notifyFormSuccess(result.payload?.message || 'Asset created successfully.', 'Asset created');
     });
 }

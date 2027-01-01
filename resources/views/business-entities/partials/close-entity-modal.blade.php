@@ -19,7 +19,7 @@
                 <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Close entity</h2>
                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                     Record when <span class="font-medium text-gray-700 dark:text-gray-200">{{ $businessEntity->legal_name }}</span>
-                    was closed and why. The entity status will be set to Inactive, hidden from active lists, and its assets marked as Sold.
+                    was closed and why. The entity status will be set to Inactive and hidden from active lists. Assets stay as they are.
                 </p>
             </div>
         </div>

@@ -49,3 +49,4 @@ On the bank account **Transactions** list, a reconciled line can also be recoded
 
 - For money a customer pays against an invoice, use [Record Payment](help:invoices).
 - For a deposit or capital paid outside the bank, see [Director funds and payments outside the bank](help:director-funds).
+- For cash received when a car or other depreciable asset is sold, record an **Asset Sales** income transaction and link the asset. Then mark the asset Sold. See [Assets, tenants and leases](help:assets-and-leases).

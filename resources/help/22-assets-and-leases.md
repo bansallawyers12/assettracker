@@ -13,6 +13,8 @@ link_label: Open Assets
 
 Open the owning entity, go to the **Assets** tab and select **Add Asset**. **Entities → Assets** lists every asset, or only the assets for the entity chosen in the top bar.
 
+After **Add Asset** saves, you return to the entity **Assets** tab.
+
 The tabs on an asset depend on its type. Cars have Registration, Insurance and Service History. Properties have Tenants, Leases, Financials and Invoices.
 
 Cars start as depreciable assets. Tick **Depreciable asset** for other assets that should be written down, and enter **Useful Life (years)** so monthly depreciation can post.
@@ -41,9 +43,11 @@ On the property's **Details** tab, use **Manage links** under **Linked Accounts*
 ## Sell a car or other depreciable asset
 
 1. Record the sale proceeds on a bank **Asset Sales** transaction, or on an invoice that is not a lease rent invoice. That receipt keeps the cash or the amount owed.
-2. Edit the asset, set **Status** to **Sold**, and enter the **Sale Date** and **Sale Proceeds** excluding GST.
-3. Save the asset.
+2. Edit the asset, set **Status** to **Sold**, and enter the **Sale Date** and **Sale Proceeds** excluding GST. Both sale fields are required.
+3. Select **Update Asset**.
 
-Saving posts a disposal journal. It clears the purchase price from Property & Assets and clears accumulated depreciation, then posts a gain or loss. The journal does not move Bank/Cash or Accounts Receivable. Those stay on the bank transaction or invoice.
+Saving posts a disposal journal. It clears the purchase price from **Property & Assets (Capital)** and clears accumulated depreciation, then posts **Gain on Disposal of Assets** or **Loss on Disposal of Assets**. The journal does not move Bank/Cash or Accounts Receivable. Those stay on the bank transaction or invoice.
 
-If you record the receipt after marking the asset Sold, save the bank transaction or post the invoice and the disposal journal updates. Changing the asset back from Sold reverses the disposal journal.
+On [Journal report](help:journal-report), filter **Source** to **Disposals** to see the journal. The reference starts with **DISP-**.
+
+If you record the receipt after marking the asset Sold, save the bank transaction or post the invoice and the disposal journal updates. Changing the asset back from Sold reverses the disposal journal and restores the book value. Closing the entity does not sell its assets.

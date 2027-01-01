@@ -300,7 +300,8 @@ it('reverses the disposal journal when the asset is no longer sold', function ()
 
     expect($original)->not->toBeNull()
         ->and($original->reversedBy()->exists())->toBeTrue()
-        ->and(activeDisposalJournal($asset->fresh()))->toBeNull();
+        ->and(activeDisposalJournal($asset->fresh()))->toBeNull()
+        ->and((float) $asset->fresh()->book_value)->toBe(12000.0);
 
     $net1500 = JournalLine::query()
         ->whereHas('journalEntry', fn ($query) => $query->where('business_entity_id', $entity->id)->where('is_posted', true))
@@ -325,6 +326,26 @@ it('skips monthly depreciation after the asset is sold', function () {
 
     expect($result['posted'])->toBe(0)
         ->and(JournalEntry::query()->where('reference_number', 'like', 'DEP-'.$asset->id.'-%')->exists())->toBeFalse();
+});
+
+it('returns a redirect url when an asset is created over json', function () {
+    $this->seed(ChartOfAccountSeeder::class);
+    $user = User::factory()->create();
+    $entity = disposalEntity();
+
+    $this->actingAs($user)
+        ->postJson(route('business-entities.assets.store', $entity), [
+            'asset_type' => 'Car',
+            'name' => 'Yard ute',
+            'acquisition_date' => '2026-07-01',
+            'acquisition_cost' => 18000,
+            'current_value' => 18000,
+            'status' => 'Active',
+            'is_depreciable' => 1,
+        ])
+        ->assertOk()
+        ->assertJsonPath('status', true)
+        ->assertJsonPath('redirect_url', route('business-entities.show', $entity).'#tab_assets');
 });
 
 it('requires sale date and proceeds when a car is marked sold', function () {

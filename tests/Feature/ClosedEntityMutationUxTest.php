@@ -6,6 +6,7 @@ uses(TestCase::class);
 
 it('explains closed-entity mutation blocks and hides create actions', function () {
     $show = file_get_contents(resource_path('views/business-entities/show.blade.php'));
+    $closedBanner = file_get_contents(resource_path('views/business-entities/partials/closed-entity-banner.blade.php'));
     $assets = file_get_contents(resource_path('views/business-entities/partials/assets-workspace.blade.php'));
     $assetsList = file_get_contents(resource_path('views/business-entities/partials/assets/list.blade.php'));
     $persons = file_get_contents(resource_path('views/business-entities/partials/persons-workspace.blade.php'));
@@ -24,9 +25,10 @@ it('explains closed-entity mutation blocks and hides create actions', function (
     $documentWorkspace = file_get_contents(app_path('Http/Controllers/DocumentWorkspaceController.php'));
     $complianceController = file_get_contents(app_path('Http/Controllers/ComplianceWorkspaceController.php'));
 
-    expect($show)->toContain('data-closed-entity-banner')
+    expect($show)->toContain('business-entities.partials.closed-entity-banner')
+        ->and($closedBanner)->toContain('data-closed-entity-banner')
         ->and($show)->toContain('data-entity-closed')
-        ->and($show)->toContain('Reopen via company profile')
+        ->and($closedBanner)->toContain('Reopen via company profile')
         ->and($show)->toContain('@unless ($businessEntity->isClosed())')
         ->and($show)->toContain('data-closed-invoices-notice')
         ->and($show)->toContain('data-closed-bank-accounts-notice')
@@ -61,7 +63,19 @@ it('blocks accounting mutations for closed entities before tenancy checks', func
     $trait = file_get_contents(app_path('Http/Controllers/Concerns/EnsuresOperationalBusinessEntity.php'));
     $bankWorkspace = file_get_contents(app_path('Http/Controllers/BankAccountsWorkspaceController.php'));
 
-    expect($trait)->toContain('Closed entities are blocked first')
+    expect($trait)->toContain('$this->ensureNotClosed($businessEntity);')
+        ->and($trait)->toContain('$this->ensureNotInactive($businessEntity);')
+        ->and(strpos($trait, '$this->ensureNotClosed($businessEntity);'))->toBeLessThan(strpos($trait, 'isTenancyContactOnly()'))
         ->and($bankWorkspace)->toContain('ensureOperationalForAccounting($businessEntity)')
         ->and($bankWorkspace)->not->toContain('ensureNotClosed($businessEntity);');
+});
+
+it('does not claim that closing an entity marks its assets as sold', function () {
+    $modal = file_get_contents(resource_path('views/business-entities/partials/close-entity-modal.blade.php'));
+    $controller = file_get_contents(app_path('Http/Controllers/BusinessEntityController.php'));
+
+    expect($modal)->toContain('Assets stay as they are.')
+        ->and($modal)->not->toContain('assets marked as Sold')
+        ->and($controller)->toContain("'status' => 'Inactive'")
+        ->and($controller)->not->toContain("assets()->update(['status' => 'Sold'])");
 });

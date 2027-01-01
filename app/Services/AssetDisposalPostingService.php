@@ -120,6 +120,12 @@ class AssetDisposalPostingService
         $this->ledgerLock->assertJournalDateOpen($businessEntity, $reverseDate);
 
         $this->reverseJournal($existing, $reverseDate);
+
+        $asset->refresh();
+        $cost = round((float) ($asset->acquisition_cost ?? 0), 2);
+        $accumulated = round((float) ($asset->accumulated_depreciation ?? 0), 2);
+        $asset->book_value = max(0, round($cost - $accumulated, 2));
+        $asset->save();
     }
 
     /**

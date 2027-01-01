@@ -35,7 +35,7 @@ Marking a BAS or income tax return as lodged in Compliance offers to set the loc
 
 ## Close or reopen an entity
 
-**Close entity** records the date and reason, hides the entity from active lists and marks its assets as Sold. You can still view a closed entity, but changes are blocked.
+**Close entity** records the date and reason, sets the entity to Inactive and hides it from active lists. Assets are not marked Sold, and no disposal journal is posted. You can still view a closed entity, but changes are blocked. To record a sale, see [Assets, tenants and leases](help:assets-and-leases).
 
 To reopen it, find it under **Closed entities**, select **View**, then open **Edit company profile** and set **Status** to Active.
 

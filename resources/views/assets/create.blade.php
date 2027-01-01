@@ -30,6 +30,7 @@
                       class="asset-create-form bank-ws-form p-5 sm:p-6 lg:p-8"
                       data-no-form-loader
                       data-saving-label="{{ __('Saving…') }}"
+                      data-redirect-url="{{ route('business-entities.show', $businessEntity->id) }}#tab_assets"
                       data-property-asset-types='@json(\App\Models\Asset::PROPERTY_ASSET_TYPES)'>
                     @csrf
 

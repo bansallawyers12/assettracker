@@ -1,0 +1,41 @@
+---
+title: New updates
+category: New updates
+summary: Recent changes to how the app works, newest first.
+keywords: new, updates, what's new, changelog, disposal, sold, gst, ledger lock
+routes: help.index
+link: help.index
+link_label: Open Help
+---
+
+Recent changes are listed here, newest first. Open the linked guide for the full steps.
+
+## 1 January 2027
+
+### Sell a car or other depreciable asset
+
+Marking a car, or another asset with **Depreciable asset** ticked, as **Sold** now posts a disposal journal. Enter **Sale Date** and **Sale Proceeds**. The journal clears the purchase price and accumulated depreciation, then posts **Gain on Disposal of Assets** or **Loss on Disposal of Assets**. Cash stays on the bank **Asset Sales** transaction or invoice.
+
+On [Journal report](help:journal-report), set **Source** to **Disposals**. The reference starts with **DISP-**. Changing the asset back from Sold reverses that journal and restores the book value. Full steps are in [Assets, tenants and leases](help:assets-and-leases).
+
+### Add an asset
+
+After **Add Asset** saves on the full page, you return to that entity's **Assets** tab.
+
+### Close an entity
+
+**Close entity** records the date and reason, sets the entity to Inactive and hides it from active lists. It does not mark assets as Sold and does not post a disposal journal. See [Business entities](help:business-entities).
+
+### Reports and GST
+
+- [Journal report](help:journal-report) lists posted journals, including asset disposals, and can filter by source.
+- On the Profit & Loss, **Columns → By month** shows each month in the date range. On the Balance sheet, **Compare** can be **Prior month**. See [Financial reports](help:financial-reports).
+- [GST report](help:gst-report) shows **G1 Total sales** and a pre-lodge checklist for unmatched lines, drafts and unpaid bills.
+- After a BAS or year is lodged, set **Ledger lock** on the entity. Changes on or before that date are blocked. See [Business entities](help:business-entities).
+
+## 31 December 2026
+
+- [Bills & tasks](help:bills-and-tasks) has a **Drafts** tab. Draft bills stay out of reports until they are approved.
+- [Aged payables](help:aged-payables) shows unpaid approved bills by vendor. [Aged receivables](help:aged-receivables) shows who still owes you.
+- **Contacts** in the top bar holds Persons, Tenants and Vendors. Open a vendor to see its bills.
+- Bank reconciliation can filter unmatched lines, save coding, and apply [bank rules](help:bank-rules), including transfer rules. See [Importing and reconciling bank statements](help:bank-reconciliation).

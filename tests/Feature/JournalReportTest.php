@@ -167,6 +167,7 @@ it('lists every posted journal in date order and leaves the manual register unch
         ]))
         ->assertOk()
         ->assertSee('Journal report')
+        ->assertSee('asset disposals')
         ->assertSee('Invoice')
         ->assertSee('Transaction')
         ->assertSee('Depreciation')

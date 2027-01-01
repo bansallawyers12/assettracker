@@ -74,3 +74,15 @@ it('uses Purchase Price wording on property reports for acquisition_cost field',
         ->and($assetSummary)->toContain('Settlement')
         ->and($assetSummary)->not->toContain('>Purchased</th>');
 });
+
+it('returns to the entity assets tab after the full-page create form saves', function () {
+    $create = file_get_contents(resource_path('views/assets/create.blade.php'));
+    $script = file_get_contents(resource_path('js/asset-create-form.js'));
+    $controller = file_get_contents(app_path('Http/Controllers/AssetController.php'));
+
+    expect($create)->toContain('data-redirect-url')
+        ->and($create)->toContain('#tab_assets')
+        ->and($script)->toContain('redirect_url')
+        ->and($script)->toContain('window.location.assign')
+        ->and($controller)->toContain("'redirect_url'");
+});

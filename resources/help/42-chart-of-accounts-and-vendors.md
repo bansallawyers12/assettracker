@@ -15,6 +15,7 @@ link_label: Open Chart of accounts
 - System accounts, which the app posts to automatically, have a fixed code, type and category. You can still rename them.
 - Making an account inactive hides it from pickers and from the Profit & Loss, Balance Sheet and Account transactions reports. The Trial balance still lists an inactive account that has a balance.
 - To enter starting balances, use [opening balances](help:journal-entries).
+- **Gain on Disposal of Assets** and **Loss on Disposal of Assets** are created when a depreciable asset is first sold. The disposal journal uses those accounts. See [Assets, tenants and leases](help:assets-and-leases).
 
 ## Vendors
 

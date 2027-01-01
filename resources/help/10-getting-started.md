@@ -9,6 +9,8 @@ link_label: Open Dashboard
 
 Everything here belongs to a **business entity**, such as a company or trust. Assets, bank accounts, transactions and invoices all hang off an entity, so set that up first.
 
+For what changed recently, see [New updates](help:new-updates).
+
 ## Set up a new entity
 
 1. Open **Entities → Business entities** and select **Add entity**. Fill in the date shown for the type: **Registration date** for a company, **Commencement date** for a sole trader, **Formation date** for a partnership, or **Establishment date** for a trust. Also set **GST registered**, **BAS reporting** and **Income tax return required**, because compliance reminders and the GST report use them.

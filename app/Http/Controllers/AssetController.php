@@ -156,6 +156,7 @@ class AssetController extends Controller
             return response()->json([
                 'status' => true,
                 'message' => 'Asset created successfully.',
+                'redirect_url' => route('business-entities.show', $businessEntity->id).'#tab_assets',
                 'asset' => (new AssetResource($asset))->resolve(),
                 'assets' => AssetResource::collection($assets)->resolve(),
                 'list_html' => AssetsWorkspaceController::listHtml($businessEntity),

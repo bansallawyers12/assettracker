@@ -22,6 +22,8 @@ The invoice list follows the entity chosen in the top bar. Choose **All entities
 
 The invoice number is assigned for you. For regular rent, use [Rent invoices](help:rent-invoices).
 
+To invoice a buyer for a car or other depreciable asset, link the asset and use an income account for the sale. After the asset is marked Sold, the disposal journal reclasses those proceeds and posts the gain or loss. The invoice still holds the amount owed. See [Assets, tenants and leases](help:assets-and-leases).
+
 ## Draft and posted invoices
 
 Drafts can be edited and stay out of your reports. Posting an invoice records the income and the amount owed, and locks the invoice.
