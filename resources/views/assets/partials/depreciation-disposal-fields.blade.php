@@ -1,7 +1,12 @@
 @php
     $assetModel = $asset ?? null;
     $selectedType = old('asset_type', $assetModel?->asset_type ?? 'Car');
-    $isDepreciable = (bool) old('is_depreciable', $assetModel?->is_depreciable ?? ($selectedType === 'Car'));
+    $isDepreciable = (bool) old(
+        'is_depreciable',
+        $assetModel
+            ? ($assetModel->is_depreciable || $assetModel->asset_type === 'Car')
+            : ($selectedType === 'Car')
+    );
     $fieldClass = $fieldClass ?? 'mt-1 block w-full border-gray-300 rounded-md shadow-xs focus:ring-indigo-500 focus:border-indigo-500';
     $labelClass = $labelClass ?? 'block text-sm font-medium text-gray-700';
 @endphp
