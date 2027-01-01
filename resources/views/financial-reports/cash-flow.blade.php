@@ -83,6 +83,8 @@
         <p>
             This statement is <strong>derived from posted journal movements by account category</strong>
             (operating income/expense, fixed assets, current and long-term liabilities) — not a bank statement cash roll-forward.
+            <strong>Rental Income</strong> is rent actually received in the period, including invoice payments. Unpaid rent invoices stay off this line.
+            GST Clearing and Income Tax Payable appear under operating activities.
         </p>
         <p class="text-amber-800 dark:text-amber-200" data-cash-flow-capitalisation-notice>
             <strong>Loan interest and fees</strong> on a loan-purpose account capitalise (Dr expense / Cr Long Term Loans 4000) with

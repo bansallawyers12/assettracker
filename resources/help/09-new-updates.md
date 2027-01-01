@@ -12,6 +12,10 @@ Recent changes are listed here, newest first. Open the linked guide for the full
 
 ## 1 January 2027
 
+### Cash flow, bill due dates, and the dashboard
+
+**Cash flow** now shows **Rental Income** only when rent is received, including invoice payments. An unpaid rent invoice stays on the Profit & Loss and Aged receivables until it is paid. **GST Clearing** and **Income Tax Payable** appear under operating activities. Unpaid and draft bills need a **Due Date**. The dashboard no longer repeats bank **Needs attention** chips; each bank card still shows statement and reconcile status.
+
 ### Files on journals, reconcile, and Documents
 
 You can attach up to 10 files to a manual journal under **Files**, then add or remove them later with **Save files**. They stay on that journal after **Reverse** or **Void**. The journal list shows a **Files** count. On **Reconcile**, use the paperclip **Attach files** on an unmatched or cash coding line to attach a receipt before you accept it. After accept, the file moves onto the transaction. On **Documents**, a stored file shows **Used on** links to the invoice, bill, receipt, journal, or unmatched bank line that uses it. If a file cannot be stored, the journal still posts and the statement line stays without that file.

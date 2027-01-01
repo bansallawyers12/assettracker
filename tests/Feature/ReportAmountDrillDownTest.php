@@ -75,6 +75,20 @@ function reportAmountDrillDownFixture(): array
         'payment_channel' => Transaction::PAYMENT_CHANNEL_BANK_ACCOUNT,
     ]);
 
+    Transaction::create([
+        'business_entity_id' => $entity->id,
+        'bank_account_id' => $bank->id,
+        'date' => '2026-09-12',
+        'paid_at' => '2026-09-12',
+        'amount' => 550,
+        'gst_amount' => 50,
+        'gst_basis' => 'inclusive',
+        'description' => 'Bank rent receipt',
+        'transaction_type' => 'rental_income',
+        'payment_status' => 'paid',
+        'payment_channel' => Transaction::PAYMENT_CHANNEL_BANK_ACCOUNT,
+    ]);
+
     expect(Invoice::query()->where('business_entity_id', $entity->id)->where('is_posted', true)->exists())->toBeTrue();
 
     return [$user, $entity, $bank];

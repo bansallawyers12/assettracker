@@ -923,7 +923,7 @@ class BusinessEntityController extends Controller
             ],
             'document_name' => 'nullable|string|max:255',
             'payment_status' => 'required|in:'.implode(',', Transaction::paymentStatuses()),
-            'due_date' => 'nullable|date',
+            'due_date' => $this->transactionDueDateRules($request),
             'paid_at' => 'nullable|date',
             'payment_method' => 'nullable|in:'.implode(',', array_keys(Transaction::$paymentMethods)),
             'payment_channel' => 'nullable|in:'.implode(',', array_keys(Transaction::$paymentChannels)),
@@ -1264,7 +1264,7 @@ class BusinessEntityController extends Controller
             'gst_basis' => 'nullable|in:'.implode(',', Transaction::$gstBasisValues),
             'document_name' => 'nullable|string|max:255',
             'payment_status' => 'required|in:'.implode(',', Transaction::paymentStatuses()),
-            'due_date' => 'nullable|date',
+            'due_date' => $this->transactionDueDateRules($request),
             'paid_at' => 'nullable|date',
             'payment_method' => 'nullable|in:'.implode(',', array_keys(Transaction::$paymentMethods)),
             'payment_channel' => 'nullable|in:'.implode(',', array_keys(Transaction::$paymentChannels)),
@@ -1661,7 +1661,7 @@ class BusinessEntityController extends Controller
             'gst_amount' => 'nullable|numeric',
             'gst_basis' => 'nullable|in:'.implode(',', Transaction::$gstBasisValues),
             'payment_status' => 'required|in:'.implode(',', Transaction::paymentStatuses()),
-            'due_date' => 'nullable|date',
+            'due_date' => $this->transactionDueDateRules($request),
             'paid_at' => 'nullable|date',
             'payment_method' => 'nullable|in:'.implode(',', array_keys(Transaction::$paymentMethods)),
             'payment_channel' => 'nullable|in:'.implode(',', array_keys(Transaction::$paymentChannels)),
@@ -2003,7 +2003,7 @@ class BusinessEntityController extends Controller
             'gst_amount' => 'nullable|numeric',
             'gst_basis' => 'nullable|in:'.implode(',', Transaction::$gstBasisValues),
             'payment_status' => 'required|in:'.implode(',', Transaction::paymentStatuses()),
-            'due_date' => 'nullable|date',
+            'due_date' => $this->transactionDueDateRules($request),
             'paid_at' => 'nullable|date',
             'payment_method' => 'nullable|in:'.implode(',', array_keys(Transaction::$paymentMethods)),
             'payment_channel' => 'nullable|in:'.implode(',', array_keys(Transaction::$paymentChannels)),
@@ -4810,6 +4810,23 @@ class BusinessEntityController extends Controller
      * Statement-linked edits lock cash identity (date, amount, payment, bank, paid-by).
      * GST, vendor, and invoice come from the form.
      */
+    /**
+     * Unpaid and draft bills need a due date so Aged payables can age them.
+     *
+     * @return list<mixed>
+     */
+    private function transactionDueDateRules(Request $request): array
+    {
+        return [
+            'nullable',
+            'date',
+            Rule::requiredIf(fn (): bool => in_array($request->input('payment_status'), [
+                Transaction::PAYMENT_STATUS_UNPAID,
+                Transaction::PAYMENT_STATUS_DRAFT,
+            ], true)),
+        ];
+    }
+
     private function mergePreservedFieldsForStatementEdit(Request $request, Transaction $transaction): void
     {
         $pbSplit = TransactionPayerResolver::splitStoredForForm($transaction->paid_by);

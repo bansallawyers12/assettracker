@@ -265,7 +265,7 @@
                                 <div id="unpaid_block" class="{{ in_array($oldStatus, ['unpaid', 'draft'], true) ? '' : 'hidden' }} grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                                     <div>
                                         <label class="{{ $txnLabel }}">Due Date</label>
-                                        <x-date-input name="due_date" value="{{ old('due_date', $transaction->due_date?->toDateString()) }}" class="{{ $txnInput }}" />
+                                        <x-date-input name="due_date" value="{{ old('due_date', $transaction->due_date?->toDateString()) }}" class="{{ $txnInput }}" :required="in_array($oldStatus, ['unpaid', 'draft'], true)" />
                                         @error('due_date') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
                                     </div>
                                 </div>
@@ -418,6 +418,8 @@
                 const isPaid = paymentStatusPaid && paymentStatusPaid.checked;
                 if (unpaidBlock) unpaidBlock.classList.toggle('hidden', isPaid);
                 if (paidBlock) paidBlock.classList.toggle('hidden', !isPaid);
+                const dueDateInput = unpaidBlock?.querySelector('input[name="due_date"]');
+                if (dueDateInput) dueDateInput.required = !isPaid;
                 window.refreshTransactionPaidByBankAccount?.(form);
             }
             if (paymentStatusPaid) paymentStatusPaid.addEventListener('change', syncPaymentStatusBlocks);

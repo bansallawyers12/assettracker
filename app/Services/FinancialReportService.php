@@ -1584,11 +1584,18 @@ class FinancialReportService
     {
         $ids = $this->normalizeEntityIds($businessEntityIdOrIds);
 
-        $operatingIncome = $this->getAccountBalancesByCategory($ids, 'operating_income', $startDate, $endDate);
+        $operatingIncome = $this->applyCashBasisRentalIncome(
+            $this->getAccountBalancesByCategory($ids, 'operating_income', $startDate, $endDate),
+            $ids,
+            $startDate,
+            $endDate
+        );
         $operatingExpenses = $this->getAccountBalancesByCategory($ids, 'operating_expense', $startDate, $endDate);
         $fixedAssets = $this->getAccountBalancesByCategory($ids, 'fixed_asset', $startDate, $endDate);
         $liabilities = $this->getAccountBalancesByCategory($ids, 'current_liability', $startDate, $endDate);
         $longTermLiabilities = $this->getAccountBalancesByCategory($ids, 'long_term_liability', $startDate, $endDate);
+        [$operatingTaxAccounts, $liabilities] = $this->extractCashFlowOperatingTaxAccounts($liabilities);
+        $operatingExpenses = $this->mergeCashFlowAccountGroups($operatingExpenses, $operatingTaxAccounts);
 
         return $this->appendEntityScopeToReport([
             'period' => [
@@ -1610,6 +1617,217 @@ class FinancialReportService
                 'net_cash_flow' => $liabilities['total'] + $longTermLiabilities['total'],
             ],
         ], $ids);
+    }
+
+    /**
+     * Rental Income on cash flow is rent actually received in the period.
+     * Invoice issue still credits 4100 on the accrual ledger; payment later
+     * clears AR and does not touch 4100. Paid bank rental_income rows stay
+     * on the GL figure.
+     *
+     * @param  array{accounts: list<array{account: ChartOfAccount, balance: float}>, total: float}  $operatingIncome
+     * @param  array<int>  $entityIds
+     * @return array{accounts: list<array{account: ChartOfAccount, balance: float}>, total: float}
+     */
+    private function applyCashBasisRentalIncome(array $operatingIncome, array $entityIds, string $startDate, string $endDate): array
+    {
+        $total = 0.0;
+
+        foreach ($operatingIncome['accounts'] as $index => $row) {
+            $account = $row['account'];
+            $balance = (float) $row['balance'];
+
+            if ($this->isCashFlowRentalIncomeAccount($account)) {
+                $invoiceMovement = $this->invoiceIssueMovementOnAccount(
+                    (int) $account->id,
+                    $startDate,
+                    $endDate,
+                    $entityIds
+                );
+                $receivedNet = $this->invoicePaymentRentalIncomeReceived(
+                    $account,
+                    $entityIds,
+                    $startDate,
+                    $endDate
+                );
+                $balance = round($balance - $invoiceMovement - $receivedNet, 2);
+                $operatingIncome['accounts'][$index]['balance'] = $balance;
+            }
+
+            $total += $balance;
+        }
+
+        $operatingIncome['total'] = round($total, 2);
+
+        return $operatingIncome;
+    }
+
+    private function isCashFlowRentalIncomeAccount(ChartOfAccount $account): bool
+    {
+        return $account->account_code === '4100'
+            || strcasecmp((string) $account->account_name, 'Rental Income') === 0;
+    }
+
+    /**
+     * @param  array<int>  $entityIds
+     */
+    private function invoiceIssueMovementOnAccount(int $accountId, string $startDate, string $endDate, array $entityIds): float
+    {
+        $debits = JournalLine::query()
+            ->where('chart_of_account_id', $accountId)
+            ->whereHas('journalEntry', function ($query) use ($startDate, $endDate, $entityIds) {
+                $query->whereIn('business_entity_id', $entityIds)
+                    ->where('entry_date', '>=', $startDate)
+                    ->where('entry_date', '<=', $endDate)
+                    ->where('source_type', Invoice::class);
+                $this->applyBalancedPostedJournalConstraints($query);
+            })
+            ->sum('debit_amount');
+
+        $credits = JournalLine::query()
+            ->where('chart_of_account_id', $accountId)
+            ->whereHas('journalEntry', function ($query) use ($startDate, $endDate, $entityIds) {
+                $query->whereIn('business_entity_id', $entityIds)
+                    ->where('entry_date', '>=', $startDate)
+                    ->where('entry_date', '<=', $endDate)
+                    ->where('source_type', Invoice::class);
+                $this->applyBalancedPostedJournalConstraints($query);
+            })
+            ->sum('credit_amount');
+
+        return (float) $debits - (float) $credits;
+    }
+
+    /**
+     * Net rental income collected on invoice receipts in the period.
+     *
+     * @param  array<int>  $entityIds
+     */
+    private function invoicePaymentRentalIncomeReceived(
+        ChartOfAccount $rentalAccount,
+        array $entityIds,
+        string $startDate,
+        string $endDate
+    ): float {
+        $allocations = InvoicePaymentAllocation::query()
+            ->whereHas('invoice', function ($query) use ($entityIds) {
+                $query->whereIn('business_entity_id', $entityIds)
+                    ->where('is_posted', true);
+            })
+            ->whereHas('transaction', function ($query) use ($startDate, $endDate) {
+                $query->where('payment_status', Transaction::PAYMENT_STATUS_PAID)
+                    ->where(function ($dates) use ($startDate, $endDate) {
+                        $dates->where(function ($paidAt) use ($startDate, $endDate) {
+                            $paidAt->whereNotNull('paid_at')
+                                ->whereDate('paid_at', '>=', $startDate)
+                                ->whereDate('paid_at', '<=', $endDate);
+                        })->orWhere(function ($fallback) use ($startDate, $endDate) {
+                            $fallback->whereNull('paid_at')
+                                ->whereDate('date', '>=', $startDate)
+                                ->whereDate('date', '<=', $endDate);
+                        });
+                    });
+            })
+            ->with(['invoice.lines', 'invoice.paymentAllocations.transaction', 'transaction'])
+            ->get();
+
+        $received = 0.0;
+
+        foreach ($allocations as $allocation) {
+            $invoice = $allocation->invoice;
+            if (! $invoice instanceof Invoice) {
+                continue;
+            }
+
+            $rentalNet = $this->invoiceRentalIncomeNet($invoice, $rentalAccount);
+            $received += $this->invoiceAllocationBasisShare($allocation, $invoice, $rentalNet);
+        }
+
+        return round($received, 2);
+    }
+
+    private function invoiceRentalIncomeNet(Invoice $invoice, ChartOfAccount $rentalAccount): float
+    {
+        $lines = $invoice->relationLoaded('lines') ? $invoice->lines : $invoice->lines()->get();
+        $net = 0.0;
+
+        foreach ($lines as $line) {
+            if (! $this->invoiceLinePostsToRentalIncome($line, $rentalAccount)) {
+                continue;
+            }
+
+            $net += $this->invoiceLineNetAmount($line);
+        }
+
+        return round($net, 2);
+    }
+
+    private function invoiceLinePostsToRentalIncome(InvoiceLine $line, ChartOfAccount $rentalAccount): bool
+    {
+        $code = trim((string) $line->account_code);
+
+        if ($code === '') {
+            return $this->isCashFlowRentalIncomeAccount($rentalAccount);
+        }
+
+        return $code === (string) $rentalAccount->account_code;
+    }
+
+    private function invoiceLineNetAmount(InvoiceLine $line): float
+    {
+        $rate = (float) $line->gst_rate;
+        $lineTotal = (float) $line->line_total;
+
+        if ($rate <= 0) {
+            return round($lineTotal, 2);
+        }
+
+        return round($lineTotal / (1 + $rate), 2);
+    }
+
+    /**
+     * GST Clearing and Income Tax Payable are operating tax settlements on cash flow.
+     *
+     * @param  array{accounts: list<array{account: ChartOfAccount, balance: float}>, total: float}  $liabilities
+     * @return array{0: array{accounts: list<array{account: ChartOfAccount, balance: float}>, total: float}, 1: array{accounts: list<array{account: ChartOfAccount, balance: float}>, total: float}}
+     */
+    private function extractCashFlowOperatingTaxAccounts(array $liabilities): array
+    {
+        $operating = ['accounts' => [], 'total' => 0.0];
+        $remaining = ['accounts' => [], 'total' => 0.0];
+
+        foreach ($liabilities['accounts'] as $row) {
+            $code = (string) $row['account']->account_code;
+            $balance = (float) $row['balance'];
+
+            if (in_array($code, ['2100', '0510'], true)) {
+                $operating['accounts'][] = $row;
+                $operating['total'] += $balance;
+
+                continue;
+            }
+
+            $remaining['accounts'][] = $row;
+            $remaining['total'] += $balance;
+        }
+
+        $operating['total'] = round($operating['total'], 2);
+        $remaining['total'] = round($remaining['total'], 2);
+
+        return [$operating, $remaining];
+    }
+
+    /**
+     * @param  array{accounts: list<array{account: ChartOfAccount, balance: float}>, total: float}  $base
+     * @param  array{accounts: list<array{account: ChartOfAccount, balance: float}>, total: float}  $extra
+     * @return array{accounts: list<array{account: ChartOfAccount, balance: float}>, total: float}
+     */
+    private function mergeCashFlowAccountGroups(array $base, array $extra): array
+    {
+        return [
+            'accounts' => array_values(array_merge($base['accounts'], $extra['accounts'])),
+            'total' => round((float) $base['total'] + (float) $extra['total'], 2),
+        ];
     }
 
     private function calculateAccountBalancesGrouped(EloquentCollection $accounts, string $startDate, string $endDate, array $entityIds, array $categoryLabels = [], bool $hideZeroBalances = false): array

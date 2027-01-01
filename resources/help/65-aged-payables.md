@@ -15,7 +15,7 @@ link_label: Open Aged payables
 1. Open **Reports**, then **Aged payables**. The report follows the entity chosen in the top bar.
 2. Each row is a vendor. Bills with no vendor group under **No vendor**. A bill split across several lines is counted under each line's vendor.
 3. Amounts are the unpaid bill totals. For a split bill, the amount is that vendor's share.
-4. **Current** is not yet due, including bills with no due date. The other columns are days past the due date: 1–30, 31–60, 61–90, and Older.
+4. **Current** is not yet due. Older bills saved without a due date also stay in Current. New unpaid and draft bills need a due date. The other columns are days past the due date: 1–30, 31–60, 61–90, and Older.
 5. Select a vendor name to see the bills behind that row.
 
 ## Show one vendor

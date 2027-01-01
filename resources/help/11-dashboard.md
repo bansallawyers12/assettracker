@@ -1,7 +1,7 @@
 ---
 title: Using the dashboard
 category: Getting started
-summary: Read the overview figures and act on what needs attention.
+summary: Read the overview figures, bank balances, and tasks.
 keywords: home, overview, cash, profit, watchlist, reminders, bills, payables, draft
 routes: dashboard
 link: dashboard
@@ -22,7 +22,7 @@ Choose **All entities** or one entity in the top bar. The dashboard figures foll
 - **Profit this month** is income minus expenses.
 - **Next BAS due** is the next activity statement date.
 
-Further down you can see each bank account's statement and book balances, tasks that need action, cash in and out for the last six months, and recent invoice payments. A bank chip that says lines are still to reconcile opens those unmatched lines.
+Further down you can see each bank account's statement and book balances, tasks that need action, cash in and out for the last six months, and recent invoice payments. A bank card that says lines are still to reconcile opens those unmatched lines.
 
 ## Common actions
 

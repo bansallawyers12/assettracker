@@ -41,27 +41,6 @@
         </a>
     </div>
 
-    @if ($needsAttention !== [])
-        <div class="rounded-2xl border border-amber-200 bg-white p-5 shadow-xs dark:border-amber-900/40 dark:bg-gray-800" data-dashboard-attention>
-            <h2 class="text-sm font-bold text-gray-900 dark:text-white">Needs attention</h2>
-            <p class="mt-0.5 text-xs text-gray-500">{{ count($needsAttention) }} {{ count($needsAttention) === 1 ? 'account needs' : 'accounts need' }} a statement, reconciliation, or balance check.</p>
-            <div class="mt-4 flex flex-wrap gap-2">
-                @foreach ($needsAttention as $account)
-                    <a href="{{ $account['unmatched'] > 0 ? $account['unmatched_url'] : $account['transactions_url'] }}" class="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
-                        {{ $account['name'] }}
-                        @if (! $account['has_statement'])
-                            · no statement
-                        @elseif ($account['unmatched'] > 0)
-                            · {{ $account['unmatched'] }} to reconcile
-                        @else
-                            · difference {{ $money(abs($account['difference'] ?? 0)) }}
-                        @endif
-                    </a>
-                @endforeach
-            </div>
-        </div>
-    @endif
-
     <section class="space-y-3" data-dashboard-banks>
         <div class="flex items-end justify-between gap-3">
             <div>

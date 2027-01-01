@@ -11,7 +11,7 @@ link_label: Open Bills & tasks
 
 **Bills & tasks** gathers outstanding work from every entity, or from the entity chosen in the top bar.
 
-- **Unpaid Bills** lists unpaid approved expenses, including those with no due date. The card shows the unpaid total and the overdue total. Drafts, paid bills, and unpaid income are left out.
+- **Unpaid Bills** lists unpaid approved expenses. New unpaid and draft bills need a due date. Older bills saved without a due date still appear here. The card shows the unpaid total and the overdue total. Drafts, paid bills, and unpaid income are left out.
 - **Drafts** lists bills that are still being checked. Drafts stay out of **Bills to pay** and [Aged payables](help:aged-payables).
 - **Due Items (All)** lists scheduled dates.
 - **Paid Bills** shows settled transactions, newest first.

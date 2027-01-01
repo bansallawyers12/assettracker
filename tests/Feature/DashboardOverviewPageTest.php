@@ -33,7 +33,9 @@ it('renders the live dashboard overview widgets', function () {
         ->assertDontSee('Quick Actions')
         ->assertDontSee('Entities & Portfolio')
         ->assertDontSee('Accounting & Finance')
-        ->assertDontSee('Due Soon');
+        ->assertDontSee('Due Soon')
+        ->assertDontSee('data-dashboard-attention', false)
+        ->assertDontSee('Needs attention');
 });
 
 it('shows unpaid invoice and bill totals on the dashboard', function () {

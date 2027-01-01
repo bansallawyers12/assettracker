@@ -75,6 +75,8 @@ it('explains cash flow is GL-derived and capitalised loan charges are non-cash',
     expect($view)->toContain('data-cash-flow-capitalisation-notice')
         ->and($view)->toContain('data-cash-flow-offset-notice')
         ->and($view)->toContain('derived from posted journal movements')
+        ->and($view)->toContain('Rental Income')
+        ->and($view)->toContain('rent actually received')
         ->and($view)->toContain('capitalise')
         ->and($view)->toContain('Offset ↔ loan')
         ->and($view)->toContain('consolidated-drill-down-banner')

@@ -328,7 +328,7 @@
                             <div>
                                 <label class="{{ $txnLabel }}">Due Date</label>
                                 <x-date-input name="due_date" value="{{ old('due_date', session('transactionData.due_date')) }}"
-                                       class="{{ $txnInput }}" />
+                                       class="{{ $txnInput }}" :required="in_array($oldStatus, ['unpaid', 'draft'], true)" />
                                 @error('due_date') <span class="text-rose-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                             </div>
                         </div>
@@ -932,6 +932,8 @@
                 const isPaid = paymentStatusPaid && paymentStatusPaid.checked;
                 if (unpaidBlock) unpaidBlock.classList.toggle('hidden', isPaid);
                 if (paidBlock)   paidBlock.classList.toggle('hidden', !isPaid);
+                const dueDateInput = unpaidBlock?.querySelector('input[name="due_date"]');
+                if (dueDateInput) dueDateInput.required = !isPaid;
                 window.refreshTransactionPaidByBankAccount?.(
                     document.getElementById('store-transaction-form')
                 );

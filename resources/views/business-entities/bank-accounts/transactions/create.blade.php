@@ -211,7 +211,7 @@
                         <div id="unpaid_block" class="{{ in_array($oldPay, ['unpaid', 'draft'], true) ? '' : 'hidden' }} grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Due Date</label>
-                                <x-date-input  name="due_date" value="{{ old('due_date', $td['due_date'] ?? '') }}" class="mt-1 block w-full border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-md shadow-xs" />
+                                <x-date-input  name="due_date" value="{{ old('due_date', $td['due_date'] ?? '') }}" class="mt-1 block w-full border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-md shadow-xs" :required="in_array($oldPay, ['unpaid', 'draft'], true)" />
                                 @error('due_date') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
                             </div>
                         </div>
@@ -339,6 +339,8 @@
                 const paid = paymentStatusPaid && paymentStatusPaid.checked;
                 if (unpaidBlock) unpaidBlock.classList.toggle('hidden', paid);
                 if (paidBlock) paidBlock.classList.toggle('hidden', !paid);
+                const dueDateInput = unpaidBlock?.querySelector('input[name="due_date"]');
+                if (dueDateInput) dueDateInput.required = !paid;
             }
             if (paymentStatusPaid) paymentStatusPaid.addEventListener('change', syncPaymentBlocks);
             if (paymentStatusUnpaid) paymentStatusUnpaid.addEventListener('change', syncPaymentBlocks);
